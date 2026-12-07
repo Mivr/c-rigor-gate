@@ -1,0 +1,316 @@
+# 1 "ev_contract.h"
+typedef int int32_t;
+typedef unsigned char uint8_t;
+typedef unsigned short uint16_t;
+typedef unsigned int uint32_t;
+typedef unsigned long uint64_t;
+typedef enum { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
+typedef enum { EV_PLAIN = 0, EV_RESERVED, EV_TAIL_PART, EV_TAIL_COUNT } ev_role;
+typedef enum { EV_INTERNAL = 1, EV_EXTERNAL } ev_border;
+typedef enum { EV_CONSUMED = 1, EV_RECORDED_ONLY } ev_use;
+typedef enum { EV_TAIL_NONE = 0, EV_TAIL_TEXT, EV_TAIL_RECORDS } ev_tail_form;
+enum { EV_SCOPE_KINDS = 4096, EV_SCOPE_SLOT = 14, EV_SCOPE_FOREIGN = 15, EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1 };
+typedef struct {
+    const char *name;
+    ev_scalar scalar;
+    ev_role role;
+    uint32_t offset;
+    uint32_t count;
+    _Bool bounded;
+    long low;
+    long high;
+} ev_field;
+typedef struct {
+    const char *name;
+    ev_border border;
+    ev_use use;
+    uint32_t fixed_bytes;
+    const ev_field *fields;
+    uint16_t field_count;
+    ev_tail_form tail;
+    uint32_t tail_max_bytes;
+    uint32_t tail_record_bytes;
+    const ev_field *tail_fields;
+    uint16_t tail_field_count;
+} ev_entry;
+typedef struct ev_catalog ev_catalog;
+struct ev_catalog {
+    const char *name;
+    uint16_t scope;
+    const ev_entry *const *entries;
+    uint16_t entry_count;
+    const ev_catalog *const *libraries;
+    uint16_t library_count;
+};
+typedef void (*ev_handle_fn)(const void *view, const void *payload, void *out);
+typedef void (*ev_fold_fn)(void *state, const void *payload);
+typedef struct ev_emit {
+    uint16_t kind;
+    uint16_t most;
+    const ev_entry *entry;
+} ev_emit;
+typedef struct ev_handler {
+    uint16_t kind;
+    uint32_t least;
+    const ev_entry *entry;
+    ev_handle_fn handle;
+    const ev_emit *emits;
+    uint16_t emit_count;
+} ev_handler;
+typedef struct ev_fold {
+    uint16_t kind;
+    uint32_t least;
+    const ev_entry *entry;
+    ev_fold_fn fold;
+} ev_fold;
+typedef struct ev_read {
+    const char *selector;
+    uint32_t bytes;
+} ev_read;
+typedef struct ev_selector {
+    const char *name;
+    uint32_t offset;
+    uint32_t bytes;
+    const ev_fold *folds;
+    uint16_t fold_count;
+} ev_selector;
+typedef struct ev_module {
+    const char *name;
+    const ev_handler *handlers;
+    uint16_t handler_count;
+    const ev_read *reads;
+    uint16_t read_count;
+    const ev_selector *selectors;
+    uint16_t selector_count;
+    const ev_entry *const *slots;
+    uint16_t slot_count;
+    uint32_t state_bytes;
+    uint32_t scratch_bytes;
+} ev_module;
+typedef struct ev_bind {
+    uint16_t slot;
+    uint16_t kind;
+} ev_bind;
+typedef struct ev_instance {
+    const ev_module *module;
+    void *state;
+    const void *initial;
+    uint32_t state_bytes;
+    const ev_bind *binds;
+    uint16_t bind_count;
+} ev_instance;
+typedef struct ev_subsystem {
+    const char *name;
+    const ev_catalog *catalog;
+    const ev_instance *instances;
+    uint16_t instance_count;
+} ev_subsystem;
+typedef struct ev_kind_ref {
+    uint16_t kind;
+    const ev_entry *entry;
+} ev_kind_ref;
+typedef struct ev_system {
+    const char *name;
+    const ev_subsystem *subsystems;
+    uint16_t subsystem_count;
+    const ev_catalog *foreign;
+    const ev_instance *shared;
+    uint16_t shared_count;
+    const ev_kind_ref *inputs;
+    uint16_t input_count;
+    const ev_kind_ref *outlets;
+    uint16_t outlet_count;
+    uint32_t step_bytes;
+    uint32_t inbox_bytes;
+    uint32_t inbox_inputs;
+} ev_system;
+typedef struct ev_route {
+    uint16_t from;
+    uint16_t from_kind;
+    uint16_t into;
+    uint16_t into_kind;
+    const ev_entry *entry;
+    _Bool backfill;
+} ev_route;
+typedef struct ev_application {
+    const char *name;
+    const ev_system *const *systems;
+    uint16_t system_count;
+    const ev_route *routes;
+    uint16_t route_count;
+} ev_application;
+enum { TILL_SCAN = 1 * EV_SCOPE_KINDS + 0, TILL_PRICED = 1 * EV_SCOPE_KINDS + 1, SHOP_FOREIGN_CHARGE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
+       SHOP_FOREIGN_CHARGED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1, LEDGER_CHARGE = 1 * EV_SCOPE_KINDS + 0, LEDGER_CHARGED = 1 * EV_SCOPE_KINDS + 1,
+       AUDIT_SLOT_PRICED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
+extern const ev_system shop_system;
+extern const ev_system bank_system;
+# 1 "shop.c"
+typedef struct {
+    uint32_t item;
+    uint32_t reserved;
+} till_scan;
+typedef struct {
+    uint32_t item;
+    int32_t cents;
+} till_priced;
+typedef struct {
+    uint32_t count;
+} audit_view;
+static const ev_field till_scan_fields[] = {
+    {.name = "item", .scalar = EV_U32, .offset = __builtin_offsetof(till_scan, item), .count = 1},
+    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = __builtin_offsetof(till_scan, reserved), .count = 1},
+};
+static const ev_field till_priced_fields[] = {
+    {.name = "item", .scalar = EV_U32, .offset = __builtin_offsetof(till_priced, item), .count = 1},
+    {.name = "cents", .scalar = EV_I32, .offset = __builtin_offsetof(till_priced, cents), .count = 1},
+};
+static const ev_entry till_scan_entry = {
+    .name = "till.scan", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(till_scan), .fields = till_scan_fields,
+    .field_count = sizeof till_scan_fields / sizeof till_scan_fields[0]};
+static const ev_entry till_priced_entry = {
+    .name = "till.priced", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(till_priced), .fields = till_priced_fields,
+    .field_count = sizeof till_priced_fields / sizeof till_priced_fields[0]};
+static const ev_entry *const till_entries[] = {&till_scan_entry, &till_priced_entry};
+static const ev_catalog shop_till_catalog = {
+    .name = "shop.till", .scope = 1, .entries = till_entries, .entry_count = sizeof till_entries / sizeof till_entries[0]};
+static const ev_entry shop_charge_entry = {
+    .name = "ledger.charge", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(till_priced), .fields = till_priced_fields,
+    .field_count = sizeof till_priced_fields / sizeof till_priced_fields[0]};
+static const ev_entry shop_charged_entry = {
+    .name = "ledger.charged", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(till_priced), .fields = till_priced_fields,
+    .field_count = sizeof till_priced_fields / sizeof till_priced_fields[0]};
+static const ev_entry *const shop_foreign_entries[] = {&shop_charge_entry, &shop_charged_entry};
+static const ev_catalog shop_foreign_catalog = {
+    .name = "shop.foreign", .scope = EV_SCOPE_FOREIGN, .entries = shop_foreign_entries,
+    .entry_count = sizeof shop_foreign_entries / sizeof shop_foreign_entries[0]};
+extern const ev_application shop_application;
+typedef struct {
+    const ev_application *application;
+    uint32_t runs;
+} shop_runner;
+struct shop_start {
+    const ev_application *const first;
+};
+static uint32_t shop_runs(const ev_application *application, const ev_application *const other)
+{
+    return application == other ? 1u : 0u;
+}
+static void till_handle(const void *view, const void *payload, void *out)
+{
+    (void)view;
+    (void)payload;
+    (void)out;
+}
+static void audit_fold(void *state, const void *payload)
+{
+    (void)state;
+    (void)payload;
+}
+static const ev_emit till_scan_emits[] = {
+    {.kind = TILL_PRICED, .most = 2, .entry = &till_priced_entry},
+};
+static const ev_emit till_priced_emits[] = {
+    {SHOP_FOREIGN_CHARGE, 1, &shop_charge_entry},
+};
+static const ev_handler till_handlers[] = {
+    {.kind = TILL_SCAN, .least = sizeof(till_scan), .entry = &till_scan_entry, .handle = till_handle, .emits = till_scan_emits,
+     .emit_count = sizeof till_scan_emits / sizeof till_scan_emits[0]},
+    {.kind = TILL_PRICED, .least = sizeof(till_priced), .entry = &till_priced_entry, .handle = till_handle, .emits = till_priced_emits,
+     .emit_count = 1},
+    {.kind = SHOP_FOREIGN_CHARGED, .least = sizeof(till_priced), .entry = &shop_charged_entry, .handle = till_handle},
+};
+static const ev_read till_reads[] = {{.selector = "audit.count", .bytes = sizeof(audit_view)}};
+const ev_module till_module = {
+    .name = "till.till",
+    .handlers = till_handlers,
+    .handler_count = sizeof till_handlers / sizeof till_handlers[0],
+    .reads = till_reads,
+    .read_count = sizeof till_reads / sizeof till_reads[0],
+    .scratch_bytes = 64,
+};
+static const ev_fold audit_folds[] = {{AUDIT_SLOT_PRICED, sizeof(till_priced), ((void*)0), audit_fold}};
+static const ev_selector audit_selectors[] = {
+    {.name = "audit.count", .offset = 0, .bytes = sizeof(audit_view), .folds = audit_folds, .fold_count = sizeof audit_folds / sizeof audit_folds[0]},
+};
+static const ev_entry *const audit_slots[] = {&till_priced_entry, ((void*)0)};
+const ev_module audit_module = {
+    "audit.audit", ((void*)0), 0, ((void*)0), 0, audit_selectors, 1, audit_slots, sizeof audit_slots / sizeof audit_slots[0],
+    sizeof(audit_view), 0,
+};
+static audit_view audit_state;
+static const ev_instance till_instances[] = {
+    {.module = &till_module},
+    {.module = &audit_module, .state = &audit_state, .state_bytes = sizeof audit_state},
+};
+static const ev_subsystem shop_subsystems[] = {
+    {.name = "till", .catalog = &shop_till_catalog, .instances = till_instances, .instance_count = sizeof till_instances / sizeof till_instances[0]},
+};
+static const ev_kind_ref shop_inputs[] = {{TILL_SCAN, &till_scan_entry}};
+const ev_system shop_system = {
+    .name = "shop",
+    .subsystems = shop_subsystems,
+    .subsystem_count = sizeof shop_subsystems / sizeof shop_subsystems[0],
+    .foreign = &shop_foreign_catalog,
+    .inputs = shop_inputs,
+    .input_count = sizeof shop_inputs / sizeof shop_inputs[0],
+    .step_bytes = 3 * 128,
+    .inbox_bytes = 4096,
+    .inbox_inputs = 16,
+};
+static const ev_system *const shop_systems[] = {&shop_system, &bank_system};
+static const ev_route shop_routes[] = {
+    {.from = 0, .from_kind = SHOP_FOREIGN_CHARGE, .into = 1, .into_kind = LEDGER_CHARGE, .entry = &shop_charge_entry},
+    {.from = 1, .from_kind = LEDGER_CHARGED, .into = 0, .into_kind = SHOP_FOREIGN_CHARGED, .entry = &shop_charged_entry},
+};
+const ev_application shop_application = {
+    .name = "shop",
+    .systems = shop_systems,
+    .system_count = sizeof shop_systems / sizeof shop_systems[0],
+    .routes = shop_routes,
+    .route_count = sizeof shop_routes / sizeof shop_routes[0],
+};
+
+_Static_assert(sizeof shop_systems / sizeof shop_systems[0] == 2, "catalog: shop_systems length");
+_Static_assert((__typeof__(((ev_application *)0)->system_count))(sizeof shop_systems / sizeof shop_systems [ 0 ]) == 2ULL, "catalog: shop_application.system_count");
+_Static_assert((__typeof__(((ev_system *)0)->step_bytes))(3 * 128) == 384ULL, "catalog: shop_system.step_bytes");
+_Static_assert(sizeof shop_subsystems / sizeof shop_subsystems[0] == 1, "catalog: shop_subsystems length");
+_Static_assert((__typeof__(((ev_system *)0)->subsystem_count))(sizeof shop_subsystems / sizeof shop_subsystems [ 0 ]) == 1ULL, "catalog: shop_system.subsystem_count");
+_Static_assert(sizeof till_instances / sizeof till_instances[0] == 2, "catalog: till_instances length");
+_Static_assert((__typeof__(((ev_subsystem *)0)->instance_count))(sizeof till_instances / sizeof till_instances [ 0 ]) == 2ULL, "catalog: shop_subsystems.instance_count");
+_Static_assert(sizeof till_handlers / sizeof till_handlers[0] == 3, "catalog: till_handlers length");
+_Static_assert((__typeof__(((ev_module *)0)->handler_count))(sizeof till_handlers / sizeof till_handlers [ 0 ]) == 3ULL, "catalog: till_module.handler_count");
+_Static_assert((__typeof__(((ev_handler *)0)->kind))(TILL_SCAN) == 4096ULL, "catalog: till_handlers.kind");
+_Static_assert(sizeof till_scan_emits / sizeof till_scan_emits[0] == 1, "catalog: till_scan_emits length");
+_Static_assert((__typeof__(((ev_handler *)0)->emit_count))(sizeof till_scan_emits / sizeof till_scan_emits [ 0 ]) == 1ULL, "catalog: till_handlers.emit_count");
+_Static_assert((__typeof__(((ev_emit *)0)->kind))(TILL_PRICED) == 4097ULL, "catalog: till_scan_emits.kind");
+_Static_assert((__typeof__(((ev_emit *)0)->most))(2) == 2ULL, "catalog: till_scan_emits.most");
+_Static_assert((__typeof__(((ev_handler *)0)->kind))(TILL_PRICED) == 4097ULL, "catalog: till_handlers.kind");
+_Static_assert(sizeof till_priced_emits / sizeof till_priced_emits[0] == 1, "catalog: till_priced_emits length");
+_Static_assert((__typeof__(((ev_handler *)0)->emit_count))(1) == 1ULL, "catalog: till_handlers.emit_count");
+_Static_assert((__typeof__(((ev_emit *)0)->kind))(SHOP_FOREIGN_CHARGE) == 61440ULL, "catalog: till_priced_emits.kind");
+_Static_assert((__typeof__(((ev_emit *)0)->most))(1) == 1ULL, "catalog: till_priced_emits.most");
+_Static_assert((__typeof__(((ev_handler *)0)->kind))(SHOP_FOREIGN_CHARGED) == 61441ULL, "catalog: till_handlers.kind");
+_Static_assert(sizeof till_reads / sizeof till_reads[0] == 1, "catalog: till_reads length");
+_Static_assert((__typeof__(((ev_module *)0)->read_count))(sizeof till_reads / sizeof till_reads [ 0 ]) == 1ULL, "catalog: till_module.read_count");
+_Static_assert((__typeof__(((ev_module *)0)->handler_count))(0) == 0ULL, "catalog: audit_module.handler_count");
+_Static_assert(sizeof audit_selectors / sizeof audit_selectors[0] == 1, "catalog: audit_selectors length");
+_Static_assert((__typeof__(((ev_module *)0)->selector_count))(1) == 1ULL, "catalog: audit_module.selector_count");
+_Static_assert(sizeof audit_folds / sizeof audit_folds[0] == 1, "catalog: audit_folds length");
+_Static_assert((__typeof__(((ev_selector *)0)->fold_count))(sizeof audit_folds / sizeof audit_folds [ 0 ]) == 1ULL, "catalog: audit_selectors.fold_count");
+_Static_assert((__typeof__(((ev_fold *)0)->kind))(AUDIT_SLOT_PRICED) == 57344ULL, "catalog: audit_folds.kind");
+_Static_assert((__typeof__(((ev_module *)0)->read_count))(0) == 0ULL, "catalog: audit_module.read_count");
+_Static_assert(sizeof audit_slots / sizeof audit_slots[0] == 2, "catalog: audit_slots length");
+_Static_assert((__typeof__(((ev_module *)0)->slot_count))(sizeof audit_slots / sizeof audit_slots [ 0 ]) == 2ULL, "catalog: audit_module.slot_count");
+_Static_assert(sizeof shop_inputs / sizeof shop_inputs[0] == 1, "catalog: shop_inputs length");
+_Static_assert((__typeof__(((ev_system *)0)->input_count))(sizeof shop_inputs / sizeof shop_inputs [ 0 ]) == 1ULL, "catalog: shop_system.input_count");
+_Static_assert((__typeof__(((ev_kind_ref *)0)->kind))(TILL_SCAN) == 4096ULL, "catalog: shop_inputs.kind");
+_Static_assert(sizeof shop_routes / sizeof shop_routes[0] == 2, "catalog: shop_routes length");
+_Static_assert((__typeof__(((ev_application *)0)->route_count))(sizeof shop_routes / sizeof shop_routes [ 0 ]) == 2ULL, "catalog: shop_application.route_count");
+_Static_assert((__typeof__(((ev_route *)0)->from))(0) == 0ULL, "catalog: shop_routes.from");
+_Static_assert((__typeof__(((ev_route *)0)->from_kind))(SHOP_FOREIGN_CHARGE) == 61440ULL, "catalog: shop_routes.from_kind");
+_Static_assert((__typeof__(((ev_route *)0)->into))(1) == 1ULL, "catalog: shop_routes.into");
+_Static_assert((__typeof__(((ev_route *)0)->into_kind))(LEDGER_CHARGE) == 4096ULL, "catalog: shop_routes.into_kind");
+_Static_assert((__typeof__(((ev_route *)0)->from))(1) == 1ULL, "catalog: shop_routes.from");
+_Static_assert((__typeof__(((ev_route *)0)->from_kind))(LEDGER_CHARGED) == 4097ULL, "catalog: shop_routes.from_kind");
+_Static_assert((__typeof__(((ev_route *)0)->into))(0) == 0ULL, "catalog: shop_routes.into");
+_Static_assert((__typeof__(((ev_route *)0)->into_kind))(SHOP_FOREIGN_CHARGED) == 61441ULL, "catalog: shop_routes.into_kind");

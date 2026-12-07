@@ -1,0 +1,8 @@
+green.0.confirm	till_scan_emits.kind	TILL_PRICED = 1 * EV_SCOPE_KINDS + 1	TILL_PRICED = 1 * EV_SCOPE_KINDS + 2
+green.0.confirm	till_scan_emits.kind	    uint16_t kind;	    uint8_t kind;
+green.0.confirm	till_priced_emits length	{SHOP_FOREIGN_CHARGE, 1, &shop_charge_entry},	{SHOP_FOREIGN_CHARGE, 1, &shop_charge_entry}, {SHOP_FOREIGN_CHARGE, 1, &shop_charge_entry},
+green.0.confirm	till_module.handler_count	    {.kind = SHOP_FOREIGN_CHARGED,	    {.kind = SHOP_FOREIGN_CHARGED}, {.kind = SHOP_FOREIGN_CHARGED,
+green.0.confirm	audit_folds.kind	AUDIT_SLOT_PRICED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0	AUDIT_SLOT_PRICED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1
+green.0.confirm	shop_routes.from_kind	EV_SCOPE_FOREIGN = 15	EV_SCOPE_FOREIGN = 13
+green.1.confirm	ledger_charge_emits.kind	LEDGER_CHARGED = 1 * EV_SCOPE_KINDS + 1	LEDGER_CHARGED = 1 * EV_SCOPE_KINDS + 3
+green.1.confirm	bank_system.step_bytes	    uint32_t step_bytes;	    uint8_t step_bytes;
