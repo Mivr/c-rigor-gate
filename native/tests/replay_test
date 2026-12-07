@@ -297,6 +297,15 @@ check 'something left behind' 1 ': the scratch directory is not empty' changed '
 check 'a process left behind' 1 ': a process was left behind' changed 'sleep 100 &' 2
 check 'a result that is not JSON' 1 ': case/result.json is not one line of JSON' changed 'echo "{\"a\":1,}" > result.json'
 check 'half a result' 1 ': case/result.json is not one line of JSON' changed 'printf "{}" > result.json'
+check 'text for a result after changed inputs' 1 ': case/result.json is not one line of JSON' changed 'echo verdict > result.json'
+changed3() { printf '#!/bin/sh\n%s\n' "$1" > "$box/bin/tool"; JOBS=1 "$here/changed" "$box/bin" "$box/cases/bare/changed.cases" -- 20; }
+mkdir -p "$box/bare/before/one/case" "$box/cases/bare"
+printf '%s\n' '"$BIN/tool" --out result.json' > "$box/bare/before/one/run"
+cp -a "$box/bare/before" "$box/bare/after"
+echo 0 > "$box/bare/after/one/exit"
+"$here/replay" close "$box/bare" "$box/cases/bare/changed.cases"
+check 'a changed command may have text written into a .json file' 0 'changed: 20 of 20 runs, 20 with exit 1' changed3 'if [ "$*" = "--out result.json" ]; then echo "{}" > result.json; else echo verdict > result.json; fi; echo no >&2; exit 1'
+check 'half JSON after a changed command' 1 ': case/result.json is not one line of JSON' changed3 'if [ "$*" = "--out result.json" ]; then echo "{}" > result.json; else printf "{\"a\":" > result.json; fi; echo no >&2; exit 1'
 mkdir -p "$box/cases/other"
 "$here/replay" close "$box/json" "$box/cases/other/changed.cases"
 check 'two collections with a stream of one name' 0 'changed: 20 of 20 runs, 20 with exit 1' changed2 'echo no >&2; exit 1'
