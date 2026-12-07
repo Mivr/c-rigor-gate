@@ -32,13 +32,30 @@ static void add_slots(struct glue_text text)
     glue_add_prefix(text, "_slots[] = {");
     for (size_t i = 0; i < text.module->slots.count; i++) {
         buffer_add_string(text.out, i > 0 ? ", " : "");
-        if (slots[i].entry == NULL) {
-            buffer_add_string(text.out, "NULL");
+        if (slots[i].entry != NULL) {
+            glue_add_line(text, "&", slots[i].entry->object, "");
             continue;
         }
-        glue_add_line(text, "&", slots[i].entry->object, "");
+        for (size_t j = 0; j < (slots[i].length > 0 ? slots[i].length : 1); j++) {
+            buffer_add_string(text.out, j > 0 ? ", NULL" : "NULL");
+        }
     }
     buffer_add_string(text.out, "};\n");
+}
+
+static void add_emit_row(struct glue_text text, const struct glue_emit *emit, size_t position)
+{
+    buffer_add_string(text.out, "    {.kind = ");
+    glue_add_kind(text, &emit->use);
+    if (position > 0) {
+        buffer_add_string(text.out, " + ");
+        buffer_add_unsigned(text.out, position);
+    }
+    buffer_add_string(text.out, ", .most = ");
+    buffer_add_signed(text.out, emit->most);
+    buffer_add_string(text.out, ", ");
+    add_entry_field(text, &emit->use);
+    buffer_add_string(text.out, "},\n");
 }
 
 static void add_emit_table(struct glue_text text, const struct glue_handler *handler)
@@ -47,13 +64,10 @@ static void add_emit_table(struct glue_text text, const struct glue_handler *han
     struct text word = glue_use_word(text.module, &handler->use);
     glue_add_line(text, "\nstatic const ev_emit ", table_name(text, word, "_emits"), "[] = {\n");
     for (size_t i = 0; i < handler->emits.count; i++) {
-        buffer_add_string(text.out, "    {.kind = ");
-        glue_add_kind(text, &emits[i].use);
-        buffer_add_string(text.out, ", .most = ");
-        buffer_add_signed(text.out, emits[i].most);
-        buffer_add_string(text.out, ", ");
-        add_entry_field(text, &emits[i].use);
-        buffer_add_string(text.out, "},\n");
+        size_t length = emits[i].use.slot != NULL && emits[i].use.slot->length > 0 ? emits[i].use.slot->length : 1;
+        for (size_t j = 0; j < length; j++) {
+            add_emit_row(text, &emits[i], j);
+        }
     }
     buffer_add_string(text.out, "};\n");
 }
@@ -167,7 +181,7 @@ static void add_descriptor(struct glue_text text)
     add_descriptor_list(text, "handler", module->handlers.count);
     add_descriptor_list(text, "read", module->reads.count);
     add_descriptor_list(text, "selector", module->selectors.count);
-    add_descriptor_list(text, "slot", module->slots.count);
+    add_descriptor_list(text, "slot", module->slot_positions);
     if (module->state.length > 0) {
         glue_add_line(text, "    .state_bytes = sizeof(", module->state, "),\n");
     }

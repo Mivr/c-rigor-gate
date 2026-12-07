@@ -2,6 +2,7 @@
 
 #include "c_names.h"
 #include "glue_catalogs.h"
+#include "glue_defined.h"
 #include "glue_render.h"
 #include "glue_state.h"
 #include "glue_wiring.h"
@@ -167,8 +168,12 @@ static void generate(struct glue_module *module, const struct options *options)
         return;
     }
     struct arena *arena = module->work.arena;
+    struct text source = glue_render_source(module);
+    if (!glue_defined_once(module, source)) {
+        return;
+    }
     if (output_file_write(arena, options_last(options, OPTION_OUT_H), glue_render_header(module), module->work.failure)) {
-        output_file_write(arena, options_last(options, OPTION_OUT_C), glue_render_source(module), module->work.failure);
+        output_file_write(arena, options_last(options, OPTION_OUT_C), source, module->work.failure);
     }
 }
 

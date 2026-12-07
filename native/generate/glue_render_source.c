@@ -51,7 +51,7 @@ static void add_kind_asserts(struct glue_text text, const struct glue_entry *ent
 
 static void add_slot_asserts(struct glue_text text)
 {
-    size_t count = text.module->slots.count;
+    size_t count = text.module->slot_positions;
     if (count == 0) {
         return;
     }
@@ -93,9 +93,12 @@ static void add_handler_thunks(struct glue_text text)
         glue_add_prefix(text, "_thunk_");
         glue_add_line(text, "", word, "(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {\n");
         add_copy(text, handlers[i].use.entry);
+        glue_render_resets(text, &handlers[i]);
         buffer_add_string(text.out, "    ");
         glue_add_prefix(text, "_on_");
-        glue_add_line(text, "", word, "(view, head, &event, out);\n}\n");
+        glue_add_line(text, "", word, "(view, head, &event, out);\n");
+        glue_render_resets(text, NULL);
+        buffer_add_string(text.out, "}\n");
     }
 }
 
@@ -168,16 +171,6 @@ static void add_emit(struct glue_text text, const struct glue_use *use)
     buffer_add_string(text.out, "    return payload + sizeof *event;\n}\n");
 }
 
-static void add_open_emit(struct glue_text text, const struct glue_use *use)
-{
-    buffer_add_string(text.out, "\nunsigned char *");
-    glue_add_prefix(text, "_emit_");
-    glue_add_line(text, "", use->slot->name, "(ev_out *out, const ev_view *view, uint32_t bytes) {\n");
-    buffer_add_string(text.out, "    return ev_reserve(out, ev_view_kind(view, ");
-    buffer_add_unsigned(text.out, use->slot_index);
-    buffer_add_string(text.out, "), bytes);\n}\n");
-}
-
 static void add_emits(struct glue_text text)
 {
     struct list uses = {0};
@@ -185,7 +178,7 @@ static void add_emits(struct glue_text text)
     for (size_t i = 0; i < uses.count; i++) {
         const struct glue_use *use = ((const struct glue_use *const *)uses.items)[i];
         if (use->entry == NULL) {
-            add_open_emit(text, use);
+            glue_render_open_emit(text, use);
             continue;
         }
         add_emit(text, use);
@@ -201,10 +194,12 @@ static struct text render_body(const struct glue_module *module)
     glue_used_entries(module, &entries);
     add_kinds(text, &entries);
     add_asserts(text, &entries);
+    glue_render_counters(text);
     add_handler_thunks(text);
     add_fold_thunks(text);
     glue_render_tables(text);
     add_accessors(text);
+    glue_render_bounds(text);
     add_emits(text);
     return buffer_text(&out);
 }

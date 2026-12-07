@@ -3,7 +3,7 @@
 #include "glue_catalogs.h"
 #include "glue_words.h"
 
-enum { MAX_MOST = 65535 };
+enum { MAX_MOST = 65535, MAX_LENGTH = 4096 };
 
 static bool open_name(struct text spec, struct text *name)
 {
@@ -21,11 +21,38 @@ static const struct glue_slot *find_slot(const struct glue_module *module, struc
         bool same = open ? slots[i].entry == NULL && text_equal(slots[i].name, name)
                          : slots[i].entry != NULL && text_equal(slots[i].entry->name, name);
         if (same) {
-            *index = i;
+            *index = slots[i].position;
             return &slots[i];
         }
     }
     return NULL;
+}
+
+static bool array_of(struct text spec, struct glue_slot *slot)
+{
+    size_t open = 0;
+    while (open < spec.length && spec.bytes[open] != '[') {
+        open++;
+    }
+    long long length = 0;
+    struct text digits = {spec.bytes + open + 1, open + 2 < spec.length ? spec.length - open - 2 : 0};
+    if (open == spec.length || spec.bytes[spec.length - 1] != ']' || !glue_parse_count(digits, &length) || length > MAX_LENGTH) {
+        return false;
+    }
+    slot->name = (struct text){spec.bytes, open};
+    slot->length = (size_t)length;
+    return true;
+}
+
+static bool open_slot(const struct glue_module *module, struct text spec, struct glue_slot *slot)
+{
+    if (spec.bytes[spec.length - 1] == ']') {
+        if (!array_of(slot->name, slot) || !glue_is_word(slot->name)) {
+            return glue_refuse(module, "open slot array", spec, "is not '*', a word of [a-z][a-z0-9_]* and [LENGTH] with LENGTH from 1 to 4096");
+        }
+        return true;
+    }
+    return glue_is_word(slot->name) || glue_refuse(module, "open slot", spec, "is not '*' and a word of [a-z][a-z0-9_]*");
 }
 
 bool glue_wiring_slot(struct glue_module *module, struct text spec)
@@ -33,8 +60,8 @@ bool glue_wiring_slot(struct glue_module *module, struct text spec)
     struct glue_slot slot = {0};
     size_t index = 0;
     if (open_name(spec, &slot.name)) {
-        if (!glue_is_word(slot.name)) {
-            return glue_refuse(module, "open slot", spec, "is not '*' and a word of [a-z][a-z0-9_]*");
+        if (!open_slot(module, spec, &slot)) {
+            return false;
         }
     } else if ((slot.entry = glue_catalogs_find(module, spec)) == NULL) {
         return glue_refuse(module, "slot", spec, "is no entry of the catalog scans");
@@ -43,6 +70,8 @@ bool glue_wiring_slot(struct glue_module *module, struct text spec)
         return glue_refuse(module, "slot", spec, "is listed twice");
     }
     slot.name = slot.entry == NULL ? slot.name : glue_entry_word(module, slot.entry);
+    slot.position = module->slot_positions;
+    module->slot_positions += slot.length > 0 ? slot.length : 1;
     struct glue_slot *added = list_add(module->work.arena, &module->slots, sizeof *added);
     *added = slot;
     return true;

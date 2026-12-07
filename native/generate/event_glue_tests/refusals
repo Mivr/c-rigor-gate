@@ -37,3 +37,10 @@ module-upper	module 'Counts.counter' is not words of [a-z][a-z0-9_]* joined by d
 module-dots	module 'counts..counter' is not words of [a-z][a-z0-9_]* joined by dots	--module	counts..counter
 prefix-upper	prefix 'Counter' is not a word of [a-z][a-z0-9_]*	--prefix	Counter
 prefix-dotted	prefix 'counter.glue' is not a word of [a-z][a-z0-9_]*	--prefix	counter.glue
+array-zero	open slot array '*peers[0]' is not '*', a word of [a-z][a-z0-9_]* and [LENGTH] with LENGTH from 1 to 4096	--slot	*peers[0]
+array-long	open slot array '*peers[4097]' is not '*', a word of [a-z][a-z0-9_]* and [LENGTH] with LENGTH from 1 to 4096	--slot	*peers[4097]
+array-empty	open slot array '*peers[]' is not '*', a word of [a-z][a-z0-9_]* and [LENGTH] with LENGTH from 1 to 4096	--slot	*peers[]
+array-name	open slot array '*Peers[2]' is not '*', a word of [a-z][a-z0-9_]* and [LENGTH] with LENGTH from 1 to 4096	--slot	*Peers[2]
+array-twice	slot '*peers[3]' is listed twice	--slot	*peers[2]	--slot	*peers[3]
+array-index	open slot '*peers[1]' is not in the slot list	--slot	*peers[2]	--handle	counts.add *peers[1]:1
+bound-twice	generated name 'counter_read_bound' is defined twice: a slot, a read, a selector member or an entry word spells it	--state	counter_state	--slot	*read	--handle	counts.add	--selector	counts.totals totals counter_totals	--read	counts.totals counter_totals bound

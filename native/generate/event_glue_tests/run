@@ -92,6 +92,11 @@ cmp -s "$work/slots/ev/ev_contract.h" "$here/ev/ev_contract.h" && fail "the slot
 wired "$work/slots"
 asserted "$work/slots" "counts.add: its scope is not that of the slots"
 
+wired "$work/wide" --slot '*wide[4090]'
+build "$work/wide" > /dev/null || fail "slots that take every kind of the scope do not build"
+wired "$work/wider" --slot '*wide[4091]'
+asserted "$work/wider" "the slots have kinds of their own"
+
 counts_scan="$here/scans/high.json"
 wired "$work/high"
 asserted "$work/high" "counts.add: its index is within its scope"

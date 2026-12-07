@@ -19,6 +19,8 @@ struct glue_entry {
 struct glue_slot {
     struct text name;
     const struct glue_entry *entry;
+    size_t position;
+    size_t length;
 };
 
 struct glue_use {
@@ -60,6 +62,7 @@ struct glue_module {
     struct list includes;
     struct list entries;
     struct list slots;
+    size_t slot_positions;
     struct list handlers;
     struct list selectors;
     struct list reads;
