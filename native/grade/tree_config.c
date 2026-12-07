@@ -50,13 +50,18 @@ static bool is_name(struct text cell)
     return good;
 }
 
-bool tree_config_check_cell(const struct grading *grading, struct text cell)
+bool tree_config_is_cell_name(struct text cell)
 {
     bool good = is_name(cell);
     for (size_t i = 0; good && i < sizeof reserved / sizeof reserved[0]; i++) {
         good = !text_is(cell, reserved[i]);
     }
-    return good || grading_refuse(grading, "not a product cell name: ", cell);
+    return good;
+}
+
+bool tree_config_check_cell(const struct grading *grading, struct text cell)
+{
+    return tree_config_is_cell_name(cell) || grading_refuse(grading, "not a product cell name: ", cell);
 }
 
 static bool is_image(struct text value)

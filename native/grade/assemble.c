@@ -1,6 +1,7 @@
 #include "assemble.h"
 
 #include "archive.h"
+#include "declared_cell.h"
 #include "directory.h"
 #include "files.h"
 #include "history_layout.h"
@@ -224,6 +225,9 @@ static bool note_manifest(struct assembly *assembly)
     struct text bytes;
     if (!json_canonical_bytes(arena, tree->product, &bytes, assembly->grading->failure)) {
         return false;
+    }
+    if (assembly->overlay == NULL) {
+        declared_cell_note(assembly->grading, arena, &assembly->notes);
     }
     struct json_value *finding = result_add_finding(arena, &assembly->notes, "product-manifest", SEVERITY_INFO);
     json_put_text(arena, finding, "sha256", sha256_text(arena, bytes));

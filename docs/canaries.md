@@ -305,6 +305,14 @@ same findings: the directory taken off is the cell's, whatever its name.
 
 `selftest/grade.sh` grades `file-macro-cell` with the product cell named `root`, `product` and `cn_x` as well.
 
+## Canaries added by #418 (the product cell takes the product's own name)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `own-cell-name` (control) | the product's own `.buckconfig` names its root cell `simple`, as Simple's does; `core/core.h`, which `util/` includes through Buck2's header tree, asserts at compile time that `__FILE__` is `simple/core/core.h` (or `core/core.h` where `core/` includes it by its relative name), and `core/core_test.c` that its `__FILE__` is `core/core_test.c`, as in the product's own build. Under the default name no test builds | none: PASS | none |
+| `own-cell-name-refused` | the product's own `.buckconfig` names its root cell `gate`, a cell of the grade | `assemble`: product-cell-refused | every later gate |
+
+`selftest/grade.sh` also grades `own-cell-name` without `--product-cell` and requires the tree to be the cell `simple`'s.
+
 ## Canaries added by #412 (no directory name makes a product header another tree's)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

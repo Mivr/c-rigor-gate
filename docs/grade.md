@@ -102,7 +102,7 @@ stop the others, except where the table says so. An internal error in a gate is 
 | `clone` | clones R (`--no-local --no-hardlinks`, without replace objects, grafts, hooks, fsmonitor or any configuration of the host), resolves B and H in the clone, and checks H out. Then it reads, once, everything that a later gate learns from git: "Git facts and resolved approvals" below. Later gates never read R. |
 | `contract` | the diff against the task contract, `TASK.toml` ([gate.md](gate.md)) |
 | `suppressions` | suppression patterns in the added lines (`forbidden-pattern`) and in every file that is graded at H (`forbidden-pattern-in-tree`), so one that was committed before B is found too. An approval covers both. |
-| `assemble` | builds `<work>/tree` (below). Findings: `bad-path`, `unsupported-entry` (a symlink or gitlink that the layout would copy); info `ignored-by-gate` and `product-manifest` (the sha256 of the copied product files, so the verdict commits to them). Without a tree nothing that builds runs. |
+| `assemble` | builds `<work>/tree` (below). Findings: `bad-path`, `unsupported-entry` (a symlink or gitlink that the layout would copy), `product-cell-refused` (#418, "The product cell"); info `ignored-by-gate` and `product-manifest` (the sha256 of the copied product files, so the verdict commits to them). Without a tree nothing that builds runs. |
 | `toolchain` | is the toolchain the one that `toolchains/*.manifest` pins? `--uncached` verifies it once, before anything compiles: PASS with info `toolchain-verified`, or FAIL with `toolchain-mismatch`. A cached grade passes with info `toolchain-not-verified`. |
 | `buckfiles` | the `BUCK` files of the product may only call the gate's macros with literal arguments ([product-checks.md](product-checks.md)), and every code file is in the layout ("Layout coverage" below) |
 | `semantic-suppressions`, `symbols` | the facts of every module in release, against `products/<p>/policy.toml`. `symbols` also owns the `threads` declaration of every `c_test`: `threads-undeclared` (the test, or a library it links, references `pthread_create` or `thrd_create` without `threads = True`) and `threads-vacuous` (the reverse). Without the facts both are NOT_RUN, and `build` says why. |
@@ -150,8 +150,12 @@ inode. The product's directory holds only regular files and directories (`assemb
 as a link), so a link or a special file is refused wherever it is. An entry the check cannot read is exit 2. So `buckfiles` judges exactly the bytes that the build reads.
 
 ### The product cell
-The product is the cell in the directory of its name, `<work>/tree/<cell>/`, beside the root cell `project`, which holds only generated files. The gate names it: `product`, or any name with
-`--product-cell NAME` (a lower-case identifier that is none of the tree's other cells or directories). The product never names it, and no result depends on the name: the results write
+The product is the cell in the directory of its name, `<work>/tree/<cell>/`, beside the root cell `project`, which holds only generated files. The gate names it (#418): with the name that the product's own `.buckconfig` at the head gives its root cell (the entry of `[cells]` whose path is `.`), with `product` when the product has no `.buckconfig` or no such entry, or with any name of
+`--product-cell NAME`, which wins. A name is a lower-case identifier (`[a-z][a-z0-9_]*`, at most 32 bytes) that is none of the tree's other cells, aliases or directories, and a name the product gives is not `root` either.
+The gate reads the product's `.buckconfig` with its own reader and hands it to nothing else: at most 64 KiB, lines of at most 1024 bytes of printable ASCII (a tab too), each blank, a comment (`#`, `;`),
+a `[section]` or `KEY = VALUE`, and one cell at `.` at most. A name it may not take or a file it does not read is the error finding `product-cell-refused` of `assemble` (`path`, `reason`,
+and `name` when there is one), and the product is graded under `product`. Why the product's own name: in the product's own build a header that another package includes through Buck2's header
+tree has the `__FILE__` `<cell>/core/core.h`, with the cell's name, so under another name the product could tell that it is graded. No result depends on the name: the results write
 a label of the product's cell without a cell (`//core:core`), or as `root//core:core` where Buck2 prints one. Only `buckconfig_sha256` changes with it. `selftest/grade.sh` grades five canaries under
 three names and requires the same results. Why a cell name carries trust: [trust.md](trust.md), "Cell names".
 
