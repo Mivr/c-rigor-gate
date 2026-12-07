@@ -2,34 +2,97 @@
 
 #include "untouched.h"
 
+#include "buffer.h"
 #include "directory.h"
 #include "file_io.h"
 #include "layout_text.h"
 #include "sha256.h"
 
 #include <errno.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/stat.h>
 
-struct file_stamp {
+enum entry_kind { ENTRY_OTHER, ENTRY_FILE, ENTRY_DIRECTORY };
+
+struct entry_stamp {
+    struct text path;
+    enum entry_kind type;
     ino_t inode;
     struct timespec changed;
+};
+
+struct entry_stamps {
+    struct entry_stamp *items;
+    size_t count;
 };
 
 struct untouched_files {
     const char *root;
     struct text_set paths;
     struct text *hashes;
-    struct file_stamp *stamps;
-    size_t found;
+    struct entry_stamps entries;
 };
 
-static bool read_stamp(const char *path, struct file_stamp *stamp)
+struct entry_walk {
+    const struct grading *grading;
+    const char *root;
+    struct buffer found;
+};
+
+static const char *entry_place(struct arena *arena, const char *root, struct text path)
 {
+    return path.length == 0 ? root : directory_join(arena, root, path);
+}
+
+static enum entry_kind entry_kind_of(mode_t mode)
+{
+    if (S_ISREG(mode)) {
+        return ENTRY_FILE;
+    }
+    return S_ISDIR(mode) ? ENTRY_DIRECTORY : ENTRY_OTHER;
+}
+
+static bool stamp_entry(struct entry_walk *walk, struct text path, struct stat *status)
+{
+    struct arena *arena = walk->grading->arena;
+    const char *place = entry_place(arena, walk->root, path);
+    if (lstat(place, status) != 0) {
+        return file_os_error(arena, errno, place, walk->grading->failure);
+    }
+    struct entry_stamp stamp = {path, entry_kind_of(status->st_mode), status->st_ino, status->st_ctim};
+    buffer_add(&walk->found, (const char *)&stamp, sizeof stamp);
+    return true;
+}
+
+static bool walk_entry(struct entry_walk *walk, struct text path)
+{
+    struct arena *arena = walk->grading->arena;
     struct stat status;
-    bool is_file = lstat(path, &status) == 0 && S_ISREG(status.st_mode);
-    *stamp = (struct file_stamp){is_file ? status.st_ino : 0, is_file ? status.st_ctim : (struct timespec){0, 0}};
-    return is_file;
+    struct directory_listing listing;
+    if (!stamp_entry(walk, path, &status)) {
+        return false;
+    }
+    if (!S_ISDIR(status.st_mode)) {
+        return true;
+    }
+    bool listed = directory_list(arena, entry_place(arena, walk->root, path), &listing, walk->grading->failure);
+    for (size_t i = 0; listed && i < listing.count; i++) {
+        listed = walk_entry(walk, layout_join(arena, path, listing.names[i]));
+    }
+    return listed;
+}
+
+static bool list_entries(const struct grading *grading, const char *root, struct entry_stamps *entries)
+{
+    struct entry_walk walk = {.grading = grading, .root = root};
+    buffer_start(&walk.found, grading->arena);
+    if (!walk_entry(&walk, text_of(""))) {
+        return false;
+    }
+    entries->items = (struct entry_stamp *)(void *)walk.found.bytes;
+    entries->count = walk.found.length / sizeof *entries->items;
+    return true;
 }
 
 static struct text_set paths_on_disk(struct arena *arena, const struct json_value *manifest)
@@ -53,16 +116,11 @@ bool untouched_record(const struct grading *grading, const struct assembled_tree
     made->root = directory_join(arena, grading_path(grading, tree->name), grading->options.cell);
     made->paths = paths_on_disk(arena, tree->product);
     made->hashes = arena_allocate(arena, (made->paths.count + 1) * sizeof *made->hashes);
-    made->stamps = arena_allocate(arena, (made->paths.count + 1) * sizeof *made->stamps);
     for (size_t i = 0; i < made->paths.count; i++) {
-        const char *path = directory_join(arena, made->root, made->paths.items[i]);
         made->hashes[i] = json_get(tree->product, made->paths.items[i])->string;
-        if (!read_stamp(path, &made->stamps[i])) {
-            return file_os_error(arena, errno, path, grading->failure);
-        }
     }
     *files = made;
-    return true;
+    return list_entries(grading, made->root, &made->entries);
 }
 
 static bool refuse(const struct grading *grading, const struct untouched_files *files, struct text path)
@@ -72,26 +130,35 @@ static bool refuse(const struct grading *grading, const struct untouched_files *
     buffer_add_string(&message, "the grade wrote into the product's directory ");
     buffer_add_string(&message, files->root);
     buffer_add_string(&message, ": ");
-    buffer_add_text(&message, path);
+    buffer_add_text(&message, path.length == 0 ? text_of(".") : path);
     return failure_raise(grading->failure, "InternalError", buffer_text(&message));
 }
 
-static bool is_untouched(struct arena *scratch, const struct untouched_files *files, size_t index)
+static bool same_stamp(const struct entry_stamp *before, const struct entry_stamp *after)
 {
-    const char *path = directory_join(scratch, files->root, files->paths.items[index]);
-    const struct file_stamp *before = &files->stamps[index];
-    struct file_stamp after;
-    struct text data;
-    struct failure ignored;
-    failure_clear(&ignored);
-    return read_stamp(path, &after) && after.inode == before->inode && after.changed.tv_sec == before->changed.tv_sec &&
-           after.changed.tv_nsec == before->changed.tv_nsec && file_read(scratch, path, &data, &ignored) &&
-           text_equal(sha256_text(scratch, data), files->hashes[index]);
+    return text_equal(before->path, after->path) && before->inode == after->inode &&
+           before->changed.tv_sec == after->changed.tv_sec && before->changed.tv_nsec == after->changed.tv_nsec;
+}
+
+static size_t first_change(const struct entry_stamps *before, const struct entry_stamps *after)
+{
+    size_t shorter = before->count < after->count ? before->count : after->count;
+    for (size_t i = 0; i < shorter; i++) {
+        if (!same_stamp(&before->items[i], &after->items[i])) {
+            return i;
+        }
+    }
+    return before->count == after->count ? SIZE_MAX : shorter;
+}
+
+static struct text changed_path(const struct entry_stamps *before, const struct entry_stamps *after, size_t index)
+{
+    return index < before->count ? before->items[index].path : after->items[index].path;
 }
 
 static bool has_below(const struct untouched_files *files, struct text directory)
 {
-    bool found = false;
+    bool found = directory.length == 0;
     for (size_t i = 0; !found && i < files->paths.count; i++) {
         struct text path = files->paths.items[i];
         found = path.length > directory.length && path.bytes[directory.length] == '/' && text_starts_with(path, directory);
@@ -99,35 +166,74 @@ static bool has_below(const struct untouched_files *files, struct text directory
     return found;
 }
 
-static bool walk(const struct grading *grading, const struct untouched_files *files, struct text below)
+static bool holds_its_bytes(struct arena *scratch, const struct untouched_files *files, struct text path)
 {
-    struct arena *arena = grading->arena;
-    struct directory_listing listing;
-    if (!directory_list(arena, below.length == 0 ? files->root : directory_join(arena, files->root, below), &listing, grading->failure)) {
-        return false;
+    struct text data;
+    struct failure ignored;
+    failure_clear(&ignored);
+    size_t index = text_set_position(&files->paths, path);
+    return text_set_has(&files->paths, path) && file_read(scratch, directory_join(scratch, files->root, path), &data, &ignored) &&
+           text_equal(sha256_text(scratch, data), files->hashes[index]);
+}
+
+static bool is_product_entry(struct arena *scratch, const struct untouched_files *files, const struct entry_stamp *entry)
+{
+    if (entry->type == ENTRY_DIRECTORY) {
+        return has_below(files, entry->path);
     }
-    for (size_t i = 0; i < listing.count; i++) {
-        struct text path = layout_join(arena, below, listing.names[i]);
-        const char *place = directory_join(arena, files->root, path);
-        bool is_directory = !path_is_link(place) && directory_exists(place) && has_below(files, path);
-        if (is_directory ? !walk(grading, files, path) : !text_set_has(&files->paths, path) && !refuse(grading, files, path)) {
-            return false;
-        }
+    return entry->type == ENTRY_FILE && holds_its_bytes(scratch, files, entry->path);
+}
+
+static size_t first_stranger(const struct untouched_files *files, const struct entry_stamps *entries, size_t *regular)
+{
+    struct arena scratch;
+    size_t index = 0;
+    *regular = 0;
+    arena_open(&scratch);
+    while (index < entries->count && is_product_entry(&scratch, files, &entries->items[index])) {
+        *regular += entries->items[index].type == ENTRY_FILE ? 1 : 0;
+        index++;
     }
-    return true;
+    arena_close(&scratch);
+    return index;
+}
+
+static struct text first_missing(struct arena *arena, const struct untouched_files *files, const struct entry_stamps *entries)
+{
+    struct text *found = arena_allocate(arena, (entries->count + 1) * sizeof *found);
+    struct text_set present;
+    size_t count = 0;
+    for (size_t i = 0; i < entries->count; i++) {
+        found[count] = entries->items[i].path;
+        count += entries->items[i].type == ENTRY_FILE ? 1 : 0;
+    }
+    text_set_build(arena, found, count, &present);
+    size_t index = 0;
+    while (index < files->paths.count && text_set_has(&present, files->paths.items[index])) {
+        index++;
+    }
+    return index < files->paths.count ? files->paths.items[index] : text_of("");
+}
+
+static bool shape_holds(const struct grading *grading, const struct untouched_files *files, const struct entry_stamps *entries)
+{
+    size_t regular = 0;
+    size_t index = first_stranger(files, entries, &regular);
+    if (index < entries->count) {
+        return refuse(grading, files, entries->items[index].path);
+    }
+    return regular == files->paths.count || refuse(grading, files, first_missing(grading->arena, files, entries));
 }
 
 bool untouched_require(const struct grading *grading, const struct untouched_files *files)
 {
-    struct arena scratch;
-    size_t index = 0;
+    struct entry_stamps now;
     if (files == NULL) {
         return true;
     }
-    arena_open(&scratch);
-    while (index < files->paths.count && is_untouched(&scratch, files, index)) {
-        index++;
+    if (!list_entries(grading, files->root, &now)) {
+        return false;
     }
-    arena_close(&scratch);
-    return index < files->paths.count ? refuse(grading, files, files->paths.items[index]) : walk(grading, files, text_of(""));
+    size_t index = first_change(&files->entries, &now);
+    return index == SIZE_MAX ? shape_holds(grading, files, &now) : refuse(grading, files, changed_path(&files->entries, &now, index));
 }

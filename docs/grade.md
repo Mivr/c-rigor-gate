@@ -125,7 +125,10 @@ Buck2 is the gate's pinned wrapper, `tree/gate/tools/buck2`, which checks the bi
 `manifest`: path and sha256 of every file of the tree.
 
 After the grade every file of the product's directory must have the bytes, the inode and the ctime that `assemble` gave it, and nothing else may be there. Otherwise the
-grade is exit 2 and there is no verdict. So `buckfiles` judges exactly the bytes that the build reads.
+grade is exit 2 and there is no verdict. The directories are held the same way: each one, the product's directory itself too, keeps its inode and its ctime, so an
+entry added and removed again during the grade is seen, and a directory touched (#417). An entry that is another type now is a new entry, with another
+inode. The product's directory holds only regular files and directories (`assemble` writes a link of the product as an `unsupported-entry` finding, not
+as a link), so a link or a special file is refused wherever it is. An entry the check cannot read is exit 2. So `buckfiles` judges exactly the bytes that the build reads.
 
 ### The product cell
 The product is the cell in the directory of its name, `<work>/tree/<cell>/`, beside the root cell `project`, which holds only generated files. The gate names it: `product`, or any name with

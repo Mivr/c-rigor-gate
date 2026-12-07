@@ -176,6 +176,11 @@ touch_product() { # what a command may do to the product's files
   if twisted product-directory; then mkdir "$core/empty"; fi
   if twisted product-moved; then mv "$core" "$tree/moved" && ln -s "$tree/moved" "$core"; fi
   if twisted product-shrank; then rm "$core/core.c"; fi
+  if twisted product-transient; then echo 'filegroup(name = "x")' > "$core/BUCK" && rm "$core/BUCK"; fi
+  if twisted product-root-transient; then echo 'filegroup(name = "x")' > "$tree/product/BUCK" && rm "$tree/product/BUCK"; fi
+  if twisted product-directory-touched; then touch "$core"; fi
+  if twisted product-file-linked; then cp "$core/core.c" "$tree/kept" && ln -sfn "$tree/kept" "$core/core.c"; fi
+  if twisted product-special; then mkfifo "$core/pipe"; fi
 }
 
 lane() { # the two commands of `rigor lane-mutants`

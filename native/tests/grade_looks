@@ -10,7 +10,8 @@
 table='approvals that name two versions|two_versions|FAIL|/approvals
 approvals that name one version|one_version|PASS|/approvals
 a baseline that nobody signed|unsigned|FAIL|/baselines
-the Buck2 whose daemon must stop|nothing|PASS|/gate/tools/buck2'
+the Buck2 whose daemon must stop|nothing|PASS|/gate/tools/buck2
+the entries of the product'"'"'s directory|nothing|PASS|/work/tree/product'
 
 approve() { sign ratchet "fake:baselines/structure.toml:sha256:$(entry "$1" | sha256sum | cut -d ' ' -f 1)"; } # approve VERSION: of the baseline
 entry() { printf '[function-length."util/util.c"]\n"%s" = 90\n' "$1"; } # entry VERSION: the text of a version of the baseline
