@@ -12811,6 +12811,24 @@ c_binary(name = "bin", system_libs = ["m"], exported_deps = [":x"])
 M 100644 inline buckfiles-macro-values/case/view/core/core.h
 data 0
 
+M 100644 inline buckfiles-memory-50000/cpu
+data 87
+24 a BUCK of 50,000 tests is made and judged in 2.4 s; the case is about memory (#426)
+
+M 100644 inline buckfiles-memory-50000/run
+data 738
+mv "$CASE/view/core/BUCK" "$WORK/BUCK.kept"
+awk 'BEGIN { print "load(\"@gate//rules:c.bzl\", \"c_library\", \"c_test\")"; for (test = 0; test < 50000; test++) { printf "c_test(name = \"t%d\", srcs = [\"src/a.c\"], deps = [", test; for (before = (test > 10 ? test - 10 : 0); before < test; before++) printf "\":t%d\", ", before; print "])" } }' > "$CASE/view/core/BUCK"
+(
+  [ ! -e "$BIN/opens.so" ] || ulimit -v 2250000
+  exec "$BIN/rigor" judge buckfiles --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+)
+echo "exit $?"
+grep -o '"rule":"[a-z-]*","severity":"[a-z]*","why":"[a-z-]*"' "$WORK/out.json" | sort -T "$WORK" | uniq -c
+wc -c < "$WORK/out.json"
+mv "$WORK/BUCK.kept" "$CASE/view/core/BUCK"
+rm "$WORK/out.json"
+
 M 100644 inline buckfiles-missing-view/case/manifest.json
 data 167
 {"gate": "buckfiles", "inputs": {"gitfacts": "gitfacts", "plan": "plan.json", "product": "product.toml", "third_party": "third_party", "view": "nowhere"}, "schema": 1}
@@ -14470,6 +14488,7 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-macro-values/case/third_
 C "buckfiles-apk/case/view/core/src" buckfiles-macro-values/case/view/core/src
 C "buckfiles-apk-other-file/run" buckfiles-macro-values/run
 C "buckfiles-apk-other-file/work" buckfiles-macro-values/work
+C "buckfiles-deps/case" buckfiles-memory-50000/case
 C "buckfiles-empty-view/case/gitfacts" buckfiles-missing-view/case/gitfacts
 C "buckfiles-apk-other-file/case/third_party" buckfiles-missing-view/case/third_party
 C "buckfiles-empty-view/run" buckfiles-missing-view/run
@@ -15770,6 +15789,17 @@ buckfiles FAIL (25 findings)
 M 100644 inline buckfiles-macro-values/work/out.json
 data 2264
 {"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":13,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":14,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":16,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":16,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":16,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
+M 100644 inline buckfiles-memory-50000/exit
+data 2
+0
+
+M 100644 inline buckfiles-memory-50000/stdout
+data 118
+buckfiles FAIL (499946 findings)
+exit 1
+ 499945 "rule":"bad-argument","severity":"error","why":"test-target"
+47384165
 
 M 100644 inline buckfiles-missing-view/exit
 data 2
