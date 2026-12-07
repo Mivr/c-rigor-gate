@@ -71,8 +71,8 @@ ended with exit 0, the id is that of the plan it just wrote, and Buck2's event l
 **When the farm fails.** A failure of the farm is never a finding about the product. `first` is not repeated. `modes`, `later`, `witness` and each part
 of `mutants` are repeated once. After that the grade is exit 2, and a part that fails stops the parts beside it.
 A worker that kills a program (out of memory) reports an exit code, so that counts as the program's failure.
-An action that runs out of time is the product's failure when the product's code can run in it or make it slow (a test, a fuzz or perf run, a compile, a link),
-and the farm's when it runs only the gate's own programs on the gate's inputs (`judge`, the fact scanners, the mutant list and reports, `bin2c`,
+An action that runs out of time is the product's failure when the product's code can run in it or make it slow (a test, a fuzz or perf run, a compile, a link, the facts of a target, whose action runs the preprocessor on each unit),
+and the farm's when it runs only the gate's own programs on the gate's inputs (`judge`, the called-function sets and the structure scan, the mutant list and reports, `bin2c`,
 `po2c`, `enum2c`, `sim_merge`, `sim_report`, the third-party lists): `gate_only_kinds` in `native/grade/event_log.c`. `selftest/files.sh` checks that each
 kind of action in `rules/` is on exactly one of the two lists, so a new kind must be placed (#533). It reads every string of a `category =` value or a `"category":`
 key, both branches of a conditional too, and a value that is anything else (a name, a sum) fails the check, since it cannot say which kind it is. So that each

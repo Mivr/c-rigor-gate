@@ -193,19 +193,28 @@ same "$out/wanted" "$out/reads"
 begin "the gate pins the image of its workers"
 bash selftest/tool.sh pin .buckconfig > /dev/null || fail "$CUR"
 
-begin "each fact scanner gets the second run, the product's root and the reserved prefixes"
+begin "each fact scanner gets the first and the second run of every unit in its own action, the product's root and the reserved prefixes"
 for rule in c_facts c_san_facts c_android_facts c_msan_facts c_tsan_facts; do
   grep -q "^$rule = rule(impl = _facts_impl, " rules/facts.bzl || fail "$rule is not a rule of _facts_impl"
 done
-for text in 'cmd.add("--inert", name, inert)' '"--first-run",' 'calls_cmd.add("--unit", name, first_runs[name])' 'ctx.actions.run(cmd, category = "c_inert", identifier = name)' \
+# One action per target (#530, #340): each unit's compile command from the compilation database, its two runs written by the action that scans them,
+# and the called-function sets read from those first runs. The prelude's `[preprocessed]` (a separate -E action per unit) is read by nothing.
+for text in '"facts_batch",' 'batch.add("--unit", name, first_runs[name].as_output(), inert.as_output(), objects[name][DefaultInfo].default_outputs[0])' \
+  'batch.add(cmd_args(hidden = command))' 'batch.add("--commands", ctx.actions.write_json("commands.json", unit_commands), "--", cmd)' \
+  'ctx.actions.run(batch, category = "c_facts")' 'calls_cmd.add("--unit", name, first_runs[name])' \
   '"_reserved_prefixes": attrs.source(default = "gate//third_party:RESERVED_PREFIXES")' 'cmd.add("--reserved-prefixes", ctx.attrs._reserved_prefixes)' '"--product-root",'; do
   grep -qF -- "$text" rules/facts.bzl || fail "rules/facts.bzl has no $text"
+done
+grep -nF 'preprocessed"]' rules/facts.bzl && fail "rules/facts.bzl reads the prelude's preprocessed text"
+for text in 'add_literal(work.arena, &words, "--first-run");' 'add_literal(work.arena, &words, "--out");' 'return facts_inert_main(work, (int)words.count, words.items);' \
+  'if (code != TOOL_DONE) {' 'return cscan_main(batch->work, (int)words.count, words.items);'; do
+  grep -qF -- "$text" native/scan/facts_batch.c || fail "native/scan/facts_batch.c has no $text"
 done
 
 begin "each kind of action in rules/ either runs only the gate's programs or may run the product, and the driver knows which (#533)"
 # A Timeout of an action of the first list is the farm's failure (native/grade/event_log.c); of every other kind, the product's. These may run a compiler,
 # a linker or the product, so the product can make them slow:
-product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_inert cov_report c_structure_unit ctest_results fuzz_run
+product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_facts cov_report c_structure_unit ctest_results fuzz_run
 mutant_compile mutant_compile_o0 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
 # category_kinds: every kind that the `category =` lines and `"category":` keys of the standard input (FILE:LINE:TEXT) name, both branches of a conditional
 # too. A value that is not one string, or strings chosen by `if ... else`, cannot be read here: it is printed as FILE:LINE: [VALUE]

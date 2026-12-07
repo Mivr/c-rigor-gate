@@ -1,0 +1,510 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/case/a.c
+data 50
+#include <math.h>
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/case/a.o
+data 9
+object a
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/case/b.c
+data 50
+#include <math.h>
+int b_value(void) { return 1; }
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/case/b.o
+data 9
+object b
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/case/commands.json
+data 99
+{"a.c.o": ["./program", "-std=c17", "-c", "a.c"], "b.c.o": ["./program", "-std=c17", "-c", "b.c"]}
+
+M 100755 inline batch.a_compile_command_for_no_unit_fails_the_action/case/nm
+data 1757
+#!/bin/sh
+# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
+# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
+# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
+# may give the answer once: it is asked when there is none, and writes these files.
+export LC_ALL=C
+question() {
+  echo "$0"
+  tail -n 1 "$0"
+  for word; do
+    echo "$word"
+    case $word in
+      @*) cat "${word#@}" ;;
+      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
+      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
+    esac
+  done
+}
+target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
+asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
+answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
+if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
+  mkdir "$answer"
+  echo "$asked" > "$answer/question"
+  ../programs/real "$answer" "$0" "$@"
+fi
+if [ ! -d "$answer" ]; then
+  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
+  exit 99
+fi
+[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
+[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
+[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
+exit "$(cat "$answer/exit")"
+# the last line of a linked test names its link
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/note
+data 260
+facts_batch did not exist at 64b6e93: one action per target runs facts_inert for each unit (its first run and its inert run) and then cscan over all of them. A unit that fails, or a unit and compile command that do not pair one to one, fails the whole action.
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/run
+data 882
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_batch --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --unit a.c.o buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/a.c.o.i a.o --commands commands.json -- --label //p:p --kind c_library --nm ./nm --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/facts.json --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/case/a.c
+data 50
+#include <math.h>
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/case/a.o
+data 9
+object a
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/case/b.c
+data 50
+#include <math.h>
+int b_value(void) { return 1; }
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/case/b.o
+data 9
+object b
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/case/commands.json
+data 30
+{"a.c.o": "./program -c a.c"}
+
+M 100644 inline batch.a_target_without_units_is_scanned/case/a.c
+data 50
+#include <math.h>
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_target_without_units_is_scanned/case/a.o
+data 9
+object a
+
+M 100644 inline batch.a_target_without_units_is_scanned/case/b.c
+data 50
+#include <math.h>
+int b_value(void) { return 1; }
+
+M 100644 inline batch.a_target_without_units_is_scanned/case/b.o
+data 9
+object b
+
+M 100644 inline batch.a_target_without_units_is_scanned/case/commands.json
+data 3
+{}
+
+M 100644 inline batch.a_target_without_units_is_scanned/run
+data 733
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_batch --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --commands commands.json -- --label //p:p --kind c_library --nm ./nm --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/facts.json --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/case/a.c
+data 50
+#include <math.h>
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/case/a.o
+data 9
+object a
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/case/b.c
+data 50
+#include <math.h>
+int b_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/case/b.o
+data 9
+object b
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/case/commands.json
+data 75
+{"a.c.o": ["./program", "-c", "a.c"], "b.c.o": ["./program", "-c", "b.c"]}
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/run
+data 1031
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_batch --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --unit a.c.o buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/a.c.o.i a.o --unit a.c.o buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/a.c.o.i a.o --commands commands.json -- --label //p:p --kind c_library --nm ./nm --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/facts.json --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/a.c
+data 50
+#include <math.h>
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/a.o
+data 9
+object a
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/b.c
+data 50
+#include <math.h>
+int b_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/b.o
+data 9
+object b
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/refuse-b
+data 0
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/5ea9abacab671d6b/exit
+data 2
+0
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/5ea9abacab671d6b/question
+data 150
+./program
+# the last line of a linked test names its link
+-std=c17
+-c
+a.c
+-E
+-dD
+-o
+buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/5ea9abacab671d6b/wrote
+data 42
+# 1 "a.c"
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/d6a4fc339f5c4aad/exit
+data 2
+1
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/d6a4fc339f5c4aad/question
+data 150
+./program
+# the last line of a linked test names its link
+-std=c17
+-c
+b.c
+-E
+-dD
+-o
+buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/b.c.o.i
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/d6a4fc339f5c4aad/stderr
+data 50
+b.c:1:10: fatal error: 'missing.h' file not found
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/run
+data 1031
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_batch --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --unit a.c.o buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/a.c.o.i a.o --unit b.c.o buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/b.c.o.i buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/b.c.o.i b.o --commands commands.json -- --label //p:p --kind c_library --nm ./nm --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/facts.json --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/case/a.c
+data 50
+#include <math.h>
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/case/a.o
+data 9
+object a
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/case/b.c
+data 50
+#include <math.h>
+int b_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/case/b.o
+data 9
+object b
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/case/commands.json
+data 87
+{"a.c.o": ["./program", "-std=c17", "-c", "a.c"], "c.c.o": ["./program", "-c", "c.c"]}
+
+M 100644 inline batch.no_scanner_words_fails_the_action/run
+data 777
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_batch --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --unit a.c.o buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/a.c.o.i a.o --unit b.c.o buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/b.c.o.i buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/b.c.o.i b.o --commands commands.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/084aa176790aa030/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/084aa176790aa030/question
+data 75
+./nm
+# the last line of a linked test names its link
+-g
+--format=posix
+b.o
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/cf3535ff4b583ff9/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/cf3535ff4b583ff9/question
+data 89
+./nm
+# the last line of a linked test names its link
+-g
+--defined-only
+--format=sysv
+b.o
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/d6a4fc339f5c4aad/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/d6a4fc339f5c4aad/wrote
+data 42
+# 1 "b.c"
+int b_value(void) { return 1; }
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/e3b3644639b0f0c2/question
+data 75
+./nm
+# the last line of a linked test names its link
+-g
+--format=posix
+a.o
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/e56d478e28360bef/question
+data 86
+./nm
+# the last line of a linked test names its link
+--defined-only
+--format=sysv
+a.o
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/e8524d1b36e614d0/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/e8524d1b36e614d0/question
+data 86
+./nm
+# the last line of a linked test names its link
+--defined-only
+--format=sysv
+b.o
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/f14a1435b089120d/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/f14a1435b089120d/question
+data 89
+./nm
+# the last line of a linked test names its link
+-g
+--defined-only
+--format=sysv
+a.o
+
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_compile_command_for_no_unit_fails_the_action/case/program
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_compile_command_that_is_no_list_of_words_fails_the_action/case/nm
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_compile_command_that_is_no_list_of_words_fails_the_action/case/program
+C "batch.a_compile_command_for_no_unit_fails_the_action/note" batch.a_compile_command_that_is_no_list_of_words_fails_the_action/note
+C "batch.a_compile_command_for_no_unit_fails_the_action/run" batch.a_compile_command_that_is_no_list_of_words_fails_the_action/run
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_target_without_units_is_scanned/case/nm
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_target_without_units_is_scanned/case/program
+C "batch.a_compile_command_for_no_unit_fails_the_action/note" batch.a_target_without_units_is_scanned/note
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_unit_named_twice_fails_the_action/case/nm
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_unit_named_twice_fails_the_action/case/program
+C "batch.a_compile_command_for_no_unit_fails_the_action/note" batch.a_unit_named_twice_fails_the_action/note
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/commands.json" batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/commands.json
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/nm
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/program
+C "batch.a_compile_command_for_no_unit_fails_the_action/note" batch.a_unit_the_compiler_refuses_fails_the_whole_action/note
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_unit_without_its_compile_command_fails_the_action/case/nm
+C "batch.a_compile_command_for_no_unit_fails_the_action/case/nm" batch.a_unit_without_its_compile_command_fails_the_action/case/program
+C "batch.a_compile_command_for_no_unit_fails_the_action/note" batch.a_unit_without_its_compile_command_fails_the_action/note
+C "batch.a_unit_the_compiler_refuses_fails_the_whole_action/run" batch.a_unit_without_its_compile_command_fails_the_action/run
+C "batch.a_compile_command_for_no_unit_fails_the_action/case" batch.no_scanner_words_fails_the_action/case
+C "batch.a_compile_command_for_no_unit_fails_the_action/note" batch.no_scanner_words_fails_the_action/note
+C "batch.a_compile_command_for_no_unit_fails_the_action/case" batch.two_units_are_preprocessed_and_scanned_in_one_action/case
+C "batch.a_compile_command_for_no_unit_fails_the_action/note" batch.two_units_are_preprocessed_and_scanned_in_one_action/note
+C "batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/5ea9abacab671d6b" batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/5ea9abacab671d6b
+C "batch.a_unit_the_compiler_refuses_fails_the_whole_action/programs/d6a4fc339f5c4aad/question" batch.two_units_are_preprocessed_and_scanned_in_one_action/programs/d6a4fc339f5c4aad/question
+C "batch.a_unit_the_compiler_refuses_fails_the_whole_action/run" batch.two_units_are_preprocessed_and_scanned_in_one_action/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/exit
+data 2
+1
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/stderr
+data 60
+facts_batch: the compile commands are not one for each unit
+
+M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/unseen
+data 141
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+d work/tmp
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/exit
+data 2
+1
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/stderr
+data 89
+facts_batch: the unit a.c.o is named twice, or has no compile command as a list of words
+
+M 100644 inline batch.a_compile_command_that_is_no_list_of_words_fails_the_action/unseen
+data 141
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+d work/tmp
+
+M 100644 inline batch.a_target_without_units_is_scanned/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/facts.json
+data 86
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[]}
+
+M 100644 inline batch.a_target_without_units_is_scanned/exit
+data 2
+0
+
+M 100644 inline batch.a_target_without_units_is_scanned/unseen
+data 141
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+d work/tmp
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/exit
+data 2
+1
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/stderr
+data 89
+facts_batch: the unit a.c.o is named twice, or has no compile command as a list of words
+
+M 100644 inline batch.a_unit_named_twice_fails_the_action/unseen
+data 141
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+d work/tmp
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i
+data 42
+# 1 "a.c"
+int a_value(void) { return 1; }
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/a.c.o.i
+data 0
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/exit
+data 2
+1
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/stderr
+data 176
+facts_inert: the first preprocessor run of buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/b.c.o.i failed (exit 1):
+b.c:1:10: fatal error: 'missing.h' file not found
+
+M 100644 inline batch.a_unit_the_compiler_refuses_fails_the_whole_action/unseen
+data 11
+d work/tmp
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/exit
+data 2
+1
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/stderr
+data 89
+facts_batch: the unit b.c.o is named twice, or has no compile command as a list of words
+
+M 100644 inline batch.a_unit_without_its_compile_command_fails_the_action/unseen
+data 141
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+d work/tmp
+
+M 100644 inline batch.no_scanner_words_fails_the_action/exit
+data 2
+1
+
+M 100644 inline batch.no_scanner_words_fails_the_action/stderr
+data 39
+facts_batch: no scanner words after --
+
+M 100644 inline batch.no_scanner_words_fails_the_action/unseen
+data 141
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert
+d work/tmp
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/facts.json
+data 441
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"b.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/a.c.o.i
+data 42
+# 1 "a.c"
+int a_value(void) { return 1; }
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/first/b.c.o.i
+data 42
+# 1 "b.c"
+int b_value(void) { return 1; }
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/a.c.o.i
+data 0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/case/buck-out/v2/gen/root/0123456789abcdef/p/__p_facts__/inert/b.c.o.i
+data 0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/exit
+data 2
+0
+
+M 100644 inline batch.two_units_are_preprocessed_and_scanned_in_one_action/unseen
+data 11
+d work/tmp
+
+done
