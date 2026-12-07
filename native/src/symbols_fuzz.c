@@ -3,13 +3,19 @@
 static const char fuzz_kind[] = "c_fuzz";
 static const char entry_point[] = "LLVMFuzzerTestOneInput";
 static const char *const hook_prefixes[] = {"LLVMFuzzer", "__"};
-static const char *const denied_prefixes[] = {"__sanitizer_", "__asan_", "__ubsan_", "__msan_", "__lsan_", "__tsan_"};
+static const char *const reserved_prefixes[] = {"__", "_IO_"};
+static const char *const header_names[] = {
+    "__assert_fail", "__errno_location", "__ctype_b_loc", "__ctype_tolower_loc", "__ctype_toupper_loc", "__isoc99_sscanf",
+    "__isoc99_vsscanf", "__isoc23_sscanf", "__isoc23_vsscanf", "__isoc23_strtol", "__isoc23_strtoul", "__isoc23_strtoll",
+    "__isoc23_strtoull", "__isoc23_strtoimax", "__isoc23_strtoumax",
+};
 
 static const char *const fixed_denied[] = {
     "exit", "_exit", "_Exit", "quick_exit", "pthread_exit", "thrd_exit", "syscall", "execl", "execle", "execlp", "execv",
     "execve", "execvp", "execvpe", "fexecve", "system", "popen", "posix_spawn", "posix_spawnp", "fork", "vfork", "clone",
     "kill", "killpg", "raise", "tgkill", "tkill", "sigqueue", "pthread_kill", "setjmp", "_setjmp", "sigsetjmp", "longjmp",
-    "_longjmp", "siglongjmp", "__longjmp_chk", "error", "error_at_line", "err", "errx", "verr", "verrx",
+    "_longjmp", "siglongjmp", "__longjmp_chk", "setcontext", "swapcontext", "makecontext",
+    "error", "error_at_line", "err", "errx", "verr", "verrx",
     "atexit", "at_quick_exit", "on_exit", "__cxa_atexit", "__cxa_thread_atexit_impl", "signal", "sigaction", "sigset",
     "bsd_signal", "__sysv_signal", "sysv_signal", "pthread_atfork",
     "write", "writev", "pwrite", "pwrite64", "pwritev", "pwritev2", "fwrite", "fwrite_unlocked", "fputs", "fputs_unlocked",
@@ -34,6 +40,7 @@ static const char *const fixed_denied[] = {
     "makecontext",
     "unlink", "unlinkat", "remove", "getppid", "environ", "__environ", "getenv", "secure_getenv", "setenv", "putenv", "unsetenv",
     "clearenv",
+    "close", "close_range", "closefrom", "fclose", "fcloseall", "setvbuf", "setbuf", "setbuffer", "setlinebuf",
 };
 
 bool symbols_fuzz_target(struct text kind)
@@ -46,16 +53,27 @@ bool symbols_fuzz_entry(struct text symbol)
     return text_is(symbol, entry_point);
 }
 
+static bool named(struct text symbol, const char *const *names, size_t count)
+{
+    bool found = false;
+    for (size_t index = 0; index < count; index++) {
+        found = found || text_is(symbol, names[index]);
+    }
+    return found;
+}
+
+static bool reserved(struct text symbol)
+{
+    bool found = false;
+    for (size_t index = 0; index < sizeof reserved_prefixes / sizeof reserved_prefixes[0]; index++) {
+        found = found || text_starts_with(symbol, text_of(reserved_prefixes[index]));
+    }
+    return found && !named(symbol, header_names, sizeof header_names / sizeof header_names[0]);
+}
+
 bool symbols_fuzz_denied(struct text symbol)
 {
-    bool denied = false;
-    for (size_t index = 0; index < sizeof fixed_denied / sizeof fixed_denied[0]; index++) {
-        denied = denied || text_is(symbol, fixed_denied[index]);
-    }
-    for (size_t index = 0; index < sizeof denied_prefixes / sizeof denied_prefixes[0]; index++) {
-        denied = denied || text_starts_with(symbol, text_of(denied_prefixes[index]));
-    }
-    return denied;
+    return named(symbol, fixed_denied, sizeof fixed_denied / sizeof fixed_denied[0]) || reserved(symbol);
 }
 
 bool symbols_fuzz_hook(struct text symbol)

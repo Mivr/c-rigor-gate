@@ -99,19 +99,26 @@ than its policy says (`native/src/symbols_fuzz.c`):
   - `__`: every name the C standard reserves for the implementation, which is where the sanitizers, the coverage
     instrumentation and the profile runtime put their callbacks and default options (`__asan_default_options`,
     `__sanitizer_cov_trace_cmp4`, ...). A prefix also covers a hook nobody has met yet.
+- **Reserved names (#631).** No product object linked into a fuzz binary references a name that starts with `__` or `_IO_`
+  (`denied-symbol`) but those the C library's headers put in place of a standard call: `__assert_fail`,
+  `__errno_location`, `__ctype_b_loc`, `__ctype_tolower_loc`, `__ctype_toupper_loc`, and the `__isoc99_` and `__isoc23_`
+  forms of `sscanf`, `vsscanf` and the `strto` integer functions (`header_names` in `native/src/symbols_fuzz.c`). The
+  objects are those of the release mode, so no sanitizer call is among them.
 - **A fixed list of calls: fuzz binaries (#526).** No product object linked into a fuzz binary references one of these,
   whatever `allow` and `deny_exempt` say (`denied-symbol`): the objects of the `c_fuzz` target, and those of every product
   target it reaches through `deps`. Such a library is held to the list wherever it is linked; trusted libraries are not,
   as for every `symbols` rule. The list:
   - ending the process or jumping out of the run: the `exit` family, `pthread_exit`, `syscall`, the `exec` and `spawn`
-    families, `system`, `popen`, `fork`, `clone`, sending a signal, `setjmp`/`longjmp`, `err`/`error`;
+    families, `system`, `popen`, `fork`, `clone`, sending a signal, `setjmp`/`longjmp`, `setcontext`/`swapcontext`,
+    `err`/`error`;
   - code that runs at the end or on a signal: `atexit`, `at_quick_exit`, `on_exit`, `__cxa_atexit`, `signal`,
     `sigaction`, `pthread_atfork`;
   - output: `write` and its forms, the `stdio` output functions (`printf`, `fputs`, `fwrite`, `putc`, their wide,
     `_unlocked` and `_chk` forms), `perror`, `warn`, `syslog`, `send`, `sendfile`, `splice`, and the objects `stdout` and
     `stderr`;
-  - opening or copying a descriptor: `open`, `openat`, `creat`, `fopen`, `freopen`, `fdopen`, `fmemopen`, `opendir`,
-    `tmpfile`, `mkstemp`, `memfd_create`, `pipe`, `socket`, `dup`, `fcntl`, `ioctl`, `mmap`;
+  - opening, copying or closing a descriptor or a stream, or changing its buffer: `open`, `openat`, `creat`, `fopen`,
+    `freopen`, `fdopen`, `fmemopen`, `opendir`, `tmpfile`, `mkstemp`, `memfd_create`, `pipe`, `socket`, `dup`, `fcntl`,
+    `ioctl`, `mmap`, `close`, `fclose`, `setvbuf`, `setbuf`;
   - looking up a function or the program's layout at run time: `dlsym`, `dlvsym`, `dlopen`, `dlmopen`, `dladdr`, `dlinfo`,
     `dl_iterate_phdr`, `getauxval`;
   - making or changing a file by its path: `link`, `symlink`, `rename`, `truncate`, `mkdir`, `mkdtemp`, `mkfifo`,
@@ -121,14 +128,11 @@ than its policy says (`native/src/symbols_fuzz.c`):
     `makecontext`;
   - removing a file: `unlink`, `unlinkat`, `remove`;
   - the process's surroundings: `getppid`, and the environment (`environ`, `__environ`, `getenv`, `secure_getenv`, `setenv`,
-    `putenv`, `unsetenv`, `clearenv`);
-  - by prefix, the interfaces of the sanitizer runtimes: every name that starts with `__sanitizer_`, `__asan_`, `__ubsan_`,
-    `__msan_`, `__lsan_` or `__tsan_`. The `symbols` gate reads the objects of the release mode, which carry no
-    instrumentation, so only the product's own code can reference them.
+    `putenv`, `unsetenv`, `clearenv`).
 
   The corpus is the input: a harness that needs fixed data embeds it in the source or adds it to the corpus. `abort` and a
-  failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` and
-  `denied_prefixes` in `native/src/symbols_fuzz.c`.
+  failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` in
+  `native/src/symbols_fuzz.c`; the reserved names are `reserved_prefixes` less `header_names` there.
 
 ## The judge: `rigor fuzz`
 
