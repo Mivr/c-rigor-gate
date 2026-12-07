@@ -17,15 +17,36 @@ bool grade_end_adopt(const struct grading *grading)
     return process_tree_adopt() || grading_refuse(grading, "cannot become the subreaper of the grade's processes", text_of(""));
 }
 
-static bool refuse_unclean(const struct grading *grading)
+static bool refuse_unclean(const struct grading *grading, const char *started)
 {
     struct buffer message;
     buffer_start(&message, grading->arena);
     buffer_add_string(&message, "an earlier grade in ");
     buffer_add_string(&message, grading->work);
-    buffer_add_string(&message, " started in this boot and has no clean end, so processes of it may still run; end them, then remove ");
+    buffer_add_string(&message, started);
+    buffer_add_string(&message, " and has no clean end, so processes of it may still run; end them, then remove ");
     buffer_add_string(&message, grading_path(grading, started_mark));
     return grading_refuse(grading, "", buffer_text(&message));
+}
+
+static bool boot_shaped(struct text mark)
+{
+    static const char shape[] = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\n";
+    bool shaped = mark.length == sizeof shape - 1;
+    for (size_t i = 0; shaped && i < mark.length; i++) {
+        char character = mark.bytes[i];
+        bool digit = (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f');
+        shaped = shape[i] == 'x' ? digit : character == shape[i];
+    }
+    return shaped;
+}
+
+static bool another_boot(const struct grading *grading, struct text started, struct text boot)
+{
+    if (text_equal(started, boot)) {
+        return refuse_unclean(grading, " started in this boot");
+    }
+    return boot_shaped(started) || refuse_unclean(grading, " has a start mark that is not a boot's id");
 }
 
 static bool earlier_checked(const struct grading *grading, struct text boot)
@@ -43,7 +64,7 @@ static bool earlier_checked(const struct grading *grading, struct text boot)
     if (end_error != 0 && end_error != ENOENT) {
         return file_os_error(grading->arena, end_error, grading_path(grading, ended_mark), grading->failure);
     }
-    return end_error == 0 || !text_equal(started, boot) || refuse_unclean(grading);
+    return end_error == 0 || another_boot(grading, started, boot);
 }
 
 bool grade_end_begin(struct grading *grading)
@@ -63,7 +84,8 @@ bool grade_end_finish(const struct grading *grading)
 {
     struct rusage usage;
     memset(&usage, 0, sizeof usage);
-    bool ended = process_tree_end(0, &usage) || grading_refuse(grading, "cannot list the processes, so those of the grade cannot be ended", text_of(""));
+    static const char unended[] = "cannot end the grade's processes: they cannot be listed, or they outlast 128 rounds of ending";
+    bool ended = process_tree_end(0, &usage) || grading_refuse(grading, unended, text_of(""));
     if (!ended || !grading->marked) {
         return ended;
     }

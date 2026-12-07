@@ -15,14 +15,18 @@ still running in either tree after that is exit 2 ("N process(es) still running 
 program or any file it holds open is in the tree, also one removed since (`/proc/PID/{cwd,root,exe,fd/*}`); the same count ends every
 grade. A grade runs as one user: the processes of other users, root's among them, cannot be read and are not counted.
 
-The driver (`rigor grade` and `rigor lane mutants`) ends every process it started, also one that left its session or came from a double fork
-(#613). Before its first Buck2 command it becomes the child subreaper of its processes (`PR_SET_CHILD_SUBREAPER`); if it cannot, that is
+The driver (`rigor grade` and `rigor lane mutants`) ends every process that descends from it, also one that left its session or came from a
+double fork (#613); #644 is about the rest. Before its first Buck2 command it becomes the child subreaper of its processes (`PR_SET_CHILD_SUBREAPER`); if it cannot, that is
 exit 2. Once it holds the lock on `--work` it writes `grade.started` there, with the boot's id
 (`/proc/sys/kernel/random/boot_id`). At every end, after `buck2 kill`, it kills and reaps every process that is still its descendant
-until none is left, and only then writes `grade.ended`. A grade that was killed (SIGKILL, a crash) leaves `grade.started` without
+until none is left, and only then writes `grade.ended`; processes that outlast 128 rounds of that, or a process list it cannot read, are
+exit 2 without `grade.ended`. A grade that was killed (SIGKILL, a crash) leaves `grade.started` without
 `grade.ended`; the next grade in that work directory then stops with exit 2 before it touches anything ("an earlier grade in ... started
-in this boot and has no clean end"), until its processes are ended and `grade.started` is removed by hand. A start mark of another boot
-ends nothing that could still run, and is no reason to stop.
+in this boot and has no clean end"), until its processes are ended and `grade.started` is removed by hand. A start mark that is a
+well-formed id of another boot ends nothing that could still run, and is no reason to stop; any other start mark without `grade.ended`
+stops the next grade the same way. A driver that runs out of memory exits at once: it writes no `grade.ended` and ends none of its
+processes, so the next grade stops until they are ended by hand. A container killed during a grade takes its processes with it, but a
+next container on the same work directory sees the same boot id and stops too, until `grade.started` is removed.
 
 ## The programs
 `gate/rigor` is a shell script that starts the C program `rigor`. It builds the target `gate//native:programs` (`rigor` and the tools that the
