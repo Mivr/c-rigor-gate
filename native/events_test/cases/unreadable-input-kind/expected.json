@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","detail":"shop kind 8192","form":"kind-unknown","rule":"wiring-unreadable","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

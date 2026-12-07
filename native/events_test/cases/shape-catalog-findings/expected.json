@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"events","metadata":{"error":"InternalError: events: a catalog scan findings is not a list"},"status":"FAIL"}

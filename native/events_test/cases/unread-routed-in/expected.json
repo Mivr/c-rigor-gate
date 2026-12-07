@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","catalog":"bank.ledger","into":"shop","kind":"ledger.charged","reason":"routed-in","row":"route","rule":"event-without-subscriber","severity":"error","system":"bank"}],"gate":"events","metadata":{},"status":"FAIL"}

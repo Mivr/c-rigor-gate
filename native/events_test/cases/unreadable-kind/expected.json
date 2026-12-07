@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","detail":"till.till kind 4099","form":"kind-unknown","rule":"wiring-unreadable","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

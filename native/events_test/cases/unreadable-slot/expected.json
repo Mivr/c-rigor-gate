@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","detail":"audit.audit till.lost","form":"slot-unresolved","rule":"wiring-unreadable","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

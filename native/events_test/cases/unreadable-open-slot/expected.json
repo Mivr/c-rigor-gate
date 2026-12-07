@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","detail":"audit.audit kind 57345","form":"open-slot","rule":"wiring-unreadable","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

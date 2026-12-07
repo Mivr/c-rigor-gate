@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","catalog":"shop.till","into":"bank","kind":"till.priced","row":"route","rule":"internal-event-crosses-subsystem","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

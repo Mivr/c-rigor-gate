@@ -19,7 +19,7 @@ for name in "$@"; do
       [ -d "$tests/cases/$collection" ] || { echo "test_only: no cases $name" >&2; exit 2; }
       cases="$cases $tests/cases/$collection/*.cases" ;;
     cases:*) [ -e "$tests/cases/${name#cases:}.cases" ] || { echo "test_only: no cases $name" >&2; exit 2; }; cases="$cases $tests/cases/${name#cases:}.cases" ;;
-    script:vectors_sums | script:scopes_cases | script:judge_archives | script:replay_test | script:oracle_run | script:grade_faults | \
+    script:vectors_sums | script:scopes_cases | script:events_cases | script:judge_archives | script:replay_test | script:oracle_run | script:grade_faults | \
       script:lane_faults | script:grade_choices | script:grade_runs | script:real_signer | script:same_steps | script:event_glue | \
       script:changed | script:unicode_check | script:arena_poison | script:trace_test | script:grade_looks | script:judge_looks) scripts="$scripts ${name#script:}" ;;
     *) echo "test_only: no test $name (unit:NAME, cases:COLLECTION/NAME, script:NAME)" >&2; exit 2 ;;
@@ -37,6 +37,7 @@ run_script() {
   case "$1" in
     vectors_sums) (cd "$tests" && sha256sum -c --quiet vectors.sums) ;;
     scopes_cases) "$out/scopes_cases" "$here/scopes_test/cases" ;;
+    events_cases) "$out/events_cases" "$here/events_test/cases" ;;
     judge_archives) prove "$tests/judge_archives" ;;
     replay_test | oracle_run | grade_faults | lane_faults | grade_choices | grade_runs)
       prove "$tests/$(echo "$1" | sed 's|^oracle_run$|oracle/run|')" :: "$out" ;;

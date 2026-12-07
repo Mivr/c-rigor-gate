@@ -40,6 +40,7 @@ test unit:sha256_test
 test unit:toml_test
 test unit:unicode_test
 test script:scopes_cases
+test script:events_cases
 test script:oracle_run
 test script:trace_test
 test script:judge_looks
@@ -70,6 +71,7 @@ own native/tests/judge_looks
 own native/tests/oracle/
 own native/tests/cases/judge/
 own native/scopes_test/
+own native/events_test/
 
 module native/scan
 kind program

@@ -1,0 +1,7 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "events_test",
+    srcs = ["events_test.c"],
+    deps = ["//native/src:rigor_lib"],
+)

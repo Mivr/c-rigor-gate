@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","catalog":"shop.till","kind":"till.scan","rule":"cascade-cycle","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}
