@@ -22,8 +22,8 @@ data 1974
 x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
 M 100644 inline scale-applicability-rows/case/structure/000.json
-data 598
-{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40},{"path":"core/core.h","lines":10,"bytes":100,"longest_line":40},@@REPEAT 50000@@{"path":"core/core_@K@.c","lines":10,"bytes":100,"longest_line":40}@@END@@],"functions":[{"name":"core_add","key":"core_add","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
+data 599
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40},{"path":"core/core.h","lines":10,"bytes":100,"longest_line":40},@@REPEAT 200000@@{"path":"core/core_@K@.c","lines":10,"bytes":100,"longest_line":40}@@END@@],"functions":[{"name":"core_add","key":"core_add","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
 
 M 100644 inline scale-applicability-rows/case/third_party/ALLOWED_LABELS
 data 28
@@ -52,7 +52,7 @@ lv_obj_add_event_cb
 
 M 100644 inline scale-applicability-rows/cpu
 data 114
-1 the judge takes 0.05 s here and the run 0.14 s to make its input (#426: 10 times the judge, 4 times the making)
+2 the judge takes 0.16 s here and the run 0.27 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-applicability-rows/run
 data 1386
@@ -90,10 +90,17 @@ data 32
 gate//third_party/cmocka:cmocka
 
 M 100644 inline scale-buckfiles-tests-deps/case/view/core/BUCK
-data 275
+data 879
 load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_apk", "c_android_so", "c_catalog")
-@@LINES 25000@@c_test(name = "t@K@", srcs = ["src/a.c"], deps = [":lib"])@@END@@
-c_library(name = "lib", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+@@LINES 25000@@c_test(name = "t@K@", srcs = ["src/a.c"], deps = [":lib1"])@@END@@
+c_library(name = "lib1", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+c_library(name = "lib2", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+c_library(name = "lib3", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+c_library(name = "lib4", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+c_library(name = "lib5", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+c_library(name = "lib6", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+c_library(name = "lib7", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
+c_library(name = "lib8", srcs = ["src/a.c"], deps = [@@REPEAT 25000@@":t@K@"@@END@@])
 
 M 100644 inline scale-buckfiles-tests-deps/case/view/core/core.h
 data 0
@@ -102,13 +109,13 @@ M 100644 inline scale-buckfiles-tests-deps/case/view/core/src/a.c
 data 0
 
 M 100644 inline scale-buckfiles-tests-deps/cpu
-data 114
-7 the judge takes 0.65 s here and the run 0.18 s to make its input (#426: 10 times the judge, 4 times the making)
+data 115
+10 the judge takes 0.92 s here and the run 0.37 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-buckfiles-tests-deps/run
-data 1304
+data 1340
 cp -r "$CASE" "$WORK/kept"
-awk 'function fill(body, row, count,    out, token, sum) { out = ""; while (match(body, /@(K|STEM)(\+[0-9]+)?%?@/)) { token = substr(body, RSTART + 1, RLENGTH - 2); sum = row + (index(token, "+") ? substr(token, index(token, "+") + 1) + 0 : 0); if (token ~ /%$/) sum = sum % count; if (token ~ /^STEM/) { sum = substr(sum "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1, 64) } out = out substr(body, 1, RSTART - 1) sum; body = substr(body, RSTART + RLENGTH) } return out body }
+awk 'function fill(body, row, count,    out, token, sum) { out = ""; while (match(body, /@(K|STEM)(\+[0-9]+)?%?@/)) { token = substr(body, RSTART + 1, RLENGTH - 2); sum = row + (index(token, "+") ? substr(token, index(token, "+") + 1) + 0 : 0); if (token ~ /%$/) sum = sum % count; if (token ~ /^STEM/) { sum = substr(sum "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1, 64) } out = out substr(body, 1, RSTART - 1) sum; body = substr(body, RSTART + RLENGTH) } out = out body; gsub(/@NL@/, "\n", out); return out }
 { line = $0; while (match(line, /@@(REPEAT|LINES) [0-9]+@@/)) { printf "%s", substr(line, 1, RSTART - 1); split(substr(line, RSTART + 2, RLENGTH - 4), how, " "); line = substr(line, RSTART + RLENGTH); stop = index(line, "@@END@@"); body = substr(line, 1, stop - 1); line = substr(line, stop + 7); for (row = 0; row < how[2]; row++) printf "%s%s", (row > 0 ? (how[1] == "LINES" ? "\n" : ",") : ""), fill(body, row, how[2] + 0) } print line }' "$WORK/kept/view/core/BUCK" > "$CASE/view/core/BUCK"
 "$BIN/rigor" judge buckfiles --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 echo "exit $?"
@@ -146,15 +153,15 @@ id = "canary"
 allowed = ["core/**", "util/**"]
 
 M 100644 inline scale-contract-rows/case/gitfacts/gitfacts.json
-data 439
-{"base":"1111111111111111111111111111111111111111","changed":[],"frozen":null,"head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333","tree":[{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"blob","mode":"100644","path":"core/a.c"},@@REPEAT 50000@@{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb_@K@","kind":"blob","mode":"100644","path":"core/a_@K@.c"}@@END@@],"version":1.0}
+data 440
+{"base":"1111111111111111111111111111111111111111","changed":[],"frozen":null,"head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333","tree":[{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"blob","mode":"100644","path":"core/a.c"},@@REPEAT 200000@@{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb_@K@","kind":"blob","mode":"100644","path":"core/a_@K@.c"}@@END@@],"version":1.0}
 
 M 100644 inline scale-contract-rows/case/manifest.json
 data 90
 {"gate": "contract", "inputs": {"gitfacts": "gitfacts", "task": "TASK.toml"}, "schema": 1}
 M 100644 inline scale-contract-rows/cpu
 data 114
-1 the judge takes 0.05 s here and the run 0.18 s to make its input (#426: 10 times the judge, 4 times the making)
+2 the judge takes 0.14 s here and the run 0.41 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-contract-rows/run
 data 1355
@@ -518,10 +525,6 @@ data 2132
 M 100644 inline scale-mutants-rows/case/reports/001.json
 data 1527
 {"schema": 1, "label": "//gate-mutants:m_util_util_9908b1a3", "tests": ["core__core_test"], "sources": [{"file": "util/util.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "sum", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000005", "file": "util/util.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "sum", "line": 5, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000005"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
-M 100644 inline scale-mutants-rows/cpu
-data 114
-2 the judge takes 0.14 s here and the run 0.41 s to make its input (#426: 10 times the judge, 4 times the making)
-
 M 100644 inline scale-mutants-rows/run
 data 1328
 cp -r "$CASE" "$WORK/kept"
@@ -656,17 +659,17 @@ int main(void) { return 0; }
 
 M 100644 inline scale-perf/case/results/000.jsonl
 data 388
-@@LINES 100000@@{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 0, "cpu": "Model X"}@@END@@
-@@LINES 100000@@{"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 4000, "libc_bytes": 0, "cpu": "Model X"}@@END@@
+@@LINES 400000@@{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 0, "cpu": "Model X"}@@END@@
+@@LINES 400000@@{"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 4000, "libc_bytes": 0, "cpu": "Model X"}@@END@@
 
 M 100644 inline scale-perf/cpu
-data 114
-7 the judge takes 0.61 s here and the run 0.27 s to make its input (#426: 10 times the judge, 4 times the making)
+data 115
+33 the judge takes 3.23 s here and the run 1.83 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-perf/run
-data 1305
+data 1341
 cp -r "$CASE" "$WORK/kept"
-awk 'function fill(body, row, count,    out, token, sum) { out = ""; while (match(body, /@(K|STEM)(\+[0-9]+)?%?@/)) { token = substr(body, RSTART + 1, RLENGTH - 2); sum = row + (index(token, "+") ? substr(token, index(token, "+") + 1) + 0 : 0); if (token ~ /%$/) sum = sum % count; if (token ~ /^STEM/) { sum = substr(sum "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1, 64) } out = out substr(body, 1, RSTART - 1) sum; body = substr(body, RSTART + RLENGTH) } return out body }
+awk 'function fill(body, row, count,    out, token, sum) { out = ""; while (match(body, /@(K|STEM)(\+[0-9]+)?%?@/)) { token = substr(body, RSTART + 1, RLENGTH - 2); sum = row + (index(token, "+") ? substr(token, index(token, "+") + 1) + 0 : 0); if (token ~ /%$/) sum = sum % count; if (token ~ /^STEM/) { sum = substr(sum "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1, 64) } out = out substr(body, 1, RSTART - 1) sum; body = substr(body, RSTART + RLENGTH) } out = out body; gsub(/@NL@/, "\n", out); return out }
 { line = $0; while (match(line, /@@(REPEAT|LINES) [0-9]+@@/)) { printf "%s", substr(line, 1, RSTART - 1); split(substr(line, RSTART + 2, RLENGTH - 4), how, " "); line = substr(line, RSTART + RLENGTH); stop = index(line, "@@END@@"); body = substr(line, 1, stop - 1); line = substr(line, stop + 7); for (row = 0; row < how[2]; row++) printf "%s%s", (row > 0 ? (how[1] == "LINES" ? "\n" : ",") : ""), fill(body, row, how[2] + 0) } print line }' "$WORK/kept/results/000.jsonl" > "$CASE/results/000.jsonl"
 "$BIN/rigor" judge perf --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 echo "exit $?"
@@ -676,15 +679,15 @@ cp -r "$WORK/kept/." "$CASE/"
 rm -r "$WORK/kept" "$WORK/out.json"
 
 M 100644 inline scale-semantic-suppressions-rows/case/facts/000.json
-data 822
-{"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"a.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"b.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},@@REPEAT 50000@@{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"a_@K@.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}@@END@@]}
+data 823
+{"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"a.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"b.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},@@REPEAT 400000@@{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"a_@K@.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}@@END@@]}
 
 M 100644 inline scale-semantic-suppressions-rows/case/manifest.json
 data 138
 {"gate": "semantic-suppressions", "inputs": {"facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
 M 100644 inline scale-semantic-suppressions-rows/cpu
-data 114
-3 the judge takes 0.22 s here and the run 0.17 s to make its input (#426: 10 times the judge, 4 times the making)
+data 115
+13 the judge takes 1.22 s here and the run 0.57 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-semantic-suppressions-rows/run
 data 1352
@@ -776,12 +779,37 @@ find "$CASE" -mindepth 1 -delete
 cp -r "$WORK/kept/." "$CASE/"
 rm -r "$WORK/kept" "$WORK/out.json"
 
-M 100644 inline scale-structure-mesh/case/manifest.json
+M 100644 inline scale-structure-functions/case/manifest.json
 data 134
 {"gate": "structure", "inputs": {"plan": "plan.json", "policy": "policy.toml", "structure": "structure", "tree": "tree"}, "schema": 1}
-M 100644 inline scale-structure-mesh/case/plan.json
+M 100644 inline scale-structure-functions/case/plan.json
 data 99
 {"every": ["//core:core"], "header_only": [], "modules": ["//core:core"], "built": ["//core:core"]}
+M 100644 inline scale-structure-functions/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline scale-structure-functions/case/structure/000.json
+data 459
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[@@REPEAT 400000@@{"name":"f@K@","key":"f@K@","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}@@END@@],"refs":[]}]}
+
+M 100644 inline scale-structure-functions/cpu
+data 115
+22 the judge takes 2.13 s here and the run 0.90 s to make its input (#426: 10 times the judge, 4 times the making)
+
+M 100644 inline scale-structure-functions/run
+data 1362
+cp -r "$CASE" "$WORK/kept"
+awk 'function fill(body, row, count,    out, token, sum) { out = ""; while (match(body, /@(K|STEM)(\+[0-9]+)?%?@/)) { token = substr(body, RSTART + 1, RLENGTH - 2); sum = row + (index(token, "+") ? substr(token, index(token, "+") + 1) + 0 : 0); if (token ~ /%$/) sum = sum % count; if (token ~ /^STEM/) { sum = substr(sum "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1, 64) } out = out substr(body, 1, RSTART - 1) sum; body = substr(body, RSTART + RLENGTH) } out = out body; gsub(/@NL@/, "\n", out); return out }
+{ line = $0; while (match(line, /@@(REPEAT|LINES) [0-9]+@@/)) { printf "%s", substr(line, 1, RSTART - 1); split(substr(line, RSTART + 2, RLENGTH - 4), how, " "); line = substr(line, RSTART + RLENGTH); stop = index(line, "@@END@@"); body = substr(line, 1, stop - 1); line = substr(line, stop + 7); for (row = 0; row < how[2]; row++) printf "%s%s", (row > 0 ? (how[1] == "LINES" ? "\n" : ",") : ""), fill(body, row, how[2] + 0) } print line }' "$WORK/kept/structure/000.json" > "$CASE/structure/000.json"
+mkdir -p tree
+"$BIN/rigor" judge structure --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+echo "exit $?"
+grep -o '"rule":"[^"]*"' "$WORK/out.json" | sort -T "$WORK" | uniq -c
+find "$CASE" -mindepth 1 -delete
+cp -r "$WORK/kept/." "$CASE/"
+rm -r "$WORK/kept" "$WORK/out.json"
+
 M 100644 inline scale-structure-mesh/case/policy.toml
 data 23
 [module."//core:core"]
@@ -792,32 +820,19 @@ data 1309
 
 M 100644 inline scale-structure-mesh/cpu
 data 115
-31 the judge takes 3.10 s here and the run 3.28 s to make its input (#426: 10 times the judge, 4 times the making)
-
-M 100644 inline scale-structure-mesh/run
-data 1326
-cp -r "$CASE" "$WORK/kept"
-awk 'function fill(body, row, count,    out, token, sum) { out = ""; while (match(body, /@(K|STEM)(\+[0-9]+)?%?@/)) { token = substr(body, RSTART + 1, RLENGTH - 2); sum = row + (index(token, "+") ? substr(token, index(token, "+") + 1) + 0 : 0); if (token ~ /%$/) sum = sum % count; if (token ~ /^STEM/) { sum = substr(sum "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1, 64) } out = out substr(body, 1, RSTART - 1) sum; body = substr(body, RSTART + RLENGTH) } return out body }
-{ line = $0; while (match(line, /@@(REPEAT|LINES) [0-9]+@@/)) { printf "%s", substr(line, 1, RSTART - 1); split(substr(line, RSTART + 2, RLENGTH - 4), how, " "); line = substr(line, RSTART + RLENGTH); stop = index(line, "@@END@@"); body = substr(line, 1, stop - 1); line = substr(line, stop + 7); for (row = 0; row < how[2]; row++) printf "%s%s", (row > 0 ? (how[1] == "LINES" ? "\n" : ",") : ""), fill(body, row, how[2] + 0) } print line }' "$WORK/kept/structure/000.json" > "$CASE/structure/000.json"
-mkdir -p tree
-"$BIN/rigor" judge structure --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
-echo "exit $?"
-grep -o '"rule":"[^"]*"' "$WORK/out.json" | sort -T "$WORK" | uniq -c
-find "$CASE" -mindepth 1 -delete
-cp -r "$WORK/kept/." "$CASE/"
-rm -r "$WORK/kept" "$WORK/out.json"
+22 the judge takes 2.11 s here and the run 2.16 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-structure-typedef-chain/case/policy.toml
 data 23
 [module."//core:core"]
 
 M 100644 inline scale-structure-typedef-chain/case/structure/000.json
-data 748
-{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"declared_types":[@@REPEAT 100000@@{"file":"core/core.c","line":3,"name":"t@K@","where":"typedef","type":"t@K+1@"}@@END@@,{"file":"core/core.c","line":3,"name":"t100000","where":"typedef","type":"int"},@@REPEAT 50000@@{"file":"core/core.c","line":4,"name":"m@K@","where":"member","type":"t@K+25000@"}@@END@@]}]}
+data 750
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"declared_types":[@@REPEAT 400000@@{"file":"core/core.c","line":3,"name":"t@K@","where":"typedef","type":"t@K+1@"}@@END@@,{"file":"core/core.c","line":3,"name":"t400000","where":"typedef","type":"int"},@@REPEAT 200000@@{"file":"core/core.c","line":4,"name":"m@K@","where":"member","type":"t@K+100000@"}@@END@@]}]}
 
 M 100644 inline scale-structure-typedef-chain/cpu
-data 114
-5 the judge takes 0.48 s here and the run 0.55 s to make its input (#426: 10 times the judge, 4 times the making)
+data 115
+21 the judge takes 2.02 s here and the run 1.66 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-suppressions-approved/case/approvals.resolved.json
 data 203
@@ -860,8 +875,8 @@ M 100644 inline scale-symbols-rows/case/facts/000.json
 data 346
 {"deps": ["//util:util"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["util_a", "util_b"], "weak": []}]}
 M 100644 inline scale-symbols-rows/case/facts/001.json
-data 670
-{"deps":[],"kind":"c_library","label":"//util:util","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["util_a"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"u.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":["util_b"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"v.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},@@REPEAT 50000@@{"attributes":[],"data":[],"defined":["util_a"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"u_@K@.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}@@END@@]}
+data 671
+{"deps":[],"kind":"c_library","label":"//util:util","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["util_a"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"u.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":["util_b"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"v.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},@@REPEAT 400000@@{"attributes":[],"data":[],"defined":["util_a"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"u_@K@.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}@@END@@]}
 
 M 100644 inline scale-symbols-rows/case/libc.symbols
 data 51
@@ -893,8 +908,8 @@ M 100644 inline scale-symbols-rows/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
 M 100644 inline scale-symbols-rows/cpu
-data 114
-4 the judge takes 0.31 s here and the run 0.19 s to make its input (#426: 10 times the judge, 4 times the making)
+data 115
+16 the judge takes 1.56 s here and the run 0.58 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-symbols-rows/run
 data 1338
@@ -1066,7 +1081,7 @@ data 757
 {"summary": {"total": 9, "passed": 0}}
 
 M 100644 inline scale-tests-stub-rows/case/results/san/t.jsonl
-data 7976
+data 7977
 {"id": "a/a", "status": "fail", "asserts": 2, "reason": "sanitizer report in a test that looked passing"}
 {"id": "a/b", "status": "fail", "asserts": 2, "reason": "invalid report from the test process"}
 {"id": "a/c", "status": "fail", "asserts": 2, "reason": "exited without reporting"}
@@ -1076,11 +1091,11 @@ data 7976
 {"id": "a/g", "status": "fail", "asserts": 2, "reason": ""}
 {"id": "a/h", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 8, "passed": 0}}
-@@LINES 50000@@{"id":"a/a_@K@","status":"fail","asserts":2,"reason":"sanitizer report in a test that looked passing"}@@END@@
+@@LINES 200000@@{"id":"a/a_@K@","status":"fail","asserts":2,"reason":"sanitizer report in a test that looked passing"}@@END@@
 
 M 100644 inline scale-tests-stub-rows/cpu
 data 114
-1 the judge takes 0.09 s here and the run 0.14 s to make its input (#426: 10 times the judge, 4 times the making)
+3 the judge takes 0.26 s here and the run 0.28 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-tests-stub-rows/run
 data 1351
@@ -1141,8 +1156,8 @@ M 100644 inline scale-witness-tests/case/expected-tests.json
 data 33
 {"ids": ["core/add", "util/sum"]}
 M 100644 inline scale-witness-tests/case/gitfacts/gitfacts.json
-data 455
-{"base":"1111111111111111111111111111111111111111","changed":[@@REPEAT 50000@@{"added":[[1,"x"]],"new_blob":"cccccccccccccccccccccccccccccccccccccccc","new_mode":"100644","old_blob":"dddddddddddddddddddddddddddddddddddddddd","old_mode":"100644","patch_error":null,"path":"core/f@K@_test.c","status":"M"}@@END@@],"frozen":null,"head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333","tree":[],"version":1}
+data 456
+{"base":"1111111111111111111111111111111111111111","changed":[@@REPEAT 200000@@{"added":[[1,"x"]],"new_blob":"cccccccccccccccccccccccccccccccccccccccc","new_mode":"100644","old_blob":"dddddddddddddddddddddddddddddddddddddddd","old_mode":"100644","patch_error":null,"path":"core/f@K@_test.c","status":"M"}@@END@@],"frozen":null,"head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333","tree":[],"version":1}
 
 M 100644 inline scale-witness-tests/case/manifest.json
 data 315
@@ -1188,7 +1203,7 @@ written_against = "1111111111111111111111111111111111111111"
 
 M 100644 inline scale-witness-tests/cpu
 data 114
-2 the judge takes 0.15 s here and the run 0.14 s to make its input (#426: 10 times the judge, 4 times the making)
+5 the judge takes 0.42 s here and the run 0.31 s to make its input (#426: 10 times the judge, 4 times the making)
 
 M 100644 inline scale-witness-tests/run
 data 1360
@@ -1224,6 +1239,7 @@ C "scale-mode-divergence-rows/case/modes/msan/001.json" scale-mode-divergence-ro
 C "scale-mode-divergence-rows/case/modes/msan/002.json" scale-mode-divergence-rows/case/modes/release/002.json
 C "scale-mode-divergence-rows/case/modes/msan" scale-mode-divergence-rows/case/modes/san
 C "scale-mode-divergence-rows/case/modes/msan" scale-mode-divergence-rows/case/modes/tsan
+C "scale-contract-rows/cpu" scale-mutants-rows/cpu
 C "scale-mutants-rows/case/policy.toml" scale-mutants-witness-rows/case/policy.toml
 C "scale-mutants-rows/case/reports" scale-mutants-witness-rows/case/reports
 C "scale-applicability-rows/case/facts/001.json" scale-semantic-suppressions-rows/case/facts/001.json
@@ -1231,9 +1247,12 @@ C "scale-applicability-rows/case/facts/002.json" scale-semantic-suppressions-row
 C "scale-layering-rows/case/policy" scale-semantic-suppressions-rows/case/policy
 C "scale-applicability-rows/case/third_party" scale-semantic-suppressions-rows/case/third_party
 C "scale-sim-rows/case/results/t0.hashes" scale-sim-rows/case/results/t0.release.hashes
-C "scale-structure-mesh/case/manifest.json" scale-structure-typedef-chain/case/manifest.json
-C "scale-structure-mesh/case/plan.json" scale-structure-typedef-chain/case/plan.json
-C "scale-structure-mesh/run" scale-structure-typedef-chain/run
+C "scale-structure-functions/case/manifest.json" scale-structure-mesh/case/manifest.json
+C "scale-structure-functions/case/plan.json" scale-structure-mesh/case/plan.json
+C "scale-structure-functions/run" scale-structure-mesh/run
+C "scale-structure-functions/case/manifest.json" scale-structure-typedef-chain/case/manifest.json
+C "scale-structure-functions/case/plan.json" scale-structure-typedef-chain/case/plan.json
+C "scale-structure-functions/run" scale-structure-typedef-chain/run
 C "scale-applicability-rows/case/facts/001.json" scale-symbols-rows/case/facts/002.json
 C "scale-applicability-rows/case/facts/002.json" scale-symbols-rows/case/facts/003.json
 C "scale-applicability-rows/case/third_party" scale-symbols-rows/case/third_party
@@ -1267,10 +1286,10 @@ data 2
 0
 
 M 100644 inline scale-buckfiles-tests-deps/stdout
-data 100
-buckfiles FAIL (25001 findings)
+data 101
+buckfiles FAIL (200001 findings)
 exit 1
-  25000 "rule":"bad-argument"
+ 200000 "rule":"bad-argument"
       1 "rule":"stale-include"
 
 M 100644 inline scale-build-rows/exit
@@ -1381,6 +1400,15 @@ data 2
 M 100644 inline scale-sim-rows/stdout
 data 29
 sim PASS (0 findings)
+exit 0
+
+M 100644 inline scale-structure-functions/exit
+data 2
+0
+
+M 100644 inline scale-structure-functions/stdout
+data 35
+structure PASS (0 findings)
 exit 0
 
 M 100644 inline scale-structure-mesh/exit
