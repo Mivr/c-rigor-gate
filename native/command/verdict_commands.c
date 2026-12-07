@@ -29,6 +29,9 @@ static const struct option_spec verify_options[] = {
     {"--expect-sim-spec-sha", OPTION_VALUE, 1, false},
     {"--expect-baselines-sha", OPTION_VALUE, 1, false},
     {"--expect-worker-image", OPTION_VALUE, 1, false},
+    {"--expect-architecture-sha", OPTION_VALUE, 1, false},
+    {"--expect-decoupling-sha", OPTION_VALUE, 1, false},
+    {"--expect-decoupling-baseline-sha", OPTION_VALUE, 1, false},
     {"--require-uncached", OPTION_FLAG, 0, false},
     {"--require-tier", OPTION_VALUE, 1, false}};
 
@@ -48,6 +51,9 @@ static const struct option_parser verify_parser = {"rigor verify",
                                                    "                    [--expect-sim-spec-sha EXPECT_SIM_SPEC_SHA]\n"
                                                    "                    [--expect-baselines-sha EXPECT_BASELINES_SHA]\n"
                                                    "                    [--expect-worker-image EXPECT_WORKER_IMAGE]\n"
+                                                   "                    [--expect-architecture-sha EXPECT_ARCHITECTURE_SHA]\n"
+                                                   "                    [--expect-decoupling-sha EXPECT_DECOUPLING_SHA]\n"
+                                                   "                    [--expect-decoupling-baseline-sha EXPECT_DECOUPLING_BASELINE_SHA]\n"
                                                    "                    [--require-uncached] [--require-tier {merge,nightly}]\n",
                                                    verify_options, VERIFY_OPTIONS};
 static const struct option_choice tier_choice = {VERIFY_TIER, verdict_tiers, VERDICT_TIER_COUNT};
@@ -56,7 +62,7 @@ static bool run_verdict(struct command *command, int *exit_code)
 {
     struct pyaccess access = judge_access(&command->context);
     struct verdict_place place = {command_option(command, VERDICT_ORDER), command_option(command, VERDICT_RESULTS),
-                                  command_option(command, VERDICT_OUT)};
+                                  command_option(command, VERDICT_OUT), NULL};
     struct verdict_grade grade = {.place = place};
     struct gate_documents documents;
     struct json_value *core = NULL;

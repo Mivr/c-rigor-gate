@@ -86,17 +86,18 @@ static bool read_options(struct command *command, struct grading *grading)
     return read_paths(command, grading) && gate_files_path(signing, "allowed_signers", &grading->sources.allowed_signers);
 }
 
-static bool write_verdict(const struct grading *grading, int *exit_code)
+static bool write_verdict(const struct grading *grading, int *exit_code, const char *sign_key)
 {
     const struct verdict_grade verdict = {
-        .place = {grading->sources.order_file, grading_path(grading, "results"), grading->options.verdict},
+        .place = {grading->sources.order_file, grading_path(grading, "results"), grading->options.verdict, NULL},
         .facts = {grading->hashes, grading_path(grading, "tree"), grading->gate.commit, grading->product.name, grading->options.tier,
                   grading->gate.clean, grading->options.uncached},
         .order = grading->order,
         .check_classes = grading->check_classes,
         .head = grading->head,
         .approvals = grading->sources.approvals,
-        .resolved = grading_path(grading, "approvals.resolved.json")};
+        .resolved = grading_path(grading, "approvals.resolved.json"),
+        .sign_key = sign_key};
     return verdict_grade_write(grading->command, &verdict, exit_code);
 }
 
@@ -115,25 +116,16 @@ static bool check_trees(const struct grade *grade, const size_t *left)
     return good;
 }
 
-static bool sign(const struct grading *grading)
+static bool write_signed(const struct grading *grading, int *exit_code)
 {
-    const struct signing signing = {grading->arena, grading->failure};
+    const char *key = grading->options.sign_key;
     struct buffer line;
-    struct failure ignored;
-    if (grading->options.sign_key == NULL) {
-        return true;
+    if (key == NULL || grading->gate.clean) {
+        return write_verdict(grading, exit_code, key);
     }
-    if (!grading->gate.clean) {
-        buffer_start(&line, grading->arena);
-        buffer_add_string(&line, "rigor grade: dirty gate: the verdict is left unsigned");
-        return command_print(grading->command, &line);
-    }
-    if (signatures_sign_verdict(signing, grading->options.sign_key, grading->options.verdict)) {
-        return true;
-    }
-    failure_clear(&ignored);
-    file_remove_if_present(grading->arena, grading->options.verdict, &ignored);
-    return false;
+    buffer_start(&line, grading->arena);
+    buffer_add_string(&line, "rigor grade: dirty gate: the verdict is left unsigned");
+    return write_verdict(grading, exit_code, NULL) && command_print(grading->command, &line);
 }
 
 static bool stop_daemons(const struct grading *grading, size_t *left)
@@ -148,10 +140,10 @@ static bool stop_daemons(const struct grading *grading, size_t *left)
 static bool conclude(const struct grade *grade, const size_t *left, int *exit_code)
 {
     if (grade->problem.gate != NULL) {
-        return write_verdict(grade->grading, exit_code) && refuse_stopped(grade);
+        return write_verdict(grade->grading, exit_code, NULL) && refuse_stopped(grade);
     }
     return check_trees(grade, left) && look_all_worked(grade->grading->arena, grade->grading->failure) &&
-           write_verdict(grade->grading, exit_code) && sign(grade->grading);
+           write_signed(grade->grading, exit_code);
 }
 
 static bool run_grade(struct command *command, int *exit_code)

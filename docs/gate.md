@@ -165,7 +165,7 @@ manifest it judged under `<work>/judges/`, so a gate can be judged again from th
 
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of
-its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate`.
+its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate` over the bytes that approve wrote, given on its standard input, not over the file by its path (#450).
 
 ### `countersign --approval DIR/<sha256>.json --key KEYFILE`
 Writes `DIR/<sha256>.json.human.sig`, the human countersignature (#270): `ssh-keygen -Y sign -n c-rigor-gate-human`

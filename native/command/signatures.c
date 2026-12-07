@@ -95,11 +95,16 @@ bool signatures_made_by_listed_key(struct signing signing, const struct signatur
     return true;
 }
 
-bool signatures_sign_text(struct signing signing, const char *key, const struct signature_check *wanted, struct text *signature)
+static bool sign_given(struct signing signing, const char *key, const struct signature_check *wanted, struct child_result *result)
 {
     struct ssh_words words = {{"-Y", "sign", "-n", wanted->signature_namespace, "-f", key}};
+    return call_ssh_keygen(signing, &words, wanted->data, result);
+}
+
+bool signatures_sign_text(struct signing signing, const char *key, const struct signature_check *wanted, struct text *signature)
+{
     struct child_result result;
-    if (!call_ssh_keygen(signing, &words, wanted->data, &result)) {
+    if (!sign_given(signing, key, wanted, &result)) {
         return false;
     }
     *signature = result.output;
@@ -107,16 +112,16 @@ bool signatures_sign_text(struct signing signing, const char *key, const struct 
            failure_raise(signing.failure, "InternalError", text_of("ssh-keygen could not countersign the approval"));
 }
 
-bool signatures_sign_file(struct signing signing, const char *key, const char *path, bool *signed_file)
+bool signatures_sign_approval(struct signing signing, const char *key, struct text data, struct text *signature)
 {
-    struct ssh_words words = {{"-Y", "sign", "-n", signatures_approval_namespace, "-f", key, path}};
+    const struct signature_check wanted = {.data = data, .signature_namespace = signatures_approval_namespace};
     struct child_result result;
-    *signed_file = false;
-    if (!call_ssh_keygen(signing, &words, text_of(""), &result)) {
+    if (!sign_given(signing, key, &wanted, &result)) {
         return false;
     }
-    *signed_file = result.code == 0;
-    return true;
+    *signature = result.output;
+    return (result.code == 0 && result.output.length > 0) ||
+           failure_raise(signing.failure, "InternalError", text_of("ssh-keygen could not sign the approval"));
 }
 
 static bool refuse_signing(struct signing signing, const struct child_result *result)
@@ -128,16 +133,18 @@ static bool refuse_signing(struct signing signing, const struct child_result *re
     return failure_raise(signing.failure, "InternalError", buffer_text(&message));
 }
 
-bool signatures_sign_verdict(struct signing signing, const char *key, const char *path)
+bool signatures_sign_verdict(struct signing signing, const char *key, struct text written, const char *path)
 {
-    const struct text arguments[] = {text_of("ssh-keygen"), text_of("-Y"), text_of("sign"), text_of("-n"),
-                                     text_of(signatures_verdict_namespace), text_of("-f"), text_of(key), text_of(path)};
+    const struct text arguments[] = {text_of("ssh-keygen"), text_of("-Y"), text_of("sign"), text_of("-n"), text_of(signatures_verdict_namespace),
+                                     text_of("-f"), text_of(key)};
     struct child_call call = {.arguments = arguments, .count = sizeof arguments / sizeof arguments[0], .native_from = sizeof arguments / sizeof arguments[0],
-                              .timeout_seconds = SSH_TIMEOUT_SECONDS};
+                              .input = &written, .timeout_seconds = SSH_TIMEOUT_SECONDS};
     struct child_result result;
     if (!child_run_or_refuse(signing.arena, &call, &result, signing.failure)) {
         return false;
     }
-    bool made = result.code == 0 && file_is_regular(files_with_suffix(signing.arena, path, ".sig"));
-    return made || refuse_signing(signing, &result);
+    if (result.code != 0 || result.output.length == 0) {
+        return refuse_signing(signing, &result);
+    }
+    return file_write_atomic(signing.arena, files_with_suffix(signing.arena, path, ".sig"), result.output, signing.failure);
 }
