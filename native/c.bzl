@@ -62,7 +62,7 @@ def _header_tree(ctx: AnalysisContext):
         if header.basename in files:
             fail("{}: two headers named {}: one include tree holds one file of a name".format(ctx.label, header.basename))
         files[header.basename] = header
-    tree =ctx.actions.symlinked_dir("buck-headers", files)
+    tree = ctx.actions.symlinked_dir("buck-headers", files)
     return struct(tree = tree, package = ctx.label.package, files = ctx.attrs.headers)
 
 def _includes(own, deps):
