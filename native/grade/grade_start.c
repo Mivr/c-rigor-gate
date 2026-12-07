@@ -74,10 +74,15 @@ static bool take_bundles(struct grading *grading)
     return true;
 }
 
+static bool given_cell_checked(const struct grading *grading)
+{
+    return !grading->options.cell_given || tree_config_check_cell(grading, grading->options.cell);
+}
+
 bool grade_start(struct grade *grade)
 {
     struct grading *grading = grade->grading;
-    return remove_verdict(grading) && tree_config_check_cell(grading, grading->options.cell) && work_directory_seal(grading) &&
-           gate_checkout_find(grading) && work_directory_open(grading) && grade_end_begin(grading) && work_directory_clear(grading) &&
-           take_sources(grading) && selection_make(grade) && take_bundles(grading);
+    return remove_verdict(grading) && given_cell_checked(grading) && work_directory_seal(grading) && gate_checkout_find(grading) &&
+           work_directory_open(grading) && grade_end_begin(grading) && work_directory_clear(grading) && take_sources(grading) &&
+           selection_make(grade) && take_bundles(grading);
 }

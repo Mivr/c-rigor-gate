@@ -656,6 +656,80 @@ case_cell_names() { # the product is a cell beside the gate's own, and may not h
   expect PASS
 }
 
+own_cell() { # own_cell TEXT: the product's own .buckconfig is TEXT from its head on
+  put repo/.buckconfig "$1"
+  head=$(commit repo)
+}
+
+case_declared_cell_name() { # #418: the product cell takes the name of the product's own root cell, as in the product's own build
+  local text
+  world ''
+  own_cell $'# the product\'s own\n[cells]\n  annas = .\n  root = gate\n  prelude = prelude\n\n[cell_aliases]\n  gate = root\n'
+  grade
+  expect PASS
+  text=$(< "$w/work/tree/.buckconfig")
+  [[ $text = $'[cells]\n  project = .\n  annas = annas\n  gate = gate\n'* ]] || fail "the tree has other cells: $text"
+  [ -f "$w/work/tree/annas/core/core.c" ] && [ ! -e "$w/work/tree/product" ] || fail "the product is not in the directory of its cell"
+  world ''
+  own_cell $'[cells]\n  annas = .\n'
+  grade --product-cell cn_x
+  expect PASS
+  [ -f "$w/work/tree/cn_x/core/core.c" ] || fail "--product-cell does not win over the product's own name"
+  world ''
+  own_cell $'[cells]\n  gate = gate\n[other]\n  annas = .\n'
+  grade
+  expect PASS
+  [ -f "$w/work/tree/product/core/core.c" ] || fail "a product without a root cell does not take the default name"
+  world ''
+  own_cell $'[cells]\n  product = .\n  root = gate\n'
+  grade
+  expect PASS
+  [ -f "$w/work/tree/product/core/core.c" ] || fail "a product that names its root cell product is not graded under that name"
+  [ "$(jq '[.findings[] | select(.rule == "product-cell-refused")] | length' "$w/work/results/assemble.json")" = 0 ] || fail "the name product is refused"
+}
+
+refused_for() { # refused_for REASON: the last grade refused the product cell for REASON
+  [ "$(jq -r '.findings[] | select(.rule == "product-cell-refused") | .reason' "$w/work/results/assemble.json")" = "$1" ] || fail "not refused for: $1"
+}
+
+case_declared_cell_refused() { # #418: a name the grade may not give the product cell, and a .buckconfig the gate does not read, are a finding
+  local name text long
+  for name in gate grade project toolchains prelude none config ovr_config fbcode fbsource fbcode_macros buck cache root Core 9a a-b \
+    a.b aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; do
+    world ''
+    own_cell "[cells]"$'\n'"  $name = ."$'\n'
+    grade
+    expect FAIL
+    [ "$(jq -r '.findings[] | select(.rule == "product-cell-refused") | .name' "$w/work/results/assemble.json")" = "$name" ] ||
+      fail "no finding names $name"
+    jq -e '.status == "FAIL" and ([.findings[] | select(.rule == "product-cell-refused") | .severity] == ["error"])' "$w/work/results/assemble.json" > /dev/null ||
+      fail "$name: the refusal is not an error that fails assemble"
+    [ -f "$w/work/tree/product/core/core.c" ] || fail "$name: the refused product is not graded under the default name"
+  done
+  printf -v long '%01025d' 0
+  for text in $'[cells]\r\n  annas = .\r\n' $'[cells]\n  ann\xc3\xa4s = .\n' $'[cells]\n  annas .\n' $'<file:other>\n[cells]\n  annas = .\n' \
+    $'[cells\n  annas = .\n' $'[cells]\n  annas = .\n  other = ./\n' $'[cells]\n  annas = \\\n    .\n' "# $long"$'\n'; do
+    world ''
+    own_cell "$text"
+    grade
+    expect FAIL
+    [ "$(jq '[.findings[] | select(.rule == "product-cell-refused" and .path == ".buckconfig" and (has("name") | not))] | length' \
+      "$w/work/results/assemble.json")" = 1 ] || fail "no finding for: $text"
+  done
+  world ''
+  head -c 65537 /dev/zero | tr '\0' '#' > "$w/repo/.buckconfig"
+  head=$(commit repo)
+  grade
+  expect FAIL
+  refused_for "larger than 64 KiB"
+  world ''
+  ln -s core/core.c "$w/repo/.buckconfig"
+  head=$(commit repo)
+  grade
+  expect FAIL
+  refused_for "not a plain file"
+}
+
 case_worker_images() { # the gate pins one image for the workers. Without it nothing says which image judged, so there is no PASS
   local lines good
   good=$(digest_line "$a64")$'\n'

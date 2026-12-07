@@ -22,6 +22,7 @@ struct grade_options {
     const char *verdict;
     struct text tier;
     struct text cell;
+    bool cell_given;
     bool uncached;
     bool allow_dirty;
 };
@@ -54,6 +55,8 @@ struct grading {
     struct witness_bundle witness;
     bool is_test_author;
     bool marked;
+    struct text cell_declared;
+    struct text cell_refusal;
 };
 
 const char *grading_path(const struct grading *grading, const char *name);

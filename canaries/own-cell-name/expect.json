@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "#418 green control: the product's own .buckconfig names its root cell `simple`, as Simple's does. The grade gives the product cell that name, so core/core.h, which util/ includes through Buck2's header tree, asserts at compile time that __FILE__ is `simple/core/core.h` (or `core/core.h` where core/ includes it by its relative name), as in the product's own build, and core/core_test.c that its __FILE__ is `core/core_test.c`. Under the default name `product` the header spells `product/core/core.h` and no test of the product builds."
+}

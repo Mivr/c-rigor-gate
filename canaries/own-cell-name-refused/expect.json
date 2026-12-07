@@ -1,0 +1,29 @@
+{
+  "bypass": "a product root cell named as a cell of the grade",
+  "description": "#418: the product's own .buckconfig names its root cell `gate`, the name of the gate's cell in the grade. The grade refuses the name (assemble: product-cell-refused) and grades nothing after `assemble`.",
+  "fail": {
+    "assemble": [
+      "product-cell-refused"
+    ]
+  },
+  "not_run": [
+    "buckfiles",
+    "semantic-suppressions",
+    "symbols",
+    "build",
+    "structure",
+    "mode-divergence",
+    "applicability",
+    "tests-release",
+    "tests-san",
+    "tests-msan",
+    "tests-tsan",
+    "fuzz",
+    "sim",
+    "oracle",
+    "perf",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
+  ]
+}

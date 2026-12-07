@@ -1,6 +1,7 @@
 #include "clone_gate.h"
 
 #include "approvals_resolve.h"
+#include "declared_cell.h"
 #include "directory.h"
 #include "history.h"
 #include "layout_text.h"
@@ -71,8 +72,8 @@ static bool check_out(const struct grading *grading, const struct git *git)
 bool clone_gate_take_head(struct grading *grading)
 {
     struct git git = grading_git(grading, grading_path(grading, "src"));
-    return clone_repository(grading) && git_resolve_commit(&git, grading->options.head, &grading->head) && resolve_approvals(grading) &&
-           check_out(grading, &git);
+    return clone_repository(grading) && git_resolve_commit(&git, grading->options.head, &grading->head) && declared_cell_choose(grading, &git) &&
+           resolve_approvals(grading) && check_out(grading, &git);
 }
 
 bool clone_gate_run(struct grading *grading, struct gate_result *result)
@@ -81,7 +82,8 @@ bool clone_gate_run(struct grading *grading, struct gate_result *result)
     struct text merge_base;
     result_start(grading->arena, result, text_of("clone"));
     if (!clone_repository(grading) || !git_resolve_commit(&git, grading->options.base, &grading->base) ||
-        !git_resolve_commit(&git, grading->options.head, &grading->head) || !resolve_approvals(grading) ||
+        !git_resolve_commit(&git, grading->options.head, &grading->head) || !declared_cell_choose(grading, &git) ||
+        !resolve_approvals(grading) ||
         !read_history(grading, &git, &merge_base) || !check_out(grading, &git)) {
         return false;
     }

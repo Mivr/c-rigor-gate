@@ -721,7 +721,18 @@ for cell in product cn_x; do
   compared="$(selftest/canary/compare "$work/cells-root" "$work/cells-$cell")" || fail "product cell names: root and $cell differ: ${compared:0:2000}"
   echo "  root and $cell: $compared"
 done
-[ -z "$(find_daemons "$work/cells-root")$(find_daemons "$work/cells-product")$(find_daemons "$work/cells-cn_x")" ] || fail "product cell names: a process is still running"
+# #418: a product whose own .buckconfig names its root cell `simple` is graded under that name, without --product-cell
+TMPDIR="$work/cells" GATE="$root" selftest/canary/pack --jobs 3 --keep --only own-cell-name > "$work/cells-own.log" 2>&1 \
+  || { tail -n 30 "$work/cells-own.log" >&2; fail "own cell name: the canary did not grade as expected"; }
+mv "$work/cells"/rigor-canaries.* "$work/cells-own" || fail "own cell name: not one kept pack"
+grades=0
+for results in "$work/cells-own/own-cell-name"/{grade,control}/results; do
+  [ -d "$results" ] || continue
+  packages simple "${results%/results}/tree" "$results" || fail "own cell name: the tree is not the cell simple's"
+  grades=$((grades + 1))
+done
+[ "$grades" -ge 1 ] || fail "own cell name: no grade"
+[ -z "$(find_daemons "$work/cells-root")$(find_daemons "$work/cells-product")$(find_daemons "$work/cells-cn_x")$(find_daemons "$work/cells-own")" ] || fail "product cell names: a process is still running"
 echo "  $(elapsed "$started")s"
 }
 
@@ -819,7 +830,7 @@ step=$((step + 1))
 echo "[$step] toolchain mismatch: a scratch gate clone whose verifier expects another llvm tree, --uncached"
 show_tail 0
 step=$((step + 1))
-echo "[$step] product cell names: ${cell_canaries[*]} graded with the product cell named root, product and cn_x"
+echo "[$step] product cell names: ${cell_canaries[*]} graded with the product cell named root, product and cn_x; own-cell-name under its own name simple"
 show_tail 1
 echo "[mutants-cache] repeat grade, one-module change, survivor on a cache hit (selftest/mutants_cache.sh)"
 show_tail 2

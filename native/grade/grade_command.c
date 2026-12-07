@@ -78,7 +78,8 @@ static bool read_options(struct command *command, struct grading *grading)
     options->head = command_option(command, GRADE_HEAD);
     options->only = command_option(command, GRADE_ONLY);
     options->tier = text_option(command, GRADE_TIER, "nightly");
-    options->cell = text_option(command, GRADE_CELL, "product");
+    options->cell = text_option(command, GRADE_CELL, "");
+    options->cell_given = command_option(command, GRADE_CELL) != NULL;
     options->uncached = options_has(&command->options, GRADE_UNCACHED);
     options->allow_dirty = options_has(&command->options, GRADE_ALLOW_DIRTY);
     grading->gate.built_from = getenv("RIGOR_GATE_COMMIT");
