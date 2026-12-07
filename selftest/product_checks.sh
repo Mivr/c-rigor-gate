@@ -1023,5 +1023,9 @@ begin "the worker image in every judge and evidence action key (#363): selftest/
 "$root/selftest/worker_image.sh" > "$out/worker_image.log" 2>&1 || fail "$CUR" "$out/worker_image.log"
 sed 's/^/  /' "$out/worker_image.log"
 
+begin "the action cache refuses a client's writes (#366): selftest/cache_write.sh"
+bash "$root/selftest/cache_write.sh" > "$out/cache_write.log" 2>&1 || fail "$CUR" "$out/cache_write.log"
+sed 's/^/  /' "$out/cache_write.log"
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

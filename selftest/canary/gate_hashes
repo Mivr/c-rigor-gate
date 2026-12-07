@@ -18,6 +18,9 @@ tools='' watcher=''
 if git -C "$gate" cat-file -e HEAD:rules/grade.bxl 2> /dev/null; then # the graph engine is a BXL script, and the tools are files of the tree
   tools=$'  tools = project//grade/tools\n' watcher=$'[buck2]\n  file_watcher = fs_hash_crawler\n\n'
 fi
+if git -C "$gate" cat-file -e HEAD:selftest/cache_write.sh 2> /dev/null; then # #366: a grade's client never uploads to the action cache
+  watcher=$'[buck2]\n  file_watcher = fs_hash_crawler\n  default_allow_cache_upload = false\n\n'
+fi
 cat > "$scratch/tree" <<END
 [cells]
   project = .

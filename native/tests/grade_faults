@@ -596,6 +596,20 @@ case_sections_of_the_gate() { # the tree's .buckconfig takes the farm's sections
   done
 }
 
+case_cache_settings() { # the tree's client never runs actions itself and never uploads to the action cache, whatever the gate's .buckconfig says
+  local text
+  world ''
+  buckconfig "  worker_image_digest = sha256:$a64"$'\n  cache_only = true\n'
+  printf '[buck2]\n  default_allow_cache_upload = true\n' >> "$w/gate/.buckconfig"
+  commit gate > /dev/null
+  grade
+  expect PASS
+  text=$(< "$w/work/tree/.buckconfig")
+  [[ $text = *$'\n[rbe]\n  cache_only = false\n'* ]] || fail "the tree does not pin cache_only = false: $text"
+  [[ $text = *$'\n[buck2]\n  file_watcher = fs_hash_crawler\n  default_allow_cache_upload = false\n\n'* ]] || fail "the tree does not pin default_allow_cache_upload = false: $text"
+  [ "$(grep -c -e cache_only -e default_allow_cache_upload "$w/work/tree/.buckconfig")" = 2 ] || fail "the tree says more about the cache: $text"
+}
+
 case_tools_of_the_gate() { # grade/tools has the programs of gate//native:programs but `rigor`, with their bytes, and Buck2 can run them
   local name path tools
   world ''
