@@ -13,6 +13,7 @@ nothing of the caller'"'"'s environment|sealed|PASS|
 a judge fails|fails:symbols|FAIL|
 a judge that may be absent did not run|not-judged:symbols|FAIL|symbols        NOT_RUN
 a judge of the first command did not run|not-judged:build|STOP|Buck2 did not judge build
+a structure scan that refuses its dump fails its action, and structure is not judged|program-failed not-judged:structure|STOP|Buck2 did not judge structure
 a judge of the second command did not run|not-judged:mutants|FAIL|mutants        NOT_RUN
 the witness judge did not run|not-judged:witness-tests|STOP|Buck2 did not judge witness-tests
 a judge stopped|internal:symbols|STOP|InternalError: grading stopped by an internal error: no
