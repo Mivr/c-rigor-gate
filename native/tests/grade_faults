@@ -393,6 +393,15 @@ case_escaped_writer() { escaped escaped-writer; } # a double fork into a session
 case_double_fork() { escaped double-fork; }
 case_leave_session() { escaped leave-session; }
 
+case_a_chain_that_outlasts_the_end() { # processes the grade cannot end in a bounded number of rounds: exit 2, and no clean end is marked (#613)
+  local process
+  world deep-chain
+  grade
+  while read -r process; do kill -KILL "$process" 2> /dev/null || true; done < "$w/escaped"
+  expect LATE "cannot end the grade's processes: they cannot be listed, or they outlast 128 rounds of ending"
+  [ ! -e "$w/work/grade.ended" ] || fail "a grade that did not end its processes marked a clean end"
+}
+
 case_marks_of_a_grade() { # a grade marks its start with the boot and its clean end
   world ''
   grade
@@ -424,6 +433,19 @@ case_earlier_grade_of_another_boot() { # none of the processes of a grade of ano
   put work/grade.started '00000000-0000-0000-0000-000000000000'$'\n'
   grade
   expect PASS
+}
+
+case_a_start_mark_that_is_no_boot_id() { # only a well-formed boot id names another boot; any other start mark without an end stops the next grade
+  local mark
+  world ''
+  grade
+  expect PASS
+  rm "$w/work/grade.ended"
+  for mark in '' '00000000-0000-0000-0000-00000000000' 'not a boot id'$'\n' '00000000-0000-0000-0000-00000000000G'$'\n'; do
+    put work/grade.started "$mark"
+    grade
+    expect LATE "an earlier grade in $w/work has a start mark that is not a boot's id and has no clean end"
+  done
 }
 
 case_no_subreaper() { # a driver that cannot become the subreaper of its processes does not grade (#613)

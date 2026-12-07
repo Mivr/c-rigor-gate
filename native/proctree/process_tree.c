@@ -16,7 +16,7 @@
 
 long syscall(long number, ...);
 
-enum { LINE_BYTES = 256, PATH_BYTES = 64, MICROSECONDS = 1000000 };
+enum { LINE_BYTES = 256, PATH_BYTES = 64, MICROSECONDS = 1000000, END_ROUNDS = 128, ROUND_NANOSECONDS = 100000000 };
 
 static const double nanoseconds = 1e9;
 
@@ -182,12 +182,10 @@ static pid_t reap_one(int options, struct rusage *usage)
     return (pid_t)reaped;
 }
 
-bool process_tree_end(pid_t session, struct rusage *usage)
+static bool ended_within(pid_t session, struct rusage *usage, const sigset_t *child)
 {
-    if (session > 0) {
-        kill(-session, SIGKILL);
-    }
-    for (;;) {
+    struct timespec pause = {0, ROUND_NANOSECONDS};
+    for (int rounds = 0; rounds < END_ROUNDS;) {
         pid_t reaped = reap_one(WNOHANG, usage);
         if (reaped < 0 && errno != EINTR) {
             return errno == ECHILD;
@@ -196,7 +194,24 @@ bool process_tree_end(pid_t session, struct rusage *usage)
             return false;
         }
         if (reaped == 0) {
-            reap_one(0, usage);
+            rounds++;
+            sigtimedwait(child, NULL, &pause);
         }
     }
+    return false;
+}
+
+bool process_tree_end(pid_t session, struct rusage *usage)
+{
+    sigset_t child;
+    sigset_t before;
+    sigemptyset(&child);
+    sigaddset(&child, SIGCHLD);
+    sigprocmask(SIG_BLOCK, &child, &before);
+    if (session > 0) {
+        kill(-session, SIGKILL);
+    }
+    bool ended = ended_within(session, usage, &child);
+    sigprocmask(SIG_SETMASK, &before, NULL);
+    return ended;
 }

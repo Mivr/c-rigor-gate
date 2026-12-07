@@ -70,6 +70,13 @@ escape() { # escape double|session|both: a writer the stand-in leaves behind by 
 }
 writer='echo $$ >> "$1"; while :; do printf x >> "$1.out"; sleep 0.05; done'
 
+deep_chain() { # a chain of 160 processes, each the child of the one before, left behind by a double fork; their pids in ../../escaped
+  local pids=$tree/../../escaped
+  ( (cd / && exec bash -c "$link" "$link" 160 "$pids" < /dev/null > /dev/null 2>&1) & )
+  until [ "$(wc -l < "$pids" 2> /dev/null || echo 0)" -ge 160 ]; do sleep 0.05; done
+}
+link='echo $$ >> "$2"; if [ "$1" -gt 1 ]; then bash -c "$0" "$0" $(($1 - 1)) "$2" & fi; exec sleep 120'
+
 wait_here() { # until the test goes on
   local waits=$tree/../../waits
   : > "$waits"
@@ -389,6 +396,7 @@ if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   if twisted double-fork; then escape double; fi
   if twisted leave-session; then escape session; fi
   if twisted escaped-writer; then escape both; fi
+  if twisted deep-chain; then deep_chain; fi
 fi
 if twisted log-of-first-try && [ "$stage" = later ] && [ "${#marks}" = 1 ]; then exit 2; fi
 for word in "${twists[@]}"; do
