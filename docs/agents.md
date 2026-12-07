@@ -12,7 +12,7 @@ A coding agent changes this repository through a pull request, and another one r
 6. **Never weaken a check** (`AGENTS.md`, rule 2): no changed threshold, baseline, canary expectation or test to make something pass, and no skip, retry or sleep. A reviewer refuses such a change.
 
 ## Required results
-A pull request needs both, for the exact commit that will be merged. A result that is missing, pending or for another commit is not green, and a local run never replaces one.
+A pull request needs all three, for the exact commit that will be merged. A result that is missing, pending or for another commit is not green, and a local run never replaces one.
 
 | Result | What it is | Where it comes from |
 |---|---|---|
