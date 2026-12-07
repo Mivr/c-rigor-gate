@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"events","metadata":{"error":"InternalError: events: a system is not an object of exactly the keys its shape names"},"status":"FAIL"}

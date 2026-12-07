@@ -141,7 +141,8 @@ by hand. These steps come after it:
   entry its `index`, `name`, `border`, `use`, `fixed_bytes` and `tail_max_bytes`. A catalog that a scan names and `CATALOGS`
   lacks, or whose scan has findings, makes the application `wiring-unreadable`. The runtime's catalog is `rt`.
 
-A wiring scan is one JSON document; every key below is required, and a document of another shape is an internal error:
+A wiring scan is one JSON document; every key below is required and no other key is allowed, and a document of another shape is
+an internal error:
 
 ```json
 {"schema": 1, "findings": [],
@@ -160,7 +161,8 @@ A wiring scan is one JSON document; every key below is required, and a document 
 A module is named by its C object; an instance names the module it runs, and `shared` holds the system-scope instances. A kind
 is `scope * 4096 + index`: scope 0 is `rt`, 1 to 5 the subsystems (by the scope of each subsystem's catalog), 14 a slot of the
 module and 15 the system's foreign catalog. `foreign` may be null. Routes name systems by their index. A finding of the scan
-(`rule`, `object`) is reported as `wiring-unreadable` with `form` and `detail`, and the document's applications are not judged.
+(`rule`, `object` and a `detail` text) is reported as `wiring-unreadable` with `form` and `detail` (the object), and the
+document's applications are not judged.
 
 ## The model
 For each system, the judge resolves each slot of each instance: its first bind, else the slot's entry in the instance's
@@ -177,6 +179,7 @@ Anything the judge cannot resolve makes the application `wiring-unreadable`, wit
 | `slot-unresolved`, `slot-unknown`, `open-slot`, `bind-past-slots` | a named slot found in no catalog; a slot kind past the module's slots; a handler or fold row on an open slot; a bind past the slots |
 | `kind-unknown` | a kind of a row, bind, input or outlet, or a route's end, with no entry in its system |
 | `route-ends` | a route whose ends are not two systems of the application |
+| `emit-most` | an emit row whose `most` is not 1 to 65,535, as the generator takes it |
 | any rule of the scan | a declaration the scan could not read |
 
 The judge does not repeat the product's structural rules (names, limits, `least`, the entry of each row, read sizes). It follows
