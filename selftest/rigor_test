@@ -379,5 +379,27 @@ three three x" overtaken 'rm "$gate/gate/programs.sha256"'
 check 'two commands with programs of their own' 'three three x
 three three slow *' overtaken 'set -- ; "$gate/gate/rigor" grade --uncached > /dev/null'
 
+# the pinned client tools/buck2 runs the file whose hash it checked
+pinned=$scratch/pinned
+mkdir -p "$pinned/tools" "$pinned/bin"
+cp "$here/../tools/buck2" "$pinned/tools/buck2"
+printf '#!/bin/bash\necho checked "$@"\n' > "$pinned/buck2"
+printf '#!/bin/bash\necho other "$@"\n' > "$pinned/other"
+chmod +x "$pinned/buck2" "$pinned/other"
+sha256sum < "$pinned/buck2" | cut -d' ' -f1 > "$pinned/tools/buck2.version"
+cat > "$pinned/bin/sha256sum" <<END
+#!/bin/bash
+$(command -v sha256sum) "\$@"
+[ ! -e "$pinned/next" ] || mv -f "$pinned/next" "$pinned/buck2"
+END
+chmod +x "$pinned/bin/sha256sum"
+pinned_client() { # pinned_client BINARY [NEXT]: tools/buck2 with BUCK2_BIN=BINARY; NEXT takes the place of the binary while its hash is taken
+  [ -z "${2:-}" ] || cp "$2" "$pinned/next"
+  BUCK2_BIN=$1 PATH=$pinned/bin:$PATH bash "$pinned/tools/buck2" build x
+}
+check 'tools/buck2 runs the binary whose hash is pinned' 'checked build x' pinned_client "$pinned/buck2"
+check 'tools/buck2 refuses a binary with another hash' 'tools/buck2: sha256 of * expected *' pinned_client "$pinned/other"
+check 'tools/buck2 runs the file it checked when another takes its place after the check' 'checked build x' pinned_client "$pinned/buck2" "$pinned/other"
+
 echo "1..$number"
 [ "$failed" = 0 ]

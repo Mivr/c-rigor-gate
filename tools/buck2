@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Pinned Buck2 client: refuses to run unless the binary matches tools/buck2.version.
+# Pinned Buck2 client: refuses to run unless the binary matches tools/buck2.version. The binary is opened once; the hash is
+# taken of that open file and the same open file is run, so a file put at the path after the check is not the one that runs.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bin="${BUCK2_BIN:-/usr/local/bin/buck2}"
 want="$(tr -d '[:space:]' < "$here/buck2.version")"
-have="$(sha256sum "$bin" | cut -d' ' -f1)"
+exec {binary}< "$bin"
+have="$(sha256sum <&"$binary" | cut -d' ' -f1)"
 if [ "$have" != "$want" ]; then
   echo "tools/buck2: sha256 of $bin is $have, expected $want" >&2
   exit 1
 fi
-exec "$bin" "$@"
+exec -a "$bin" "/proc/self/fd/$binary" "$@"
