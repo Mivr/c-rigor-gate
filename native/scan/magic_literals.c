@@ -48,16 +48,62 @@ static struct text without_bounds(struct text type)
     return object;
 }
 
+struct outer_marks {
+    size_t after_star;
+    bool called;
+};
+
+static bool opens_call(struct text type, size_t open)
+{
+    return !text_ends_with((struct text){type.bytes, open}, text_of("_Atomic"));
+}
+
+static struct outer_marks outer_marks_of(struct text type)
+{
+    struct outer_marks marks = {0, false};
+    size_t depth = 0;
+    for (size_t i = 0; i < type.length; i++) {
+        char byte = type.bytes[i];
+        if (byte == '(') {
+            marks.called = marks.called || (depth == 0 && opens_call(type, i));
+            depth++;
+        } else if (byte == ')') {
+            depth -= depth > 0;
+        } else if (byte == '*' && depth == 0) {
+            marks.after_star = i + 1;
+        }
+    }
+    return marks;
+}
+
+static bool is_word_byte(char byte)
+{
+    return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9') || byte == '_';
+}
+
+static bool has_const_word(struct text qualifiers)
+{
+    struct text word = text_of("const");
+    size_t offset = text_find(qualifiers, word, 0);
+    while (offset < qualifiers.length) {
+        size_t end = offset + word.length;
+        bool alone = (offset == 0 || !is_word_byte(qualifiers.bytes[offset - 1])) && (end == qualifiers.length || !is_word_byte(qualifiers.bytes[end]));
+        if (alone) {
+            return true;
+        }
+        offset = text_find(qualifiers, word, offset + 1);
+    }
+    return false;
+}
+
 static bool is_const_type(struct text type)
 {
     struct text object = without_bounds(type);
-    if (object.length == 0 || text_contains(object, "(")) {
+    struct outer_marks marks = outer_marks_of(object);
+    if (object.length == 0 || (marks.after_star == 0 && marks.called)) {
         return false;
     }
-    if (text_contains(object, "*")) {
-        return text_ends_with(object, text_of("*const")) || text_ends_with(object, text_of("* const"));
-    }
-    return text_starts_with(object, text_of("const ")) || text_ends_with(object, text_of(" const"));
+    return has_const_word(text_from(object, marks.after_star));
 }
 
 static bool opens_allowed(const struct node *node)
