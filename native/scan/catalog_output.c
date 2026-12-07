@@ -91,6 +91,16 @@ static void add_ranges(struct arena *arena, struct json_value *ranges, const str
     }
 }
 
+static void add_layout_facts(struct arena *arena, struct json_value *object, const struct catalog_entry *entry, bool known)
+{
+    static const char *const tail_names[] = {"none", "text", "records"};
+    bool shaped = known && entry->fixed.shape != NULL;
+    json_put_literal(arena, object, "object", text_or_null(arena, known ? entry->object->name : text_of("")));
+    json_put_literal(arena, object, "layout", text_or_null(arena, shaped ? entry->fixed.shape->type : text_of("")));
+    json_put_literal(arena, object, "fixed_bytes", known ? json_integer(arena, (long long)entry->fixed_bytes) : json_new(arena, JSON_NULL));
+    json_put_literal(arena, object, "tail", known ? json_literal(arena, tail_names[entry->tail]) : json_new(arena, JSON_NULL));
+}
+
 static struct json_value *entry_json(struct arena *arena, const struct catalog_entry *entry, size_t index, struct text chain)
 {
     struct json_value *object = json_new(arena, JSON_OBJECT);
@@ -107,6 +117,7 @@ static struct json_value *entry_json(struct arena *arena, const struct catalog_e
     json_put_literal(arena, object, "hash", text_or_null(arena, known ? entry->hash : text_of("")));
     json_put_literal(arena, object, "chain", text_or_null(arena, chain));
     json_put_literal(arena, object, "ranges", ranges);
+    add_layout_facts(arena, object, entry, known);
     return object;
 }
 
@@ -134,7 +145,7 @@ struct json_value *catalog_document(struct catalog_scan *scan, struct text name)
     bool read = scan->book != NULL;
     struct json_value *entries = read ? entries_json(scan, &head) : json_new(arena, JSON_ARRAY);
     struct json_value *document = json_new(arena, JSON_OBJECT);
-    json_put_literal(arena, document, "schema", json_integer(arena, 3));
+    json_put_literal(arena, document, "schema", json_integer(arena, 4));
     json_put_literal(arena, document, "name", json_string(arena, name));
     json_put_literal(arena, document, "scope", read ? json_integer(arena, (long long)scan->book->scope) : json_new(arena, JSON_NULL));
     json_put_literal(arena, document, "length", json_integer(arena, read ? (long long)scan->book->count : 0));

@@ -101,9 +101,14 @@ static bool int_dict(const struct buck_patterns *patterns, const struct py_node 
     return string_dict_of(patterns, node, int_value);
 }
 
-static bool po_dict(const struct buck_patterns *patterns, const struct py_node *node)
+static bool string_list_dict(const struct buck_patterns *patterns, const struct py_node *node)
 {
     return string_dict_of(patterns, node, string_list);
+}
+
+static bool int_dict_dict(const struct buck_patterns *patterns, const struct py_node *node)
+{
+    return string_dict_of(patterns, node, int_dict);
 }
 
 static bool receiver_leaf(const struct buck_patterns *patterns, const struct py_node *node)
@@ -138,7 +143,7 @@ static bool so_label(const struct buck_patterns *patterns, const struct py_node 
 }
 
 static const struct value_rule value_rules[] = {
-    {"c_catalog", "po", po_dict},
+    {"c_catalog", "po", string_list_dict},
     {"c_catalog", "names", string_dict},
     {"c_embed", "max_bytes", int_value},
     {"c_fuzz", "runs", int_value},
@@ -151,6 +156,13 @@ static const struct value_rule value_rules[] = {
     {"c_embed", "symbol", string_value},
     {"c_enum", "symbol", string_value},
     {"c_enum", "values", int_dict},
+    {"c_event_module", "module", string_value},
+    {"c_event_module", "state", string_value},
+    {"c_event_module", "scratch", string_value},
+    {"c_event_module", "catalogs", string_list_dict},
+    {"c_event_module", "selectors", string_list_dict},
+    {"c_event_module", "reads", string_list_dict},
+    {"c_event_module", "handles", int_dict_dict},
     {"c_wasm", "stack_bytes", int_value},
     {"c_wasm", "memory_pages", int_value},
     {"c_wasm", "exports", string_list},

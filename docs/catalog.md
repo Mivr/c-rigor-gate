@@ -130,10 +130,14 @@ The chain is `h(0) = SHA-256(catalog name)` and `h(n) = SHA-256(h(n-1) || entry 
 ```sh
 rigor-scan catalog_scan --name shop.orders --in orders.i [--in more.i ...] --out orders.json [--confirm DIR]
 ```
-One JSON document: `schema` (3), `name`, `scope` (the number, or null), `length`, `head`, `entries` and `findings`. An
-entry has `index`, `name`, `hash`, `chain` and `ranges` (`part`: `field` or `record`, `field`, `low`, `high`, as decimal
-strings). A finding has `rule`, `index`, `entry`, `field` and `detail` (null where it does not apply). The document names
-no path, so the scans of one catalog in two build modes are the same bytes when the compiler agrees.
+One JSON document: `schema` (4), `name`, `scope` (the number, or null), `length`, `head`, `entries` and `findings`. An
+entry has `index`, `name`, `hash`, `chain`, `ranges` (`part`: `field` or `record`, `field`, `low`, `high`, as decimal
+strings), and, for the generated glue of a module (#573), `object` (the name of the `ev_entry` object), `layout`
+(the type of its fixed part, as the unit spells it: `orders_placed` or `struct orders_placed`), `fixed_bytes` and `tail`
+(`none`, `text` or `records`); each is null when the entry has a finding. A finding has `rule`, `index`, `entry`, `field`
+and `detail` (null where it does not apply). A scan of schema 3 or without one is not read: the lock tool refuses it and the
+judge reports an internal error. The document names no path, so the scans of one catalog
+in two build modes are the same bytes when the compiler agrees.
 
 **Fail closed.** An entry with a finding has no hash; from there on there is no chain value, and `head` is null if there is
 any finding. Exit 0 with findings, 1 for an input it cannot read or scan, 2 for a wrong command line.

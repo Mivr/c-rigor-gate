@@ -12394,6 +12394,41 @@ data 112
 mkdir -p view
 "$BIN/rigor" judge buckfiles --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 
+M 100644 inline buckfiles-event-module/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-event-module/case/view/core/BUCK
+data 889
+load("@gate//rules:c.bzl", "c_event_module", "c_library")
+c_library(name = "shop", srcs = glob(["src/*.c"]), headers = ["core.h"])
+c_event_module(
+    name = "counter",
+    module = "shop.counter",
+    srcs = ["src/a.c"],
+    headers = ["core.h"],
+    exported_deps = [":shop"],
+    includes = ["core/core.h"],
+    catalogs = {"shop.orders": ["//core:shop", "core/src/a.c"]},
+    state = "counter_state",
+    scratch = "counter_scratch",
+    slots = ["orders.placed", "*answer"],
+    handles = {"orders.placed": {"orders.taken": 1, "*answer": 2}},
+    selectors = {"shop.seen": ["seen", "counter_seen", "orders.placed"]},
+    reads = {"shop.seen": ["counter_seen", "seen"]},
+)
+c_event_module(name = "a", module = 1, state = ["s"], catalogs = {"x": ("//core:shop", "core/src/a.c")})
+c_event_module(name = "b", handles = {"x": {"y": "1"}}, selectors = ["x"], reads = {"x": "y"}, wiring = 1)
+
+M 100644 inline buckfiles-event-module/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-event-module/note
+data 341
+The gate at 64b6e93 had no c_event_module (#573): it would refuse every line of this BUCK file. Line 3 is a whole wiring and has no finding; line 18 has a module, a state and a catalog of the wrong shapes (a catalog is a list, not a tuple), and line 19 a keyword the macro does not take and handles, selectors and reads of the wrong shapes.
+
 M 100644 inline buckfiles-forbidden/case/gitfacts/gitfacts.json
 data 2816
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": ".buckconfig"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": ".buckconfig.d/a"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": ".buckconfig.local"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": ".buckignore"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": ".buckjavaversion"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": ".buckroot"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "a/.buckconfig.d/b/c"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/.buckconfig2"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK."}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK.v2"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUC\u00e2\u0084\u00aa"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/Buck"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/PACKAGE"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/PACKAGE.v2"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/TARGETS"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/TARGETS.x"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/buck"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/bucks"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/rules.bzl"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/targets"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/x.BZL"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/x.bxl"}], "version": 1}
@@ -14325,6 +14360,13 @@ C "buckfiles-apk-other-file/work" buckfiles-double-star/work
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-empty-view/case/manifest.json
 C "buckfiles-apk-other-file/case/third_party" buckfiles-empty-view/case/third_party
 C "buckfiles-apk-other-file/work" buckfiles-empty-view/work
+C "buckfiles-apk/case/gitfacts" buckfiles-event-module/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-event-module/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-event-module/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-event-module/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-event-module/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-event-module/run
+C "buckfiles-apk-other-file/work" buckfiles-event-module/work
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-forbidden/case/manifest.json
 C "buckfiles-apk-other-file/case/third_party" buckfiles-forbidden/case/third_party
 C "buckfiles-buck-error-before-product/case/view/core/BUCK" buckfiles-forbidden/case/view/core/BUCK
@@ -15494,6 +15536,18 @@ d case/view
 M 100644 inline buckfiles-empty-view/work/out.json
 data 314
 {"findings":[{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"},{"path":"core/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":0},"status":"FAIL"}
+
+M 100644 inline buckfiles-event-module/exit
+data 2
+1
+
+M 100644 inline buckfiles-event-module/stdout
+data 28
+buckfiles FAIL (8 findings)
+
+M 100644 inline buckfiles-event-module/work/out.json
+data 797
+{"findings":[{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-forbidden/exit
 data 2

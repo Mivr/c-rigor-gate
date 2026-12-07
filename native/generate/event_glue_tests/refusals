@@ -29,3 +29,11 @@ findings	catalog scan '@findings' has findings: the catalog does not scan	--cata
 state-type	state 'counter state' is not a C identifier	--state	counter state	--handle	rt.started
 scope-slots	catalog scan '@slots' has a scope other than 0 to 5, 15 or 16 (a catalog of scope 14 would take the kinds of the slots)	--catalog	@slots	--handle	rt.started
 open-word	open slot 'added' has the word of an entry of this module	--slot	*added	--handle	counts.add counts.added:1 *added:1
+include-quote	include 'counts/a"b.h' is not a plain include path	--include	counts/a"b.h
+include-parent	include '../counts/counter.h' is not a plain include path	--include	../counts/counter.h
+include-absolute	include '/counts/counter.h' is not a plain include path	--include	/counts/counter.h
+header-parent	header '../counter_glue.h' is not a plain include path	--header	../counter_glue.h
+module-upper	module 'Counts.counter' is not words of [a-z][a-z0-9_]* joined by dots	--module	Counts.counter
+module-dots	module 'counts..counter' is not words of [a-z][a-z0-9_]* joined by dots	--module	counts..counter
+prefix-upper	prefix 'Counter' is not a word of [a-z][a-z0-9_]*	--prefix	Counter
+prefix-dotted	prefix 'counter.glue' is not a word of [a-z][a-z0-9_]*	--prefix	counter.glue

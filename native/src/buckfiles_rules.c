@@ -11,7 +11,7 @@ struct macro_words {
 };
 
 static const char *const macros[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_catalog",
-                                     "c_embed", "c_enum", "c_android_so", "c_apk", "c_wasm"};
+                                     "c_embed", "c_enum", "c_event_module", "c_android_so", "c_apk", "c_wasm"};
 static const char common_words[] = " name srcs headers deps visibility ";
 static const struct macro_words known_words[] = {
     {"c_apk", " name visibility so package label version_code version_name orientation permissions assets java_srcs java_classes "
@@ -20,6 +20,8 @@ static const struct macro_words known_words[] = {
     {"c_catalog", " name visibility deps pots po langs source_lang symbol runtime names "},
     {"c_embed", " name visibility src symbol max_bytes nul "},
     {"c_enum", " name visibility symbol values "},
+    {"c_event_module", " name srcs headers deps exported_deps visibility module includes catalogs state scratch slots handles selectors "
+                       "reads "},
     {"c_wasm", " name visibility deps exports stack_bytes memory_pages "},
     {"c_library", " name srcs headers deps visibility system_libs exported_deps "},
     {"c_fuzz", " name srcs headers deps visibility corpus runs "},
