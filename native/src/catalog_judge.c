@@ -32,7 +32,7 @@ static bool judge_item(struct catalog_run *run, const struct catalog_item *item)
 {
     struct catalog_sides sides;
     bool trusted = false;
-    if (!catalog_read_scan(run, item, &sides) || !catalog_read_locks(run, &sides)) {
+    if (!catalog_read_scan(run, item, &sides) || !catalog_read_locks(run, &sides) || !catalog_read_base_scan(run, &sides)) {
         return false;
     }
     catalog_scan_findings(run, &sides);
@@ -43,7 +43,8 @@ static bool load_base(struct judge_context *context, struct catalog_run *run)
 {
     const char *locks_path = NULL;
     struct json_value *locks = NULL;
-    if (!judge_path(context, "base_locks", &locks_path) || !judge_read_json(context, locks_path, &locks)) {
+    if (!judge_path(context, "base_locks", &locks_path) || !judge_read_json(context, locks_path, &locks) ||
+        !judge_path(context, "base_scans", &run->base_scans)) {
         return false;
     }
     run->base_locks = json_get_literal(locks, "locks");

@@ -28,6 +28,7 @@ struct catalog_sides {
     struct catalog_lock head;
     bool has_base;
     struct catalog_lock base;
+    const struct json_value *base_entries;
 };
 
 struct catalog_run {
@@ -37,6 +38,7 @@ struct catalog_run {
     const char *tree;
     struct gitfacts facts;
     const struct json_value *base_locks;
+    const char *base_scans;
 };
 
 bool catalog_refuse(struct judge_context *context, const char *why, struct text what);
@@ -47,6 +49,7 @@ bool catalog_read_scan(struct catalog_run *run, const struct catalog_item *item,
 bool catalog_confirmed(struct catalog_run *run, const struct catalog_sides *sides, bool *trusted);
 void catalog_scan_findings(struct catalog_run *run, const struct catalog_sides *sides);
 bool catalog_read_locks(struct catalog_run *run, struct catalog_sides *sides);
+bool catalog_read_base_scan(struct catalog_run *run, struct catalog_sides *sides);
 bool catalog_compare(struct catalog_run *run, const struct catalog_sides *sides, bool trusted);
 void catalog_ranges_compare(struct catalog_run *run, const struct catalog_sides *sides, size_t index);
 bool catalog_unlisted(struct catalog_run *run);
