@@ -173,7 +173,7 @@ What is a `use`, besides those:
 | `cast` | a conversion, explicit or implicit, of a handle pointer to any type but the same handle pointer (qualifiers aside, and a cast to `void` apart): to `void *` (also for `memcpy` and the builtins), to an integer, to an author's struct pointer, to another handle; or a conversion to a handle pointer from a pointer of another type or an integer (`ev_out *out = buffer;`); a null pointer constant is not one |
 | `indirection` | a pointer to a handle pointer (`ev_out **`, `&out`, `const ev_view_read *const *`) |
 | `union` | a member of a union whose type names a handle |
-| `field` | a handle pointer as a member of a struct or a union |
+| `field` | a handle pointer as a member of a struct or a union, but in a work record (below) |
 | `global` | a handle pointer as an object of file scope, a `static` or an `extern` one |
 | `array` | an array of handle pointers |
 | `typeof` | `typeof`, `__typeof__` or `typeof_unqual` in any spelling, whatever it names |
@@ -188,15 +188,36 @@ judged file declares `f(ev_out *)` and calls it, and another unit defines `f(str
 `declaration-type-mismatch` (docs/structure.md) closes it for every declaration of the product, as the mismatch is undefined
 behaviour in any case.
 
+A work record is a struct type with a handle pointer among its members, named by a tag or a typedef, whose every use in the
+unit keeps the handle where the handler's frame keeps it. Its uses are an allow-list. Its objects are automatic locals and
+parameters of the type or of a pointer to it, and a local is initialised only by an initialiser list. Every expression of the
+type, or of a pointer to it, is only one of these:
+- the base of a member access (`state.m`, `ref->m`, `(*ref).m`), where the member is not taken with `&`, and an array member
+  is not decayed or indexed;
+- `&` of a local or a parameter of the type, or `*` of a pointer to it;
+- an argument of a function called by its name, at the position of a declared parameter of the same type (by value) or the
+  same pointer type (by pointer), so never in the variadic part of a call;
+- a conversion to the same type or pointer (qualifiers aside), or to `void`.
+
+Anything else breaks the record: a `static`, an `extern` or a file-scope object, an array, a member of another struct or union
+(also a pointer member), a compound literal, an assignment of the record or of a pointer to it (to a parameter as well), an
+initialisation from another object, a return value, a conversion of the record's or a member's address to another pointer
+(`char *`, `void *` and `memcpy` or `memset` included), arithmetic, an index, a pointer kept in a variable or a typedef, and a
+pointer to a pointer. Its handle members are written, by assignment or initialiser, only from a handle parameter or local, a
+null pointer or a member left out; an initialiser's items are matched to the members as clang matches them, so an unnamed
+bit-field takes none. The handle members of a work record are not `field`; every other struct keeps the `field` use. A struct
+with no tag is read by the typedef that names it; a struct with neither is never a work record.
+
 Measured on a product of 105 modules with hand-written glue (835 author sources; its contract is two headers, the runtime's
 functions and its tables), every file of its units judged: 100 uses. 83 are the runtime's own events (`ev_started`,
-`ev_step_refused`) and their members, whose types belong in a catalog. 16 are a handle kept in an author's struct (`field`). One
+`ev_step_refused`) and their members, whose types belong in a catalog. 16 are a handle kept in an author's struct (`field`); 2 of them are work records (above), and the other 14 keep, copy or
+share the struct, or take the address of one of its members. One
 is a call of `ev_view_kind`, which slot arrays (G4e) replace. The 345 declarations of catalog entries and catalogs in the
 catalogs' headers, and the 120 of `ev_module` in the modules' headers, are the allowed declarations.
 
 Tests: the scan cases `contract-uses` (every kind of use, the allowed uses beside them, a header of the module and one of a
-dependency) and `contract-uses-glue` (the glue header is not judged) in `native/tests/cases/scan/unit-structure_scan.cases`; the
-judge cases
+dependency), `contract-work-records` (the work records, and a struct broken in each way) and `contract-uses-glue` (the glue
+header is not judged) in `native/tests/cases/scan/unit-structure_scan.cases`; the judge cases
 `struct-contract-uses` and `struct-contract-use-kind` in `native/tests/cases/judge/struct.cases`; and steps 2 and 5 of
 `selftest/event_module.sh` (the fixture has no use, and a call of `ev_reserve` is one).
 

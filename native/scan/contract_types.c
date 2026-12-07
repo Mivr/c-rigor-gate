@@ -18,6 +18,35 @@ static bool is_blank(char byte)
     return byte == ' ' || byte == '\n' || byte == '\t' || byte == '\r';
 }
 
+static size_t digits_before(struct text type, size_t end)
+{
+    size_t start = end;
+    while (start > 0 && type.bytes[start - 1] >= '0' && type.bytes[start - 1] <= '9') {
+        start--;
+    }
+    return start < end && start > 0 && type.bytes[start - 1] == ':' ? start - 1 : end;
+}
+
+static bool ends_location(struct text type, size_t close)
+{
+    size_t column = digits_before(type, close);
+    return column < close && digits_before(type, column) < column;
+}
+
+static size_t place_end(struct text type, size_t start)
+{
+    struct text rest = {type.bytes + start, type.length - start};
+    if (!text_starts_with(rest, text_of("(unnamed ")) && !text_starts_with(rest, text_of("(anonymous "))) {
+        return start + 1;
+    }
+    for (size_t close = start; close < type.length; close++) {
+        if (type.bytes[close] == ')' && ends_location(type, close)) {
+            return close + 1;
+        }
+    }
+    return type.length;
+}
+
 static struct text next_token(struct type_cursor *cursor)
 {
     struct text type = cursor->type;
@@ -28,7 +57,7 @@ static struct text next_token(struct type_cursor *cursor)
     if (start >= type.length) {
         return text_of("");
     }
-    size_t end = start + 1;
+    size_t end = place_end(type, start);
     while (is_word_byte(type.bytes[start]) && end < type.length && is_word_byte(type.bytes[end])) {
         end++;
     }
@@ -228,4 +257,54 @@ bool contract_type_is_open(const struct contract_names *names, struct text type)
         tagged = is_tag_keyword(token);
     }
     return false;
+}
+
+static bool is_record_word(const struct contract_record_names *names, struct text token, bool tagged)
+{
+    if (tagged) {
+        return names->tag.length > 0 && text_equal(token, names->tag);
+    }
+    for (size_t i = 0; i < names->aliases->count; i++) {
+        if (text_equal(token, list_text(names->aliases, i))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+struct shape_count {
+    size_t words;
+    size_t stars;
+    bool found;
+    bool first;
+};
+
+static void count_word(struct shape_count *count, struct text token, bool record)
+{
+    count->found = count->found || record;
+    count->first = count->first || (record && count->words == 0);
+    count->stars += text_is(token, "*") ? 1 : 0;
+    count->words++;
+}
+
+enum contract_shape contract_type_shape(const struct contract_record_names *names, struct text type)
+{
+    struct type_cursor cursor = {type, 0};
+    struct shape_count count = {0, 0, false, false};
+    bool tagged = false;
+    for (struct text token = next_meaningful(&cursor); token.length > 0; token = next_meaningful(&cursor)) {
+        if (is_tag_keyword(token)) {
+            tagged = true;
+            continue;
+        }
+        count_word(&count, token, is_record_word(names, token, tagged));
+        tagged = false;
+    }
+    if (!count.found) {
+        return CONTRACT_SHAPE_NONE;
+    }
+    if (count.first && count.words == 1) {
+        return CONTRACT_SHAPE_EXACT;
+    }
+    return count.first && count.words == 2 && count.stars == 1 ? CONTRACT_SHAPE_POINTER : CONTRACT_SHAPE_OTHER;
 }
