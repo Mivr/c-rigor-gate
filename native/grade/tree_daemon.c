@@ -57,20 +57,70 @@ static bool is_process(struct text name)
     return digits;
 }
 
-static bool is_inside(struct arena *arena, struct text process, struct text root)
+static const char *process_entry(struct arena *arena, struct text process, const char *name)
 {
-    struct buffer link;
-    buffer_start(&link, arena);
-    buffer_add_string(&link, "/proc/");
-    buffer_add_text(&link, process);
-    buffer_add_string(&link, "/cwd");
-    char *where = arena_allocate(arena, LINK_CAPACITY);
-    ssize_t length = readlink(buffer_text(&link).bytes, where, LINK_CAPACITY);
-    if (length < 0 && errno != EACCES && errno != ESRCH) {
-        look_note(buffer_text(&link).bytes, errno);
+    struct buffer path;
+    buffer_start(&path, arena);
+    buffer_add_string(&path, "/proc/");
+    buffer_add_text(&path, process);
+    buffer_add_string(&path, "/");
+    buffer_add_string(&path, name);
+    return buffer_text(&path).bytes;
+}
+
+static bool is_under(struct text path, struct text root)
+{
+    struct text gone = text_of(" (deleted)");
+    struct text named = {path.bytes, text_ends_with(path, gone) ? path.length - gone.length : path.length};
+    return text_starts_with(named, root) && (named.length == root.length || named.bytes[root.length] == '/');
+}
+
+struct process_scan {
+    struct arena *arena;
+    struct text root;
+    char *where;
+};
+
+static bool link_inside(const struct process_scan *scan, const char *link)
+{
+    ssize_t length = readlink(link, scan->where, LINK_CAPACITY);
+    if (length < 0 && errno != EACCES && errno != ESRCH && errno != ENOENT) {
+        look_note(link, errno);
     }
-    struct text directory = {where, length < 0 ? 0 : (size_t)length};
-    return text_starts_with(directory, root) && (directory.length == root.length || directory.bytes[root.length] == '/');
+    struct text target = {scan->where, length < 0 ? 0 : (size_t)length};
+    return length > 0 && is_under(target, scan->root);
+}
+
+static bool holds_inside(const struct process_scan *scan, struct text process)
+{
+    struct directory_listing descriptors;
+    struct failure ignored;
+    failure_clear(&ignored);
+    const char *directory = process_entry(scan->arena, process, "fd");
+    bool listed = directory_list(scan->arena, directory, &descriptors, &ignored);
+    for (size_t i = 0; listed && i < descriptors.count; i++) {
+        if (link_inside(scan, directory_join(scan->arena, directory, descriptors.names[i]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_inside(const struct process_scan *scan, struct text process)
+{
+    static const char *const links[] = {"cwd", "root", "exe"};
+    for (size_t i = 0; i < sizeof links / sizeof links[0]; i++) {
+        if (link_inside(scan, process_entry(scan->arena, process, links[i]))) {
+            return true;
+        }
+    }
+    return holds_inside(scan, process);
+}
+
+static struct text own_process(const struct process_scan *scan)
+{
+    ssize_t length = readlink("/proc/self", scan->where, LINK_CAPACITY);
+    return (struct text){arena_copy(scan->arena, scan->where, length < 0 ? 0 : (size_t)length), length < 0 ? 0 : (size_t)length};
 }
 
 static bool count_processes(const struct grading *grading, struct text root, size_t *count)
@@ -81,9 +131,12 @@ static bool count_processes(const struct grading *grading, struct text root, siz
     arena_open(&scratch);
     failure_clear(&problem);
     *count = 0;
+    struct process_scan scan = {&scratch, root, arena_allocate(&scratch, LINK_CAPACITY)};
+    struct text self = own_process(&scan);
     bool listed = directory_list(&scratch, "/proc", &processes, &problem) || grading_refuse(grading, "cannot list the processes: ", problem.message);
     for (size_t i = 0; listed && i < processes.count; i++) {
-        *count += is_process(processes.names[i]) && is_inside(&scratch, processes.names[i], root) ? 1 : 0;
+        struct text process = processes.names[i];
+        *count += is_process(process) && !text_equal(process, self) && is_inside(&scan, process) ? 1 : 0;
     }
     arena_close(&scratch);
     return listed;
@@ -119,10 +172,12 @@ bool tree_daemon_stop(const struct grading *grading, const char *tree, size_t *l
 {
     struct text root;
     *left = 0;
-    if (!file_is_regular(tree_buck(grading, tree))) {
+    if (!directory_exists(grading_path(grading, tree))) {
         return true;
     }
-    ask_to_stop(grading, tree);
+    if (file_is_regular(tree_buck(grading, tree))) {
+        ask_to_stop(grading, tree);
+    }
     return python_realpath(grading->arena, text_of(grading_path(grading, tree)), &root, grading->failure) &&
            wait_for_exit(grading, root, left);
 }

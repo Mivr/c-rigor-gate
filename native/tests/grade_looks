@@ -53,10 +53,10 @@ case_a_process_that_nobody_can_see() { # no look at the directory of a process w
   { [ "$code:$(overall)" = 2:none ] && [ -e "$w/failed" ]; } || fail "exit $code, $(overall)"
 }
 
-case_a_lane() { # a lane whose look at the Buck2 of its tree, or at the processes in it, fails does not say that the module passed
+case_a_lane() { # a lane whose look at the Buck2 of its tree, at an earlier tree, or at the processes in it, fails does not say that the module passed
   local look
   lane_world ''
-  for look in 1:/gate/tools/buck2 2:/gate/tools/buck2 3:/gate/tools/buck2 1:/proc 2:/proc 3:/proc 4:/proc; do
+  for look in 1:/gate/tools/buck2 2:/gate/tools/buck2 1:/work/tree-witness 1:/proc 2:/proc 3:/proc 4:/proc; do
     lane_call
     failing "${look%%:*}" "${look#*:}" run_call
     { [ -e "$w/failed" ] && [ "$code" = 2 ] && [[ $said != *": PASS"* ]]; } || fail "look ${look%%:*} at ${look#*:}: exit $code"
