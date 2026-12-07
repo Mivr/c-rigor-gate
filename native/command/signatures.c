@@ -112,24 +112,107 @@ bool signatures_sign_text(struct signing signing, const char *key, const struct 
            failure_raise(signing.failure, "InternalError", text_of("ssh-keygen could not countersign the approval"));
 }
 
-bool signatures_sign_approval(struct signing signing, const char *key, struct text data, struct text *signature)
+struct signed_bytes {
+    const char *key;
+    const char *signature_namespace;
+    struct text data;
+    const char *path;
+};
+
+static bool public_key_of(struct signing signing, const char *key, struct text *public_key)
 {
-    const struct signature_check wanted = {.data = data, .signature_namespace = signatures_approval_namespace};
+    struct ssh_words words = {{"-y", "-f", key}};
     struct child_result result;
-    if (!sign_given(signing, key, &wanted, &result)) {
+    *public_key = text_of("");
+    if (!call_ssh_keygen(signing, &words, text_of(""), &result)) {
         return false;
     }
-    *signature = result.output;
-    return (result.code == 0 && result.output.length > 0) ||
-           failure_raise(signing.failure, "InternalError", text_of("ssh-keygen could not sign the approval"));
+    struct list fields = pytext_split_words(signing.arena, result.output);
+    if (result.code != 0 || fields.count < 2) {
+        return true;
+    }
+    struct buffer line;
+    buffer_start(&line, signing.arena);
+    buffer_add_text(&line, list_text(&fields, 0));
+    buffer_add_byte(&line, ' ');
+    buffer_add_text(&line, list_text(&fields, 1));
+    *public_key = buffer_text(&line);
+    return true;
+}
+
+static bool write_signer(struct signing signing, const struct signed_bytes *wanted, struct text public_key, const char *signers)
+{
+    struct buffer line;
+    buffer_start(&line, signing.arena);
+    buffer_add_string(&line, "signer namespaces=\"");
+    buffer_add_string(&line, wanted->signature_namespace);
+    buffer_add_string(&line, "\" ");
+    buffer_add_text(&line, public_key);
+    buffer_add_byte(&line, '\n');
+    return file_write_atomic(signing.arena, signers, buffer_text(&line), signing.failure);
+}
+
+static bool verify_candidate(struct signing signing, const struct signed_bytes *wanted, bool *valid)
+{
+    const char *signers = files_with_suffix(signing.arena, wanted->path, ".check-signers");
+    const char *candidate = files_with_suffix(signing.arena, wanted->path, ".check-signature");
+    struct ssh_words words = {{"-Y", "verify", "-f", signers, "-I", "signer", "-n", wanted->signature_namespace, "-s", candidate}};
+    struct child_result result;
+    if (!call_ssh_keygen(signing, &words, wanted->data, &result)) {
+        return false;
+    }
+    *valid = result.code == 0;
+    return true;
+}
+
+static bool signature_holds(struct signing signing, const struct signed_bytes *wanted, struct text signature, bool *valid)
+{
+    const char *signers = files_with_suffix(signing.arena, wanted->path, ".check-signers");
+    const char *candidate = files_with_suffix(signing.arena, wanted->path, ".check-signature");
+    struct text public_key;
+    struct failure ignored;
+    *valid = false;
+    if (!public_key_of(signing, wanted->key, &public_key)) {
+        return false;
+    }
+    if (public_key.length == 0) {
+        return true;
+    }
+    bool checked = write_signer(signing, wanted, public_key, signers) && file_write_atomic(signing.arena, candidate, signature, signing.failure) &&
+                   verify_candidate(signing, wanted, valid);
+    failure_clear(&ignored);
+    file_remove_if_present(signing.arena, signers, &ignored);
+    file_remove_if_present(signing.arena, candidate, &ignored);
+    return checked;
+}
+
+static bool keep_checked(struct signing signing, const struct signed_bytes *wanted, const struct child_result *result, bool *made)
+{
+    *made = false;
+    if (result->code != 0 || result->output.length == 0) {
+        return true;
+    }
+    return signature_holds(signing, wanted, result->output, made) &&
+           (!*made || file_write_atomic(signing.arena, wanted->path, result->output, signing.failure));
+}
+
+bool signatures_sign_approval(struct signing signing, const char *key, struct text data, const char *path)
+{
+    const struct signature_check given = {.data = data, .signature_namespace = signatures_approval_namespace};
+    const struct signed_bytes wanted = {key, signatures_approval_namespace, data, path};
+    struct child_result result;
+    bool made = false;
+    return sign_given(signing, key, &given, &result) && keep_checked(signing, &wanted, &result, &made) &&
+           (made || failure_raise(signing.failure, "InternalError", text_of("ssh-keygen could not sign the approval")));
 }
 
 static bool refuse_signing(struct signing signing, const struct child_result *result)
 {
+    bool said = result->code == 0 && result->output.length > 0;
     struct buffer message;
     buffer_start(&message, signing.arena);
     buffer_add_string(&message, "signing failed: ");
-    buffer_add_text(&message, pytext_strip(layout_replaced(signing.arena, result->errors)));
+    buffer_add_text(&message, said ? text_of("the signature does not verify for the key") : pytext_strip(layout_replaced(signing.arena, result->errors)));
     return failure_raise(signing.failure, "InternalError", buffer_text(&message));
 }
 
@@ -139,12 +222,9 @@ bool signatures_sign_verdict(struct signing signing, const char *key, struct tex
                                      text_of("-f"), text_of(key)};
     struct child_call call = {.arguments = arguments, .count = sizeof arguments / sizeof arguments[0], .native_from = sizeof arguments / sizeof arguments[0],
                               .input = &written, .timeout_seconds = SSH_TIMEOUT_SECONDS};
+    const struct signed_bytes wanted = {key, signatures_verdict_namespace, written, files_with_suffix(signing.arena, path, ".sig")};
     struct child_result result;
-    if (!child_run_or_refuse(signing.arena, &call, &result, signing.failure)) {
-        return false;
-    }
-    if (result.code != 0 || result.output.length == 0) {
-        return refuse_signing(signing, &result);
-    }
-    return file_write_atomic(signing.arena, files_with_suffix(signing.arena, path, ".sig"), result.output, signing.failure);
+    bool made = false;
+    return child_run_or_refuse(signing.arena, &call, &result, signing.failure) && keep_checked(signing, &wanted, &result, &made) &&
+           (made || refuse_signing(signing, &result));
 }

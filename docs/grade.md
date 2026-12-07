@@ -359,7 +359,7 @@ Every one of these files is copied into `<work>/inputs/` before a gate runs, and
 
 **A dirty gate.** Tracked files of the gate checkout that differ from `HEAD` are exit 2, and so is an order, a table of checks or a list of signers that is not the one of the commit, whatever git says, and a gate that got another commit since the command started. With `--allow-dirty-gate` the grade runs, records `gate_clean = false`, and is never signed; `rigor verify` rejects it.
 
-**The signature.** With `--sign-key` and a clean gate, `verdict.json.sig` is an SSH signature over the exact bytes of the verdict that the grade wrote, in the namespace `c-rigor-gate-verdict`. ssh-keygen gets those bytes from the grade, not the file by its path (#450). The key must not need a passphrase.
+**The signature.** With `--sign-key` and a clean gate, `verdict.json.sig` is an SSH signature over the exact bytes of the verdict that the grade wrote, in the namespace `c-rigor-gate-verdict`. ssh-keygen gets those bytes from the grade, not the file by its path (#450). Before writing the signature, the grade checks it with `ssh-keygen -Y verify` against the public key of the signing key (`ssh-keygen -y`), over the same bytes. If the signature does not verify, the grade writes no signature, removes the verdict and ends with exit 2. The key must not need a passphrase.
 
 ## `rigor verify`: what a merge bot runs
 ```

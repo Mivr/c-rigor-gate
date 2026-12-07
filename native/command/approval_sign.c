@@ -43,9 +43,7 @@ static bool request_bytes(struct signing signing, const struct approval_request 
 
 static bool sign_written(struct signing signing, const char *json_path, const char *key, struct text written)
 {
-    struct text signature;
-    return signatures_sign_approval(signing, key, written, &signature) &&
-           file_write_atomic(signing.arena, files_with_suffix(signing.arena, json_path, ".sig"), signature, signing.failure);
+    return signatures_sign_approval(signing, key, written, files_with_suffix(signing.arena, json_path, ".sig"));
 }
 
 static bool remove_unsigned(struct signing signing, const char *json_path)

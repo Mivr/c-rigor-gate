@@ -3,11 +3,12 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
 M 100755 inline buckfiles-1015/case/bin/ssh-keygen
-data 4922
+data 5192
 #!/bin/bash
 # A stand-in for `ssh-keygen -Y`, in the bin/ of each command case (tests/cases/command). It writes each call to calls.log beside that bin/:
 # the words, the environment and the sha256 of the standard input. Its keys are files `STAND-IN KEY NAME`, its public key the base64 of
-# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes.
+# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes. `-y -f KEY`
+# prints the public key.
 # It reads allowed signers as ssh-keygen does: fields between spaces and tabs, principals and `namespaces="..."` as lists of patterns
 # (`*`, `?`, `!`), other options refused. Exit 255 for anything it cannot do, as ssh-keygen.
 set -u
@@ -44,6 +45,14 @@ public() { # the public key of the key file $1
   # shellcheck disable=SC2059 # the format is the bytes of the digest
   printf 'ssh-ed25519 %s' "$(printf "$bytes" | base64 -w 0)"
 }
+
+if [ "${words[0]-}" = -y ] && [ "${words[1]-}" = -f ]; then
+  readable "${words[2]-}"
+  read -r -N 13 start < "${words[2]}"
+  [ "$start" = 'STAND-IN KEY ' ] || exit 255
+  printf '%s stand-in\n' "$(public "${words[2]}")"
+  exit 0
+fi
 
 if [ "$action" = sign ]; then
   need -f -n

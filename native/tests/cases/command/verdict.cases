@@ -3,11 +3,12 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
 M 100755 inline check-classes-bad-id/case/bin/ssh-keygen
-data 4922
+data 5192
 #!/bin/bash
 # A stand-in for `ssh-keygen -Y`, in the bin/ of each command case (tests/cases/command). It writes each call to calls.log beside that bin/:
 # the words, the environment and the sha256 of the standard input. Its keys are files `STAND-IN KEY NAME`, its public key the base64 of
-# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes.
+# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes. `-y -f KEY`
+# prints the public key.
 # It reads allowed signers as ssh-keygen does: fields between spaces and tabs, principals and `namespaces="..."` as lists of patterns
 # (`*`, `?`, `!`), other options refused. Exit 255 for anything it cannot do, as ssh-keygen.
 set -u
@@ -44,6 +45,14 @@ public() { # the public key of the key file $1
   # shellcheck disable=SC2059 # the format is the bytes of the digest
   printf 'ssh-ed25519 %s' "$(printf "$bytes" | base64 -w 0)"
 }
+
+if [ "${words[0]-}" = -y ] && [ "${words[1]-}" = -f ]; then
+  readable "${words[2]-}"
+  read -r -N 13 start < "${words[2]}"
+  [ "$start" = 'STAND-IN KEY ' ] || exit 255
+  printf '%s stand-in\n' "$(public "${words[2]}")"
+  exit 0
+fi
 
 if [ "$action" = sign ]; then
   need -f -n
@@ -728,6 +737,85 @@ data 378
 M 100644 inline grade-image-odd/case/results/assemble.json
 data 384
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [[".buckconfig", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], ["gate/toolchains/BUCK", "d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e"], ["gate/tools/buck2.version", "1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"]], "worker_image": "md5:1"}}
+M 100755 inline grade-junk-signature/case/bin/ssh-keygen
+data 179
+#!/bin/bash
+# A signing ends with 0 and junk; anything else goes to the stand-in beside it.
+if [ "${2-}" = sign ]; then
+  printf 'junk\n'
+  exit 0
+fi
+exec "${0%/*}/stand-in" "$@"
+
+M 100644 inline grade-junk-signature/case/keys/gate
+data 18
+STAND-IN KEY gate
+
+M 100644 inline grade-junk-signature/case/request-1.json
+data 2340
+{
+  "sign_key": "keys/gate",
+  "order": "clone\nassemble\nbuild\n",
+  "order_file": "inputs/order.txt",
+  "results": "results",
+  "out": "verdict.json",
+  "tree": "tree",
+  "approvals": null,
+  "resolved": "resolved.json",
+  "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "gate_sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "gate_clean": true,
+  "uncached": false,
+  "product": "demo",
+  "tier": "nightly",
+  "inputs": {
+    "architecture_sha256": null,
+    "decoupling_sha256": null,
+    "decoupling_baseline_sha256": null,
+    "task_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "product_toml_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "policy_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected_tests_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected_tests_previous_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ram_budget_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "approvals_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "allowed_signers_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "order_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "witness_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "perf_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "fuzz_regressions_sha256": null,
+    "sim_spec_sha256": null,
+    "sim_regressions_sha256": null,
+    "sim_salt_id": null,
+    "oracle_sha256": null,
+    "oracle_policy_sha256": null,
+    "oracle_normalise_sha256": null,
+    "oracle_excluded_sha256": null,
+    "baselines_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_classes_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "check_classes": "schema = 1\n\n[check]\n\n[check.\"clone\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"assemble\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"build\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}"
+}
+
+M 100644 inline grade-junk-signature/case/signers
+data 98
+grader namespaces="c-rigor-gate-verdict" ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+
+M 100644 inline grade-junk-signature/note
+data 394
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
+
+rigor-c checks the signature of the verdict before it writes it (#450): a tool that ends with 0 and prints something else is refused, and the verdict goes.
+
+M 100644 inline grade-junk-signature/run
+data 210
+. ../steps
+mkdir -p keys
+fill request-1.json
+r 1 "$BIN/command-probe" verdict-grade --request "$CASE"/request-1.json
+r 2 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+end
+
 M 100644 inline grade-manifest-buck-null/case/results/assemble.json
 data 205
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [["gate/toolchains/BUCK", null]], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
@@ -1018,74 +1106,12 @@ if [ "${2-}" = sign ]; then
 fi
 exec "${0%/*}/stand-in" "$@"
 
-M 100644 inline grade-signed-as-written/case/keys/gate
-data 18
-STAND-IN KEY gate
-
-M 100644 inline grade-signed-as-written/case/request-1.json
-data 2340
-{
-  "sign_key": "keys/gate",
-  "order": "clone\nassemble\nbuild\n",
-  "order_file": "inputs/order.txt",
-  "results": "results",
-  "out": "verdict.json",
-  "tree": "tree",
-  "approvals": null,
-  "resolved": "resolved.json",
-  "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-  "gate_sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-  "gate_clean": true,
-  "uncached": false,
-  "product": "demo",
-  "tier": "nightly",
-  "inputs": {
-    "architecture_sha256": null,
-    "decoupling_sha256": null,
-    "decoupling_baseline_sha256": null,
-    "task_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "product_toml_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "policy_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "expected_tests_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "expected_tests_previous_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "ram_budget_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "approvals_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "allowed_signers_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "order_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "witness_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "perf_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "fuzz_regressions_sha256": null,
-    "sim_spec_sha256": null,
-    "sim_regressions_sha256": null,
-    "sim_salt_id": null,
-    "oracle_sha256": null,
-    "oracle_policy_sha256": null,
-    "oracle_normalise_sha256": null,
-    "oracle_excluded_sha256": null,
-    "baselines_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "check_classes_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  },
-  "check_classes": "schema = 1\n\n[check]\n\n[check.\"clone\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"assemble\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"build\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}"
-}
-
-M 100644 inline grade-signed-as-written/case/signers
-data 98
-grader namespaces="c-rigor-gate-verdict" ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
-
 M 100644 inline grade-signed-as-written/note
-data 487
+data 629
 The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 
 Only rigor-c signs the bytes of the verdict that it wrote, and not the file by its path (#450). Its ssh-keygen changes verdict.json before it signs, so the signature still covers the verdict as written, and `verify` refuses what the file holds now.
-
-M 100644 inline grade-signed-as-written/run
-data 210
-. ../steps
-mkdir -p keys
-fill request-1.json
-r 1 "$BIN/command-probe" verdict-grade --request "$CASE"/request-1.json
-r 2 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
-end
+rigor-c checks each signature that it makes against the public key of its key (`ssh-keygen -y`, then `-Y verify`) before it writes it (#450).
 
 M 100644 inline grade-uncached-merge/case/request-1.json
 data 2347
@@ -2790,6 +2816,11 @@ M 100644 inline sign-verdict/case/verdict.json
 data 3
 {}
 
+M 100644 inline sign-verdict/note
+data 266
+rigor-c signs the bytes that it wrote over standard input, not the file by its path (#450), so ssh-keygen is given no path.
+rigor-c checks each signature that it makes against the public key of its key (`ssh-keygen -y`, then `-Y verify`) before it writes it (#450).
+
 M 100644 inline sign-verdict/run
 data 117
 . ../steps
@@ -4052,6 +4083,10 @@ C "grade-bad-order/case/tree" grade-image-odd/case/tree
 C "grade-clone-odd-fail/note" grade-image-odd/note
 C "grade-bad-order/run" grade-image-odd/run
 C "check-classes-bad-id/steps" grade-image-odd/steps
+C "check-classes-bad-id/case/bin/ssh-keygen" grade-junk-signature/case/bin/stand-in
+C "grade-buck-changed/case/results" grade-junk-signature/case/results
+C "grade-bad-order/case/tree" grade-junk-signature/case/tree
+C "check-classes-bad-id/steps" grade-junk-signature/steps
 C "check-classes-bad-id/case/bin" grade-manifest-buck-null/case/bin
 C "grade-buck-changed/case/request-1.json" grade-manifest-buck-null/case/request-1.json
 C "check-classes-bad-id/case/results/build.json" grade-manifest-buck-null/case/results/build.json
@@ -4248,8 +4283,12 @@ C "grade-clone-odd-fail/note" grade-seed-digest/note
 C "grade-bad-order/run" grade-seed-digest/run
 C "check-classes-bad-id/steps" grade-seed-digest/steps
 C "check-classes-bad-id/case/bin/ssh-keygen" grade-signed-as-written/case/bin/stand-in
+C "grade-junk-signature/case/keys" grade-signed-as-written/case/keys
+C "grade-junk-signature/case/request-1.json" grade-signed-as-written/case/request-1.json
 C "grade-buck-changed/case/results" grade-signed-as-written/case/results
+C "grade-junk-signature/case/signers" grade-signed-as-written/case/signers
 C "grade-bad-order/case/tree" grade-signed-as-written/case/tree
+C "grade-junk-signature/run" grade-signed-as-written/run
 C "check-classes-bad-id/steps" grade-signed-as-written/steps
 C "check-classes-bad-id/case/bin" grade-sim-unlisted/case/bin
 C "grade-buck-changed/case/request-1.json" grade-sim-unlisted/case/request-1.json
@@ -4694,8 +4733,7 @@ C "check-classes-bad-id/steps" sign-tool-fails/steps
 C "sign-tool-dies/run" sign-tool-writes-nothing/run
 C "check-classes-bad-id/steps" sign-tool-writes-nothing/steps
 C "check-classes-bad-id/case/bin" sign-verdict/case/bin
-C "grade-signed-as-written/case/keys" sign-verdict/case/keys
-C "sign-tool-dies/note" sign-verdict/note
+C "grade-junk-signature/case/keys" sign-verdict/case/keys
 C "check-classes-bad-id/steps" sign-verdict/steps
 C "salt-hidden-bad/case/approvals" snapshot-approvals-empty/case/approvals
 C "check-classes-bad-id/case/bin" snapshot-approvals-empty/case/bin
@@ -5371,6 +5409,38 @@ data 80
   build          FAIL
 verdict: FAIL
 
+M 100644 inline grade-junk-signature/case/calls.log
+data 342
+LC_ALL=C PWD=@CASE@ SHLVL=0 ssh-keygen -y -f keys/gate < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C PWD=@CASE@ SHLVL=0 ssh-keygen -Y verify -f verdict.json.sig.check-signers -I signer -n c-rigor-gate-verdict -s verdict.json.sig.check-signature < 1f256da42b2b4ba973a8c93129bc61e03b2a1f80e64a860b4cb903df7a83c6bf
+
+M 100644 inline grade-junk-signature/exit
+data 2
+0
+
+M 100644 inline grade-junk-signature/work/1.err
+data 96
+rigor: internal error: InternalError: signing failed: the signature does not verify for the key
+
+M 100644 inline grade-junk-signature/work/1.exit
+data 2
+2
+
+M 100644 inline grade-junk-signature/work/1.out
+data 80
+  clone          PASS
+  assemble       PASS
+  build          PASS
+verdict: PASS
+
+M 100644 inline grade-junk-signature/work/2.err
+data 101
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/verdict.json'
+
+M 100644 inline grade-junk-signature/work/2.exit
+data 2
+2
+
 M 100644 inline grade-manifest-buck-null/exit
 data 2
 0
@@ -5855,8 +5925,10 @@ data 102
 verdict: PASS
 
 M 100644 inline grade-signed-as-written/case/calls.log
-data 527
+data 869
 COLUMNS=80 LC_ALL=C PWD=@CASE@ SHLVL=0 ssh-keygen -Y sign -n c-rigor-gate-verdict -f keys/gate < 1f256da42b2b4ba973a8c93129bc61e03b2a1f80e64a860b4cb903df7a83c6bf
+LC_ALL=C PWD=@CASE@ SHLVL=0 ssh-keygen -y -f keys/gate < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C PWD=@CASE@ SHLVL=0 ssh-keygen -Y verify -f verdict.json.sig.check-signers -I signer -n c-rigor-gate-verdict -s verdict.json.sig.check-signature < 1f256da42b2b4ba973a8c93129bc61e03b2a1f80e64a860b4cb903df7a83c6bf
 LC_ALL=C PWD=@CASE@ SHLVL=0 ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 LC_ALL=C PWD=@CASE@ SHLVL=0 ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < f749acc153cd6b5ceb9330b8cd9527be890711e9dc06f0f2c6e1894478015cd7
 
@@ -8130,8 +8202,10 @@ data 2
 2
 
 M 100644 inline sign-verdict/case/calls.log
-data 161
+data 486
 COLUMNS=80 LC_ALL=C OTHER=kept ssh-keygen -Y sign -n c-rigor-gate-verdict -f @CASE@/keys/gate < ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356
+LC_ALL=C ssh-keygen -y -f @CASE@/keys/gate < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/verdict.json.sig.check-signers -I signer -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig.check-signature < ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356
 
 M 100644 inline sign-verdict/case/verdict.json.sig
 data 162
