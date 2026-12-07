@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "#618 green control: core/core.c holds the directive of parent-segment only in a comment, then `#if __has_include(\"core.h\")`, a path with no .. segment: the scanner does not refuse them, and the product must PASS"
+}

@@ -11,6 +11,8 @@ static const char unicode_directive_reason[] =
     "a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not";
 static const char include_variant_reason[] =
     "an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged";
+static const char parent_segment_reason[] =
+    "a .. path segment in a directive: the file it names depends on the directories around the product";
 
 static char byte_at(struct text value, size_t offset)
 {
@@ -238,6 +240,41 @@ static bool is_include_variant(struct text body)
     return directive_word(body, "import", &rest) || directive_word(body, "include_next", &rest);
 }
 
+static bool is_path_byte(char letter)
+{
+    bool lower = letter >= 'a' && letter <= 'z';
+    bool upper = letter >= 'A' && letter <= 'Z';
+    return lower || upper || is_digit(letter) || letter == '_' || letter == '-' || letter == '.';
+}
+
+static bool is_parent_at(struct text body, size_t place)
+{
+    char before = place > 0 ? body.bytes[place - 1] : ' ';
+    char after = byte_at(body, place + 2);
+    bool alone = !is_path_byte(before) && !is_path_byte(after);
+    return alone && (before == '/' || after == '/');
+}
+
+static bool has_parent_segment(struct text body)
+{
+    for (size_t i = 0; i + 1 < body.length; i++) {
+        if (body.bytes[i] == '.' && body.bytes[i + 1] == '.' && is_parent_at(body, i)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void include_refusals(struct arena *arena, const struct logical_line *item, struct text body, struct list *refusals)
+{
+    if (is_include_variant(body)) {
+        refuse(arena, refusals, (struct refusal){item->line, "include-variant", include_variant_reason});
+    }
+    if (has_parent_segment(body)) {
+        refuse(arena, refusals, (struct refusal){item->line, "parent-segment", parent_segment_reason});
+    }
+}
+
 void directive_refusals(struct arena *arena, const struct list *lines, struct list *refusals)
 {
     const struct logical_line *items = lines->items;
@@ -245,16 +282,14 @@ void directive_refusals(struct arena *arena, const struct list *lines, struct li
         struct text body;
         bool directive = directive_body(items[i].text, &body);
         if (directive && is_digit(byte_at(body, 0))) {
-            struct refusal marker = {items[i].line, "line-marker", line_marker_reason};
-            refuse(arena, refusals, marker);
+            refuse(arena, refusals, (struct refusal){items[i].line, "line-marker", line_marker_reason});
         }
         if (has_foreign_blank(items[i].text)) {
             struct refusal foreign = {items[i].line, "unicode-directive", unicode_directive_reason};
             refuse(arena, refusals, foreign);
         }
-        if (directive && is_include_variant(body)) {
-            struct refusal variant = {items[i].line, "include-variant", include_variant_reason};
-            refuse(arena, refusals, variant);
+        if (directive) {
+            include_refusals(arena, &items[i], body, refusals);
         }
     }
 }

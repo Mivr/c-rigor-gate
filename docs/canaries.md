@@ -483,6 +483,15 @@ The compile enters `evil.h`, but the decoupling scan reads only `#include`, so t
 (docs/product-checks.md "`#import` and `#include_next`"). The structure join reads every declared file and refuses the
 directive. The sealed `-Wpedantic` under `-Werror` stays the second defence, which is why the msan compile fails too.
 
+## Canaries added by #618 (a .. path segment in a directive)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `parent-segment` | `core/core.c` holds `#if __has_include("../core/core.h")` | `structure`: structure-build-failed (contains `a .. path segment in a directive`), missing-dep-facts; `applicability`: structure-missing | none |
+| `parent-segment-green` (control) | the same directive in a comment, then `#if __has_include("core.h")` | none: PASS | none |
+
+Which file a `..` path segment names depends on the directories around the product, which the gate does not fix
+(docs/product-checks.md "`..` path segments"). Nothing in the compile refuses it, so the scanner's rule is the only defence.
+
 ## Canaries added by #332 (a product macro may not rename a toolchain or vendored declaration before its header)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

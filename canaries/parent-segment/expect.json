@@ -1,0 +1,16 @@
+{
+  "bypass": "a header named through a .. path segment",
+  "contains": {
+    "structure": "a .. path segment in a directive"
+  },
+  "description": "#618: core/core.c holds `#if __has_include(\"../core/core.h\")`. Which file a .. path segment names depends on the directories around the product, which the gate does not fix. The structure scanner refuses the directive (rule parent-segment): the module's structure target fails (structure-build-failed; the modules that depend on //core:core then have a dependency without facts: missing-dep-facts; and applicability has no structure facts for it: structure-missing).",
+  "fail": {
+    "applicability": [
+      "structure-missing"
+    ],
+    "structure": [
+      "missing-dep-facts",
+      "structure-build-failed"
+    ]
+  }
+}
