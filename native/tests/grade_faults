@@ -364,7 +364,7 @@ case_earlier_daemon_without_buck2() { # the earlier tree's buck2 is gone, so not
 }
 
 held_in_tree() { # held_in_tree FILE: a process whose directory is / and which holds FILE in the earlier tree open; its pid in $holder
-  (cd / && exec sleep 60 3> "$w/work/tree/$1" < /dev/null > /dev/null 2>&1) &
+  (cd / && exec 3> "$w/work/tree/$1" < /dev/null > /dev/null 2>&1 && exec sleep 60) &
   holder=$!
   until [ -e "$w/work/tree/$1" ] && [ -e "/proc/$holder/fd/3" ]; do sleep 0.02; done
 }
@@ -400,7 +400,7 @@ case_earlier_process_in_a_removed_tree() { # a process whose directory is a tree
   expect PASS
   local here
   here=$(cd "$w/work/tree" && pwd -P)
-  (cd "$w/work/tree" && exec sleep 60 < /dev/null > /dev/null 2>&1) &
+  (cd "$w/work/tree" && exec < /dev/null > /dev/null 2>&1 && exec sleep 60) &
   holder=$!
   until [ "$(readlink "/proc/$holder/cwd")" = "$here" ]; do sleep 0.02; done
   rm -rf "${w:?}/work/tree"
