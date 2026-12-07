@@ -200,12 +200,12 @@ begin "each kind of action in rules/ either runs only the gate's programs or may
 # a linker or the product, so the product can make them slow:
 product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_inert cov_report c_structure_unit ctest_results fuzz_run
 mutant_compile mutant_compile_o0 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
-# category_kinds: every kind that the `category =` lines of the standard input (FILE:LINE:TEXT) name, both branches of a conditional too. A value that is
-# not one string, or strings chosen by `if ... else`, cannot be read here: it is printed as FILE:LINE: [VALUE]
+# category_kinds: every kind that the `category =` lines and `"category":` keys of the standard input (FILE:LINE:TEXT) name, both branches of a conditional
+# too. A value that is not one string, or strings chosen by `if ... else`, cannot be read here: it is printed as FILE:LINE: [VALUE]
 category_kinds() {
   local file number text value
   while IFS=: read -r file number text; do
-    value=$(sed -E 's/.*\bcategory *= *//; s/^(("[^"]*"|[^",)])*).*/\1/; s/ *$//' <<< "$text")
+    value=$(sed -E 's/.*(\bcategory *= *|"category" *: *)//; s/^(("[^"]*"|[^",)}])*).*/\1/; s/ *$//' <<< "$text")
     if grep -qxE '"[a-z_0-9]+"( if [^"]+ else "[a-z_0-9]+")*' <<< "$value"; then strings <<< "$value"; else echo "$file:$number: [$value]"; fi
   done
 }
@@ -215,15 +215,72 @@ t.bzl:2:        category = "product_kind" if extra else "gate_only_else",
 t.bzl:3:        category = kind,
 t.bzl:4:        category = "a" + suffix,
 t.bzl:5:        category =
+t.bzl:6:    extra = {"category": "dict_kind", "identifier": name}
+t.bzl:7:    extra = {"category": kind}
 END
-printf '%s\n' plain product_kind gate_only_else 't.bzl:3: [kind]' 't.bzl:4: ["a" + suffix]' 't.bzl:5: []' > "$out/wanted"
+printf '%s\n' plain product_kind gate_only_else 't.bzl:3: [kind]' 't.bzl:4: ["a" + suffix]' 't.bzl:5: []' dict_kind 't.bzl:7: [kind]' > "$out/wanted"
 same "$out/kinds" "$out/wanted"
+# spreads FILE...: each line of Starlark with a `**` or a `getattr` in its code, as FILE<tab>TEXT<tab>LINE, where TEXT is the code of the line without its
+# comment and its edges, and each string, of one line or of three quotes over many, is "" on the line where it ends. Arguments taken from a dict, or an
+# attribute taken by name, could hand an action a category that the reading above never sees.
+spreads() {
+  awk '
+    FNR == 1 { quote = "" }
+    { text = $0; kept = ""; at = 1
+      while (at <= length(text)) {
+        char = substr(text, at, 1)
+        if (quote != "") {
+          if (char == "\\") at += 2
+          else if (substr(text, at, length(quote)) == quote) { at += length(quote); quote = ""; kept = kept "\"\"" }
+          else at++
+          continue
+        }
+        if (char == "#") break
+        if (char == "\"" || char == "\047") { quote = substr(text, at, 3) == char char char ? char char char : char; at += length(quote); continue }
+        kept = kept char; at++
+      }
+      if (length(quote) == 1) quote = ""
+      gsub(/^[ \t]+|[ \t]+$/, "", kept)
+      if (kept ~ /\*\*|(^|[^A-Za-z0-9_])getattr([^A-Za-z0-9_]|$)/) print FILENAME "\t" kept "\t" FNR }' "$@"
+}
+cat > "$out/t.bzl" << 'END'
+    x = "**" + '**' # **
+    act = ctx.actions
+    act.run(cmd, **extra)
+def _zz(acts, cmd, extra): acts.run(cmd, **extra)
+    ctx.actions.run(cmd_args(cmd, """
+)
+"""), **extra)
+    getattr(ctx.actions, "run")(cmd, **extra)
+    run = getattr
+    doc = """a ** b
+    getattr(x) \""" '''"""
+    y = struct(**z)
+END
+spreads "$out/t.bzl" | sed "s#^$out/##" > "$out/spreads"
+printf 't.bzl\t%s\n' 'act.run(cmd, **extra)	3' 'def _zz(acts, cmd, extra): acts.run(cmd, **extra)	4' '""), **extra)	7' \
+  'getattr(ctx.actions, "")(cmd, **extra)	8' 'run = getattr	9' 'y = struct(**z)	12' > "$out/wanted"
+same "$out/spreads" "$out/wanted"
+# The `**` and `getattr` lines that review has read, as FILE<tab>TEXT<tab>REASON: a line that changes must be listed again, and an entry no line has fails.
+cat > "$out/allowed" << 'END'
+rules/fuzz.bzl	def fuzz_run(name, corpus = [], **kwargs):	a macro passes its attributes on to its rule; no action
+rules/fuzz.bzl	_fuzz_run_rule(name = name, corpus = corpus, unnamed_seeds = [path for path in native.glob(_SEED_DIRS) if path not in corpus], **kwargs)	the same
+rules/grade_open.bzl	def close_grade(grade, **more):	what the grade command prints beside the judgements, by name; no action
+rules/mutate.bzl	cfg = struct(**cfg_pieces)	the settings of a mutant run, read by name; no action
+rules/mutate.bzl	cfg = struct(baseline_runs = cfg_runs, **cfg_pieces)	the same
+END
+tracked 'rules/*.bzl' 'rules/*BUCK' 'native/*.bzl' 'native/*BUCK'
+mapfile -t starlark < "$out/tracked"
+spreads "${starlark[@]}" > "$out/spreads"
+awk -F '\t' 'NR == FNR { allowed[$1 FS $2]; next } !(($1 FS $2) in allowed) { print $1 ":" $3 ": " $2 }' "$out/allowed" "$out/spreads" > "$out/left"
+awk -F '\t' 'NR == FNR { found[$1 FS $2]; next } !(($1 FS $2) in found) { print "not in " $1 ": " $2 }' "$out/spreads" "$out/allowed" >> "$out/left"
+none
 sed -n '/gate_only_kinds\[\] = {/,/};/p' native/grade/event_log.c | strings | sort > "$out/gate-kinds"
 tr ' ' '\n' <<< "$product_kinds" | grep . | sort > "$out/product-kinds"
 comm -12 "$out/gate-kinds" "$out/product-kinds" > "$out/left"
 none
 sort -m "$out/gate-kinds" "$out/product-kinds" > "$out/listed-kinds"
-git grep -nE '\bcategory *=' -- rules | category_kinds > "$out/kinds"
+git grep -nE '\bcategory *=|"category" *:' -- rules | category_kinds > "$out/kinds"
 grep -v '^[a-z_0-9]*$' "$out/kinds" > "$out/left"
 none
 grep -x '[a-z_0-9]*' "$out/kinds" | sort -u > "$out/used-kinds"
