@@ -10,6 +10,7 @@
 #   native/tests/replay sandbox                             `bwrap` when each case runs in a sandbox of its own, `none` when bwrap cannot run here
 # A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
 # and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
+# A case with a `bin` of its own finds it as /usr/local/bin, where rigor looks first (#450), so it needs the sandbox: without it, the run is a bail out.
 # shellcheck disable=SC2016,SC2034 # the `run` of a case has its own $, and uses BIN, CASE and WORK
 { # bash reads a script while it runs it: this group is read whole first, so a change to this file cannot run a part of it in a replay that has started
 set -euo pipefail
@@ -145,6 +146,7 @@ while (my $name = <STDIN>) {
     open STDERR, ">", "../stderr" or die;
     my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--unshare-net", "--unshare-ipc", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", 
       "--tmpfs", "/dev/shm", "--bind", "$case/case", "$case/case", "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs",
+      (-d "$case/case/bin" ? ("--tmpfs", "/usr/local", "--symlink", "$case/case/bin", "/usr/local/bin") : ()),
       "--chdir", "$case/case", "--die-with-parent", "--");
     my @words = (@inside, $bash, "-c", q{CASE=$1 WORK=$2 BIN=$3; ulimit -t "$4"; shift 4; . ../run}, "play", "$case/case", "$case/work", $bin, $seconds);
     exec { $words[0] } @words or die;
@@ -175,6 +177,11 @@ while (my $name = <STDIN>) {
   open my $file, ">>", "$case/stderr" or die;
   print $file map { "native/tests/replay: $_\n" } @said;
 }'
+stand_ins() { # the first chosen case with a bin/ of its own, or false
+  local name
+  while IFS= read -r name; do [ ! -d "tree/$name/case/bin" ] || { echo "$name"; return 0; }; done < chosen
+  return 1
+}
 run() { # the chosen cases. The names of this run are taken out of what they write.
   local file farm added beside sandbox
   sandbox=none
@@ -182,6 +189,7 @@ run() { # the chosen cases. The names of this run are taken out of what they wri
   [ "$REPLAY_SANDBOX" != bwrap ] || [ "$sandbox" = bwrap ] || stop "REPLAY_SANDBOX=bwrap, and bwrap cannot make a sandbox here"
   recorded=$(store rev-parse --verify after)
   place
+  [ "$sandbox" = bwrap ] || ! standing=$(stand_ins) || stop "$standing has programs of its own in bin/, which rigor runs only from /usr/local/bin, /usr/bin and /bin (#450): each case finds its bin/ as /usr/local/bin in a bwrap sandbox of its own, and bwrap cannot make one here"
   beside=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
   farm=$(sed -E 's#(/buck-out/v2/[^/]+/[^/]+/)[0-9a-f]{16}/#\1~/#' <<< "$box") # the scanners write the configuration of a path of Buck2 as `~`
   perl -e "$runner" "$BASH" "$BIN" "$box" "$sandbox" < chosen || exit "$(($? == 2 ? 2 : 1))"

@@ -249,7 +249,7 @@ static bool child_run(struct arena *arena, const struct child_call *call, struct
     if (arguments == NULL) {
         return failure_raise(failure, "ValueError", text_of("embedded null byte"));
     }
-    struct text path = child_path(arena);
+    struct text path = child_path();
     char **others = call->environment == NULL ? environ : copied_strings(arena, call->environment);
     struct child_program program = {child_path_candidates(arena, path, call->arguments[0]), arguments, child_path_environment(arena, path, others),
                                     call->input != NULL};

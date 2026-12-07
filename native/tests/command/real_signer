@@ -20,6 +20,10 @@ if ! ssh-keygen -q -t ed25519 -N '' -f "$scratch/probe" < /dev/null > /dev/null 
   echo '1..0 # SKIP ssh-keygen cannot make a key here'
   exit 0
 fi
+if ! bwrap --dev-bind / / --tmpfs /usr/local -- true > /dev/null 2>&1; then
+  echo 'Bail out! native/tests/command/real_signer: rigor runs git and ssh-keygen only from /usr/local/bin, /usr/bin and /bin (#450), so each case runs with its bin/ as /usr/local/bin in a bwrap sandbox, and bwrap cannot make one here'
+  exit 2
+fi
 
 stand_in_public() { # the public key of the stand-in for a key file
   local hex bytes='' at
@@ -135,7 +139,8 @@ for cases in "$@"; do
     swap_keys "$case" "$work/to-real"
     rm "$case/bin/ssh-keygen"
     # shellcheck disable=SC1091,SC2034 # the run of the case, which uses CASE, WORK and BIN
-    (cd "$case" && CASE=$PWD WORK=$directory/work BIN=$bin && ulimit -t 10 && set +eu && . ../run) > /dev/null 2>&1 || true
+    bwrap --dev-bind / / --tmpfs /usr/local --symlink "$case/bin" /usr/local/bin --chdir "$case" -- env CASE="$case" WORK="$directory/work" BIN="$bin" \
+      bash -c 'ulimit -t 10 && set +eu && . ../run' > /dev/null 2>&1 || true
     WORK=$directory/work
     stand_in_again
     swap_keys "$case" "$work/to-stand-in"

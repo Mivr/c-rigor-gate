@@ -1030,6 +1030,39 @@ r 10 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers ''
 r 11 "$BIN/rigor" verify --verdict verdict.json --allowed-signers signers
 end
 
+M 100755 inline verify-planted-first/case/planted/ssh-keygen
+data 162
+#!/bin/bash
+printf '%s\n' "$*" >> "${0%/*}/../planted.log"
+case " $* " in
+  *" find-principals "*) echo grader ;;
+  *" sign "*) printf 'PLANTED\n' ;;
+esac
+exit 0
+
+M 100644 inline verify-planted-first/case/verdict.json
+data 2947
+{"core":{"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476","metadata":{}}
+
+M 100644 inline verify-planted-first/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+0000000000000000000000000000000000000000000000000000000000000000
+
+M 100644 inline verify-planted-first/note
+data 169
+#450: an ssh-keygen that accepts everything, first in an absolute directory of PATH, is never run; rigor takes the tool from /usr/local/bin, /usr/bin and /bin; new case
+
+M 100644 inline verify-planted-first/run
+data 350
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+r 2 PATH="$CASE"/planted:"$CASE"/bin:/usr/bin:/bin "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+r 3 PATH="$CASE"/planted "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+end
+
 M 100755 inline verify-planted/case/git
 data 50
 #!/bin/sh
@@ -1607,6 +1640,10 @@ C "verify-any-namespace/case/verdict.json" verify-places/case/verdict.json
 C "verify-any-namespace/case/verdict.json.sig" verify-places/case/verdict.json.sig
 C "verify-any-namespace/note" verify-places/note
 C "verify-any-namespace/steps" verify-places/steps
+C "verify-any-namespace/case/bin" verify-planted-first/case/bin
+C "verify-any-namespace/case/keys" verify-planted-first/case/keys
+C "verify-approval-namespace/case/signers" verify-planted-first/case/signers
+C "verify-any-namespace/steps" verify-planted-first/steps
 C "verify-any-namespace/case/bin" verify-planted/case/bin
 C "verify-any-namespace/case/keys" verify-planted/case/keys
 C "verify-approval-namespace/case/signers" verify-planted/case/signers
@@ -3484,17 +3521,26 @@ rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
 rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
 
+M 100644 inline verify-no-tool/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+
 M 100644 inline verify-no-tool/exit
 data 2
 0
 
-M 100644 inline verify-no-tool/work/1.err
-data 111
-rigor: internal error: InternalError: cannot run ssh-keygen: [Errno 2] No such file or directory: 'ssh-keygen'
-
 M 100644 inline verify-no-tool/work/1.exit
 data 2
-2
+0
+
+M 100644 inline verify-no-tool/work/1.out
+data 417
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
 
 M 100644 inline verify-not-json/case/calls.log
 data 327
@@ -3872,81 +3918,145 @@ rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
 rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
 
+M 100644 inline verify-planted-first/case/calls.log
+data 981
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+
+M 100644 inline verify-planted-first/exit
+data 2
+0
+
+M 100644 inline verify-planted-first/work/1.exit
+data 2
+1
+
+M 100644 inline verify-planted-first/work/1.out
+data 411
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+
+M 100644 inline verify-planted-first/work/2.exit
+data 2
+1
+
+M 100644 inline verify-planted-first/work/2.out
+data 411
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+
+M 100644 inline verify-planted-first/work/3.exit
+data 2
+1
+
+M 100644 inline verify-planted-first/work/3.out
+data 411
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+
+M 100644 inline verify-planted/case/calls.log
+data 1962
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+
 M 100644 inline verify-planted/exit
 data 2
 0
 
 M 100644 inline verify-planted/work/1.exit
 data 2
-1
+0
 
 M 100644 inline verify-planted/work/1.out
-data 411
+data 417
 rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
 
 M 100644 inline verify-planted/work/2.exit
 data 2
-1
+0
 
 M 100644 inline verify-planted/work/2.out
-data 411
+data 417
 rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
 
 M 100644 inline verify-planted/work/3.exit
 data 2
-1
+0
 
 M 100644 inline verify-planted/work/3.out
-data 411
+data 417
 rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
 
 M 100644 inline verify-planted/work/4.exit
 data 2
-1
+0
 
 M 100644 inline verify-planted/work/4.out
-data 411
+data 417
 rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
 
 M 100644 inline verify-planted/work/5.exit
 data 2
-1
+0
 
 M 100644 inline verify-planted/work/5.out
-data 411
+data 417
 rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
 
 M 100644 inline verify-planted/work/6.exit
 data 2
-1
+0
 
 M 100644 inline verify-planted/work/6.out
-data 411
+data 417
 rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
 
 M 100644 inline verify-repeated-key/case/calls.log
 data 327
