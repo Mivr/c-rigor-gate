@@ -159,7 +159,7 @@ third-party API requirements are an allowed exception class, so these are decide
   `va_arg`: recorded, both types untyped), or it passed through code the product does not define (callback, kept).
   What is left is undefined behaviour in C itself (see the limits).
 
-### Rules (`native/src/structure_judge.c`; the limits are gate-owned)
+### Rules (`native/src/structure_judge.c`; the limits are gate-owned, in `structure_rules.c` and, for tests, `structure_tests.c`)
 One table for every graded module (#31, owner decision 2026-11-29); there are no levels:
 
 | function body | file | params | nesting | cyclomatic | statements\* | longest line\* |
