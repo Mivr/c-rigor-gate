@@ -1252,6 +1252,10 @@ M 100644 inline sim-hashes-superscript-long-after/case/results/t0.verdict
 data 5
 pass
 
+M 100644 inline sim-hashes-superscript-long-after/note
+data 147
+#426: a value over 512 bytes that a message echoes is shown as its first 120 characters and its size in bytes; the gate at 64b6e93 echoed it whole
+
 M 100644 inline sim-hashes-superscript-long/case/TASK.toml
 data 26
 id = "t"
@@ -10629,12 +10633,12 @@ data 2
 2
 
 M 100644 inline sim-hashes-superscript-long-after/stderr
-data 276
-rigor: internal error: ValueError: invalid literal for int() with base 10: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+data 212
+rigor: internal error: ValueError: invalid literal for int() with base 10: '11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111… (5005 bytes)
 
 M 100644 inline sim-hashes-superscript-long-after/work/out.json
-data 365
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"ValueError: invalid literal for int() with base 10: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"},"status":"FAIL"}
+data 304
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"ValueError: invalid literal for int() with base 10: '11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\u2026 (5005 bytes)"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-superscript-long/exit
 data 2
