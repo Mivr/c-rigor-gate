@@ -313,6 +313,40 @@ M 100644 inline struct-header-pair-string/case/tree/b
 data 8
 #line 1
 
+M 100644 inline struct-header-parent-segment/case/plan.json
+data 160
+{"every":["//core:core"],"header_only":[{"label":"//k:k","headers":[["k/k.h","k/k.h"],["k/ok.h","k/ok.h"]]}],"modules":["//core:core"],"built":["//core:core"]}
+
+M 100644 inline struct-header-parent-segment/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-header-parent-segment/case/tree/k/k.h
+data 141
+#include "../core/core.h"
+#if __has_include("../../root/core/core.h")
+#endif
+#define UP "../x.h"
+%:include <k/../k/ok.h>
+#  include \
+"a/.."
+
+M 100644 inline struct-header-parent-segment/case/tree/k/ok.h
+data 191
+#define F(...) __VA_ARGS__
+#include "a..b/c.h"
+#include "k/.../b.h"
+// #include "../a.h"
+#include "k/ok2.h" /* ../ */
+int x; /* #include "../a.h" */
+#define G(x) x
+int y = G(1);
+#define E ..
+
+M 100644 inline struct-header-parent-segment/note
+data 406
+#618: a header-only module's headers are read by the judge (the grade's reading of a header-only module): k.h holds a .. path segment in an #include, an __has_include, a #define, a digraph %:include of a <...> name and a spliced #include, one refused-source (check parent-segment) per line; ok.h holds what is not a segment: ... of a variadic macro, a..b, ..., a .. in a comment of a directive and of code
+
 M 100644 inline struct-header-relative-list/case/plan.json
 data 146
 {"every": ["//core:core"], "header_only": [{"label": "//k:k", "headers": [["a.h", ["x"]]]}], "modules": ["//core:core"], "built": ["//core:core"]}
@@ -2088,6 +2122,10 @@ C "struct-binary-same-main/case/manifest.json" struct-header-pair-string/case/ma
 C "struct-built-missing/case/structure" struct-header-pair-string/case/structure
 C "struct-header-directory/run" struct-header-pair-string/run
 C "struct-binary-same-main/work" struct-header-pair-string/work
+C "struct-binary-same-main/case/manifest.json" struct-header-parent-segment/case/manifest.json
+C "struct-built-missing/case/structure" struct-header-parent-segment/case/structure
+C "struct-header-directory/run" struct-header-parent-segment/run
+C "struct-binary-same-main/work" struct-header-parent-segment/work
 C "struct-binary-same-main/case/manifest.json" struct-header-relative-list/case/manifest.json
 C "struct-built-missing/case/structure" struct-header-relative-list/case/structure
 C "struct-binary-same-main/run" struct-header-relative-list/run
@@ -3244,6 +3282,18 @@ structure PASS (0 findings)
 M 100644 inline struct-header-pair-string/work/out.json
 data 370
 {"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
+
+M 100644 inline struct-header-parent-segment/exit
+data 2
+1
+
+M 100644 inline struct-header-parent-segment/stdout
+data 28
+structure FAIL (5 findings)
+
+M 100644 inline struct-header-parent-segment/work/out.json
+data 1469
+{"findings":[{"check":"parent-segment","file":"k/k.h","line":1,"module":"//k:k","reason":"a .. path segment in a directive: the file it names depends on the directories around the product","rule":"refused-source","severity":"error"},{"check":"parent-segment","file":"k/k.h","line":2,"module":"//k:k","reason":"a .. path segment in a directive: the file it names depends on the directories around the product","rule":"refused-source","severity":"error"},{"check":"parent-segment","file":"k/k.h","line":4,"module":"//k:k","reason":"a .. path segment in a directive: the file it names depends on the directories around the product","rule":"refused-source","severity":"error"},{"check":"parent-segment","file":"k/k.h","line":5,"module":"//k:k","reason":"a .. path segment in a directive: the file it names depends on the directories around the product","rule":"refused-source","severity":"error"},{"check":"parent-segment","file":"k/k.h","line":6,"module":"//k:k","reason":"a .. path segment in a directive: the file it names depends on the directories around the product","rule":"refused-source","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-header-relative-list/exit
 data 2

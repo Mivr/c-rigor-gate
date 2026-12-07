@@ -503,7 +503,7 @@ does not depend on the mode: the structure scanner's join action (the `--declare
 structure target (`structure-build-failed`). A header-only module has no compile and no structure target: the grading
 driver reads each header it declares from the grading tree, and a hit is the
 error `refused-source` of the `structure` gate (`module`, `file`, `line`, `check`: the rule's name). The rules both apply
-are the rules over real product text: `line-marker`, `unicode-directive` of #334 and `include-variant` of #353 (`native/scan/directives.c`). Cost: one more lex of each declared file per module.
+are the rules over real product text: `line-marker`, `unicode-directive` of #334, `include-variant` of #353 and `parent-segment` of #618 (`native/scan/directives.c`). Cost: one more lex of each declared file per module.
 Canaries: `line-marker-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan compile fails
 too) and `line-marker-mode-header-green`. Not shown: that a generated
 source, whose generator runs in a mode the gate does not scan, is free of markers (a generator is product code and is
@@ -561,6 +561,16 @@ decoupling scan reads only `#include`, so the edge would not be judged. The scan
 header-only module's headers), wherever `unicode-directive` reaches, also spelled `%:`, spliced or after a comment. The
 sealed `-Wpedantic` is the second defence. Canaries: `include-variant-mode-header` (red) and
 `include-variant-mode-header-green`.
+
+**`..` path segments (#618).** The scanner refuses a `..` path segment in any preprocessing directive of a product file
+(rule `parent-segment`, `native/scan/directives.c`, and the same rule in the reading of a header-only module's headers,
+`native/src/clex_refusals.c`), wherever `include-variant` reaches: `#include "../x.h"`, `#include <a/../b.h>`,
+`#if __has_include("../../y/z.h")`, and a `#define` whose text later becomes such an operand. Which file such an operand
+names depends on the directories around the product, not on its own tree, and the gate does not fix those directories. A
+segment is `..` between characters that cannot be part of a file name, with a `/` on at least one side: `a..b`, `...`
+(a variadic macro) and a `..` in a comment are not refused. A product names its headers from a package root, so no
+product needs one. Cases: the `refusals` probe of `scan/probe.cases` and the judge case `struct-header-parent-segment`.
+Canaries: `parent-segment` (red) and `parent-segment-green`.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker

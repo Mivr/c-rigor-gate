@@ -5,6 +5,7 @@
 static const char marker_why[] = "a GNU line marker: only the compiler writes one";
 static const char directive_why[] = "a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not";
 static const char variant_why[] = "an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged";
+static const char parent_why[] = "a .. path segment in a directive: the file it names depends on the directories around the product";
 
 struct line_checker {
     struct arena *arena;
@@ -60,6 +61,29 @@ static bool is_include_variant(const uint32_t *points, size_t name, size_t name_
     return is_word(points, name, name_end, "import") || is_word(points, name, name_end, "include_next");
 }
 
+static bool is_path_point(uint32_t point)
+{
+    return clex_is_name(point) || point == '-' || point == '.';
+}
+
+static bool is_parent_at(const uint32_t *points, size_t count, size_t place, size_t start)
+{
+    uint32_t before = place > start ? points[place - 1] : ' ';
+    uint32_t after = place + 2 < count ? points[place + 2] : ' ';
+    bool alone = !is_path_point(before) && !is_path_point(after);
+    return alone && (before == '/' || after == '/');
+}
+
+static bool has_parent_segment(const uint32_t *points, size_t count, size_t start)
+{
+    for (size_t i = start; i + 1 < count; i++) {
+        if (points[i] == '.' && points[i + 1] == '.' && is_parent_at(points, count, i, start)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static size_t name_end_of(const uint32_t *points, size_t count, size_t name)
 {
     size_t name_end = name;
@@ -67,6 +91,16 @@ static size_t name_end_of(const uint32_t *points, size_t count, size_t name)
         name_end++;
     }
     return name_end;
+}
+
+static void include_checks(struct line_checker *checker, size_t name, size_t name_end)
+{
+    if (is_include_variant(checker->line, name, name_end)) {
+        add_refusal(checker, "include-variant", variant_why);
+    }
+    if (has_parent_segment(checker->line, checker->length, name)) {
+        add_refusal(checker, "parent-segment", parent_why);
+    }
 }
 
 static void check_line(struct line_checker *checker)
@@ -88,9 +122,7 @@ static void check_line(struct line_checker *checker)
     if (!plain) {
         add_refusal(checker, "unicode-directive", directive_why);
     }
-    if (is_include_variant(points, name, name_end)) {
-        add_refusal(checker, "include-variant", variant_why);
-    }
+    include_checks(checker, name, name_end);
 }
 
 static void add_points(struct line_checker *checker, const struct clex_piece *piece)

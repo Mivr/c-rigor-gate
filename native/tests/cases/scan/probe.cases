@@ -2402,7 +2402,7 @@ data 32
 "$BIN/scan-probe" requests.json
 
 M 100644 inline refusals/case/requests.json
-data 76818
+data 77653
 [
 {"probe":"refusals","text":""},
 {"probe":"refusals","text":"\ufeff#error a /* b\n"},
@@ -2828,7 +2828,17 @@ data 76818
 {"probe":"refusals","text":"#if 0\n#import \"x.h\"\n#endif\n"},
 {"probe":"refusals","text":"#include \"x.h\"\n"},
 {"probe":"refusals","text":"/* #import \"x.h\" */\n#define IMPORT \"#include_next\"\n"},
-{"probe":"refusals","text":"#importx \"x.h\"\n#include_nextx \"x.h\"\n#importx\n"}
+{"probe":"refusals","text":"#importx \"x.h\"\n#include_nextx \"x.h\"\n#importx\n"},
+{"probe":"refusals","text":"#include \"../core/core.h\"\n#if __has_include(\"../../root/core/core.h\")\n#endif\n#define UP \"../x.h\"\n%:include <k/../k/ok.h>\n#  include \\\n\"a/..\"\n"},
+{"probe":"refusals","text":"#define F(...) __VA_ARGS__\n#include \"a..b/c.h\"\n#include \"k/.../b.h\"\n// #include \"../a.h\"\n#include \"k/ok2.h\" /* ../ */\nint x; /* #include \"../a.h\" */\n#define G(x) x\nint y = G(1);\n#define E ..\n"},
+{"probe":"refusals","text":"#include \"../a.h\"\n"},
+{"probe":"refusals","text":"#include \"a/..\"\n"},
+{"probe":"refusals","text":"#include \"a/..b\"\n"},
+{"probe":"refusals","text":"#include \"..a/b\"\n"},
+{"probe":"refusals","text":"#define E ...\n"},
+{"probe":"refusals","text":"#define D ..\n"},
+{"probe":"refusals","text":"#include <../a.h>\n"},
+{"probe":"refusals","text":"#import \"../a.h\"\n"}
 ]
 
 M 100644 inline refusals/note
@@ -5621,7 +5631,7 @@ data 2
 0
 
 M 100644 inline refusals/stdout
-data 30965
+data 32214
 []
 []
 []
@@ -6047,6 +6057,16 @@ data 30965
 []
 []
 []
+[[1,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"],[2,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"],[4,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"],[5,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"],[6,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"]]
+[]
+[[1,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"]]
+[[1,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"]]
+[]
+[]
+[]
+[]
+[[1,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"],[1,"parent-segment","a .. path segment in a directive: the file it names depends on the directories around the product"]]
 
 M 100644 inline relative/exit
 data 2
