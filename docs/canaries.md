@@ -349,7 +349,7 @@ gates to have passed): every `not_run` list that named `mutants` names `fuzz` no
 |---|---|---|---|
 | `fuzz-corpus-replayed` (control) | the fixed parser, a corpus of a seed and the input `fuzz-regressions.json` names; `contains` pins `corpus_files` 2, `replayed` 2 | none: PASS | none |
 | `fuzz-regression-crashes` | the same corpus, the parser still has the bug of `fuzz-crash` (`table[data[4] & 7U]`): the replay of the corpus file crashes in `parse_run` (`contains` pins phase `replay`, the sha256 and the top frame) | `fuzz`: fuzz-crash | none |
-| `fuzz-budget-lowered` | `runs = 1000` on the target; the policy's `parser` profile demands 200000 | `fuzz`: fuzz-short | none |
+| `fuzz-budget-lowered` | `runs = 10000` on the target; the policy demands `fuzz_runs = 200000` of the module (#617: without it, a declared `runs` is only the info finding `fuzz-budget-declared`) | `fuzz`: fuzz-short | none |
 
 `fuzz-regression-dropped` is reworked (above). All share `canaries/_fuzz/files/` (`BUCK.corpus`, `BUCK.corpus-dropped`, `BUCK.runs`
 and `corpus/`). `fuzz` is the last gate, so no `not_run` list changes.

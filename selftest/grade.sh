@@ -493,14 +493,14 @@ step_extra_export() {  # the clean policy lists exactly the clean exports: an un
 # The fuzz gate (T129). `products/selftest/` has no fuzz target and `products/**` is not ours to extend, so the step
 # below grades a product of its own: the selftest product plus `fz/` (a c_fuzz harness that calls //core:core), a
 # gate-owned input directory made from the selftest one (layout, task contract and policy gain `fz`; `//core:core`
-# must be fuzzed, with a budget of 5000 runs). The harness depends on core.c, which carries the run's nonce, so the
+# must be fuzzed, with at least 20000 runs). The harness depends on core.c, which carries the run's nonce, so the
 # cold grade really runs the fuzz action and the repeat grade must execute none.
 # ---------------------------------------------------------------------------------------
 fuzz_in="$work/fuzz-inputs"
 mkdir -p "$fuzz_in"
 cp products/selftest/product.toml products/selftest/policy.toml products/selftest/expected-tests.json "$fuzz_in/"
 sed -i 's|include = \["core/\*\*",|include = ["core/**", "fz/**",|' "$fuzz_in/product.toml"
-sed -i '/^exports = \["core_add", "core_sign"\]$/a fuzz = true\nfuzz_runs = 5000' "$fuzz_in/policy.toml"
+sed -i '/^exports = \["core_add", "core_sign"\]$/a fuzz = true\nfuzz_runs = 20000' "$fuzz_in/policy.toml"
 sed 's|"core/\*\*",|"core/**", "fz/**",|' "$work/task.toml" > "$work/task-fuzz.toml"
 cat >> "$fuzz_in/policy.toml" <<'EOF'
 
@@ -508,7 +508,7 @@ cat >> "$fuzz_in/policy.toml" <<'EOF'
 allow = []
 exports = ["LLVMFuzzerTestOneInput"]
 EOF
-grep -q '"fz/\*\*"' "$fuzz_in/product.toml" && grep -q '^fuzz_runs = 5000$' "$fuzz_in/policy.toml" && grep -q '"fz/\*\*"' "$work/task-fuzz.toml" \
+grep -q '"fz/\*\*"' "$fuzz_in/product.toml" && grep -q '^fuzz_runs = 20000$' "$fuzz_in/policy.toml" && grep -q '"fz/\*\*"' "$work/task-fuzz.toml" \
   || fail "fuzz: the gate-owned inputs were not prepared"
 git -C "$repo" checkout -q -f -B case-fuzz "$base"
 git -C "$repo" clean -q -fdx
@@ -543,7 +543,7 @@ fuzz_head="$(git -C "$repo" rev-parse HEAD)"
 
 # T135: a graded c_fuzz target with a corpus and a budget. Four more heads on top of the fuzz one (the same harness):
 # the corpus holds the input of the gate-owned `fuzz-regressions.json` (PASS, replayed), that input removed from the corpus
-# (fuzz-regression-missing), a harness that crashes on it (fuzz-crash in phase replay) and `runs` below the policy (fuzz-short).
+# (fuzz-regression-missing), a harness that crashes on it (fuzz-crash in phase replay) and `runs` below the policy (fuzz-short, with the info fuzz-budget-declared).
 mkdir -p "$work/fuzz-reg-inputs"
 cp "$fuzz_in/product.toml" "$fuzz_in/policy.toml" "$fuzz_in/expected-tests.json" "$work/fuzz-reg-inputs/"
 fuzz_head_of() {  # fuzz_head_of <branch> <c_fuzz extra args> <files to write: seed regress>: a commit on top of $fuzz_head; sets $made
@@ -567,7 +567,7 @@ fuzz_head_of case-fuzz-crash "$both" "seed regress"
 sed -i 's|^    return total == -1 ? -1 : 0;|    if (size == 5U \&\& data[0] == 66) {\n        total += table[data[4]];\n    }\n&|; s|^int LLVMFuzzerTestOneInput(const uint8_t \*data, size_t size)$|static const uint8_t table[4] = {1, 2, 3, 4};\n\n&|' "$repo/fz/core_fuzz.c"
 git -C "$repo" commit -q -a -m "fuzz corpus case crash: the harness reads out of bounds"
 crash_head="$(git -C "$repo" rev-parse HEAD)"
-fuzz_head_of case-fuzz-budget ', runs = 1000' ""; budget_head="$made"
+fuzz_head_of case-fuzz-budget ', runs = 10000' ""; budget_head="$made"
 git -C "$repo" cat-file -e "$corpus_head" && git -C "$repo" cat-file -e "$dropped_head" && git -C "$repo" cat-file -e "$crash_head" \
   && grep -q "total += table" <(git -C "$repo" show "$crash_head:fz/core_fuzz.c") || fail "fuzz corpus: the heads were not prepared"
 
@@ -585,7 +585,7 @@ step_fuzz() {  # a clean fuzz target: the gate passes and runs it; the same head
   tool say '.metadata as $m | $m.targets["//fz:core_fuzz"] as $t | "  fuzz: \(.status), executed \($m.executed_actions), cached \($m.cached_actions), runs_done \($t.runs_done), corpus \($t.corpus_files)"' "$work/fuzz-cold/results/fuzz.json" \
     && tool findings '[.rule, .severity] | join(" ")' "$work/fuzz-cold/results/fuzz.json" "fuzz-empty-corpus info" \
     && tool holds '.status == "PASS" and (.metadata | .required_modules == ["//core:core"] and (.targets | keys) == ["//fz:core_fuzz"]
-      and (.targets["//fz:core_fuzz"] | (.runs_done | number) >= 5000 and .phase == "budget") and (.executed_actions | number) > 0)' "$work/fuzz-cold/results/fuzz.json" \
+      and (.targets["//fz:core_fuzz"] | (.runs_done | number) >= 20000 and .phase == "budget") and (.executed_actions | number) > 0)' "$work/fuzz-cold/results/fuzz.json" \
     || fail "fuzz: wrong result of the cold grade"
   grade_fuzz fuzz-warm || fail "fuzz (warm)"
   tool say '.metadata.gate_metadata.fuzz | "  fuzz repeat grade: executed \(.executed_actions), cached \(.cached_actions)"' "$work/fuzz-warm.verdict.json" \
@@ -599,14 +599,14 @@ step_fuzz_corpus() {  # T135: corpus and `runs` of a graded c_fuzz target, end t
   grade_fuzz fuzzc-replayed "$corpus_head" "$r" || fail "fuzz corpus (replayed)"
   tool say '.metadata.targets["//fz:core_fuzz"] as $t | "  fuzz corpus: \(.status), corpus \($t.corpus_files), replayed \($t.replayed), phase \($t.phase)"' "$work/fuzzc-replayed/results/fuzz.json" \
     && tool errors . "$work/fuzzc-replayed/results/fuzz.json" && tool findings . "$work/fuzzc-replayed/results/fuzz.json" \
-    && tool holds '.metadata.targets["//fz:core_fuzz"] | .corpus_files == 2 and .replayed == 2 and .phase == "budget" and (.runs_done | number) >= 5000' "$work/fuzzc-replayed/results/fuzz.json" \
+    && tool holds '.metadata.targets["//fz:core_fuzz"] | .corpus_files == 2 and .replayed == 2 and .phase == "budget" and (.runs_done | number) >= 20000' "$work/fuzzc-replayed/results/fuzz.json" \
     && tool holds '(.core.inputs.fuzz_regressions_sha256 | text) != ""' "$work/fuzzc-replayed.verdict.json" || fail "fuzz corpus: the regression input was not replayed"
   grade_fuzz fuzzc-dropped "$dropped_head" "$r" "fuzz:fuzz-regression-missing" || fail "fuzz corpus (dropped)"
   grade_fuzz fuzzc-crash "$crash_head" "$r" "fuzz:fuzz-crash" || fail "fuzz corpus (crash)"
   grade_fuzz fuzzc-budget "$budget_head" "$fuzz_in" "fuzz:fuzz-short" || fail "fuzz corpus (budget)"
   tool findings '"\(.rule) \(.phase)"' "$work/fuzzc-crash/results/fuzz.json" "fuzz-crash replay" \
-    && tool findings .rule "$work/fuzzc-budget/results/fuzz.json" fuzz-empty-corpus fuzz-short || fail "fuzz corpus: wrong findings"
-  echo "  fuzz corpus: crash in phase replay, runs below the policy budget is fuzz-short"
+    && tool findings .rule "$work/fuzzc-budget/results/fuzz.json" fuzz-budget-declared fuzz-empty-corpus fuzz-short || fail "fuzz corpus: wrong findings"
+  echo "  fuzz corpus: crash in phase replay, a declared runs below the policy's demand is fuzz-short"
 }
 
 # The steps after the parallel ones need only the cold run as well: they start with the parallel steps, each writes its output to a file, and
@@ -757,7 +757,7 @@ labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inh
         "pure impl change with a witness bundle (witness gates not applicable)" "test-surface change with a strong witness" "test-surface change with a witness identical to the head (cold, warm)"
         "clean module plus an unlisted exported function (unexpected-export)"
         "a clean c_fuzz target (the fuzz gate runs it), the same head again (no fuzz action)"
-        "c_fuzz with a corpus: replayed (PASS), regression input dropped, crash in the replay, runs below the policy budget"
+        "c_fuzz with a corpus: replayed (PASS), regression input dropped, crash in the replay, a declared runs below the policy's demand"
         "test-author: a stub head with a correct witness" "test-author: a new test passes on the stub in release" "test-author: a new test passes on the stub in san only"
         "test-author: a stub that times out (info stub-timeout)" "test-author: no new ids" "test-author: old tests fail on a stubbed function, the witness passes them (A018)"
         "test-author without expected-tests.previous.json (exit 2)")

@@ -40,6 +40,7 @@ impl = ["parse/parse.c"]
 allow = []
 exports = ["parse_run"]
 profile = ["parser"]
+fuzz_runs = 200000
 
 [module."//parse:fz"]
 allow = []

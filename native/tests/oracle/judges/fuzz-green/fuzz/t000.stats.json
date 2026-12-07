@@ -1,1 +1,1 @@
-{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"","runs_done":200000}
+{"budget":200000,"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"","runs_done":200000,"tier_budget":200000}

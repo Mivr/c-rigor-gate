@@ -456,8 +456,8 @@ x
 later
 
 M 100644 inline check-fuzz-options/case/results/t0.stats.json
-data 163
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "f28fa07ded3733132595efb29d80dab00b546fb1929926f5b11db199cb28e910", "runs_done": 200000}
+data 204
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "f28fa07ded3733132595efb29d80dab00b546fb1929926f5b11db199cb28e910", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline check-fuzz-options/case/results/t0.verdict
 data 10
 fail rc=1
@@ -1315,8 +1315,8 @@ data 161
     #1 0x55d2 in LLVMFuzzerTestOneInput product/p/fz.c:11:3
 
 M 100644 inline judged-fuzz-budget-partial-replay/case/results/t0.stats.json
-data 99
-{"corpus_files": 2, "phase": "budget", "replayed": 1, "reproducer_sha256": "", "runs_done": 200000}
+data 140
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 1, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-budget-partial-replay/case/results/t0.verdict
 data 10
 fail rc=2
@@ -1362,8 +1362,8 @@ M 100644 inline judged-fuzz-crash-empty-crash-file/case/results/t0.crash
 data 0
 
 M 100644 inline judged-fuzz-crash-empty-crash-file/case/results/t0.stats.json
-data 99
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000}
+data 140
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-crash-empty-crash-file/case/results/t0.verdict
 data 10
 fail rc=1
@@ -1428,8 +1428,8 @@ M 100644 inline judged-fuzz-empty-corpus/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-empty-corpus/case/results/t0.stats.json
-data 99
-{"corpus_files": 0, "phase": "budget", "replayed": 0, "reproducer_sha256": "", "runs_done": 200000}
+data 140
+{"budget": 200000, "corpus_files": 0, "phase": "budget", "replayed": 0, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-empty-corpus/case/results/t0.verdict
 data 5
 pass
@@ -2144,8 +2144,8 @@ M 100644 inline judged-fuzz-regressions-replay-crash/case/results/t0.replayed
 data 0
 
 M 100644 inline judged-fuzz-regressions-replay-crash/case/results/t0.stats.json
-data 163
-{"corpus_files": 2, "phase": "replay", "replayed": 0, "reproducer_sha256": "f28fa07ded3733132595efb29d80dab00b546fb1929926f5b11db199cb28e910", "runs_done": 200000}
+data 204
+{"budget": 200000, "corpus_files": 2, "phase": "replay", "replayed": 0, "reproducer_sha256": "f28fa07ded3733132595efb29d80dab00b546fb1929926f5b11db199cb28e910", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-regressions-replay-crash/case/results/t0.verdict
 data 10
 fail rc=1
@@ -2205,8 +2205,8 @@ M 100644 inline judged-fuzz-replayed-big-count/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-replayed-big-count/case/results/t0.stats.json
-data 143
-{"corpus_files": 10000000000000000000000, "phase": "budget", "replayed": 10000000000000000000000, "reproducer_sha256": "", "runs_done": 200000}
+data 184
+{"budget": 200000, "corpus_files": 10000000000000000000000, "phase": "budget", "replayed": 10000000000000000000000, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-replayed-big-count/case/results/t0.verdict
 data 5
 pass
@@ -2345,8 +2345,8 @@ M 100644 inline judged-fuzz-stats-bool/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-bool/case/results/t0.stats.json
-data 97
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": true}
+data 138
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": true, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-bool/case/results/t0.verdict
 data 5
 pass
@@ -2391,11 +2391,15 @@ M 100644 inline judged-fuzz-stats-extra-key/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-extra-key/case/results/t0.stats.json
-data 111
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000, "extra": 1}
+data 152
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000, "extra": 1, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-extra-key/case/results/t0.verdict
 data 5
 pass
+
+M 100644 inline judged-fuzz-stats-extra-key/note
+data 97
+stats.json has the keys budget and tier_budget too (#617); the gate at 64b6e93 listed five keys.
 
 M 100644 inline judged-fuzz-stats-float/case/TASK.toml
 data 26
@@ -2417,8 +2421,8 @@ M 100644 inline judged-fuzz-stats-float/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-float/case/results/t0.stats.json
-data 101
-{"corpus_files": 2, "phase": "budget", "replayed": 2.0, "reproducer_sha256": "", "runs_done": 200000}
+data 142
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2.0, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-float/case/results/t0.verdict
 data 5
 pass
@@ -2463,8 +2467,8 @@ M 100644 inline judged-fuzz-stats-nan/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-nan/case/results/t0.stats.json
-data 18
-{"runs_done": NaN}
+data 59
+{"budget": 200000, "runs_done": NaN, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-nan/case/results/t0.verdict
 data 5
 pass
@@ -2486,8 +2490,8 @@ M 100644 inline judged-fuzz-stats-negative/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-negative/case/results/t0.stats.json
-data 100
-{"corpus_files": -1, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000}
+data 141
+{"budget": 200000, "corpus_files": -1, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-negative/case/results/t0.verdict
 data 5
 pass
@@ -2509,8 +2513,8 @@ M 100644 inline judged-fuzz-stats-phase/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-phase/case/results/t0.stats.json
-data 98
-{"corpus_files": 2, "phase": "other", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000}
+data 139
+{"budget": 200000, "corpus_files": 2, "phase": "other", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-phase/case/results/t0.verdict
 data 5
 pass
@@ -2538,8 +2542,8 @@ M 100644 inline judged-fuzz-stats-replayed-exceeds/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-replayed-exceeds/case/results/t0.stats.json
-data 99
-{"corpus_files": 2, "phase": "budget", "replayed": 3, "reproducer_sha256": "", "runs_done": 200000}
+data 140
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 3, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-replayed-exceeds/case/results/t0.verdict
 data 5
 pass
@@ -2561,8 +2565,8 @@ M 100644 inline judged-fuzz-stats-sha-number/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-sha-number/case/results/t0.stats.json
-data 98
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": 0, "runs_done": 200000}
+data 139
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": 0, "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-sha-number/case/results/t0.verdict
 data 5
 pass
@@ -2584,8 +2588,8 @@ M 100644 inline judged-fuzz-stats-sha-upper/case/results/t0.report
 data 0
 
 M 100644 inline judged-fuzz-stats-sha-upper/case/results/t0.stats.json
-data 163
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "F28FA07DED3733132595EFB29D80DAB00B546FB1929926F5B11DB199CB28E910", "runs_done": 200000}
+data 204
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "F28FA07DED3733132595EFB29D80DAB00B546FB1929926F5B11DB199CB28E910", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline judged-fuzz-stats-sha-upper/case/results/t0.verdict
 data 5
 pass
@@ -5972,6 +5976,7 @@ C "check-buckfiles-options/case/bin" judged-fuzz-stats-list/case/bin
 C "check-fuzz-options/case/facts" judged-fuzz-stats-list/case/facts
 C "check-fuzz-options/case/plan.json" judged-fuzz-stats-list/case/plan.json
 C "check-fuzz-options/case/results/t0.replayed" judged-fuzz-stats-list/case/results/t0.replayed
+C "judged-fuzz-stats-extra-key/note" judged-fuzz-stats-list/note
 C "judged-fuzz-budget-partial-replay/run" judged-fuzz-stats-list/run
 C "check-buckfiles-options/steps" judged-fuzz-stats-list/steps
 C "check-buckfiles-options/case/bin" judged-fuzz-stats-nan/case/bin
@@ -10783,12 +10788,12 @@ data 2
 2
 
 M 100644 inline judged-fuzz-stats-extra-key/case/cell.json
-data 276
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']"},"status":"FAIL"}
+data 301
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']"},"status":"FAIL"}
 
 M 100644 inline judged-fuzz-stats-extra-key/case/out.json
-data 276
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']"},"status":"FAIL"}
+data 301
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']"},"status":"FAIL"}
 
 M 100644 inline judged-fuzz-stats-extra-key/exit
 data 2
@@ -10799,16 +10804,16 @@ data 12
 d case/keys
 
 M 100644 inline judged-fuzz-stats-extra-key/work/1.err
-data 186
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']
+data 211
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']
 
 M 100644 inline judged-fuzz-stats-extra-key/work/1.exit
 data 2
 2
 
 M 100644 inline judged-fuzz-stats-extra-key/work/2.err
-data 186
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']
+data 211
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']
 
 M 100644 inline judged-fuzz-stats-extra-key/work/2.exit
 data 2
@@ -10847,12 +10852,12 @@ data 2
 2
 
 M 100644 inline judged-fuzz-stats-list/case/cell.json
-data 276
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']"},"status":"FAIL"}
+data 301
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']"},"status":"FAIL"}
 
 M 100644 inline judged-fuzz-stats-list/case/out.json
-data 276
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']"},"status":"FAIL"}
+data 301
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']"},"status":"FAIL"}
 
 M 100644 inline judged-fuzz-stats-list/exit
 data 2
@@ -10863,16 +10868,16 @@ data 12
 d case/keys
 
 M 100644 inline judged-fuzz-stats-list/work/1.err
-data 186
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']
+data 211
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']
 
 M 100644 inline judged-fuzz-stats-list/work/1.exit
 data 2
 2
 
 M 100644 inline judged-fuzz-stats-list/work/2.err
-data 186
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']
+data 211
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done', 'tier_budget']
 
 M 100644 inline judged-fuzz-stats-list/work/2.exit
 data 2

@@ -8,7 +8,7 @@
 #include "results_dir.h"
 #include "text_set.h"
 
-enum { FUZZ_DEFAULT_RUNS = 200000, FUZZ_MAX_RUNS = 2000000, FUZZ_FRAME_LIMIT = 300 };
+enum { FUZZ_FLOOR_RUNS = 10000, FUZZ_MAX_RUNS = 2000000, FUZZ_FRAME_LIMIT = 300 };
 
 struct fuzz_patterns {
     struct regex label;
@@ -35,6 +35,8 @@ struct fuzz_result {
     struct text label;
     bool passed;
     struct json_value *runs_done;
+    struct json_value *budget;
+    struct json_value *tier_budget;
     struct json_value *corpus_files;
     struct text phase;
     struct text reproducer;

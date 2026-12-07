@@ -1,1 +1,1 @@
-{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"1eac5ae59c94ebe4a8ee36f54bf6a071aa9159dc893b257517ee9a10fddf2720","runs_done":27584}
+{"budget":200000,"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"1eac5ae59c94ebe4a8ee36f54bf6a071aa9159dc893b257517ee9a10fddf2720","runs_done":27584,"tier_budget":200000}

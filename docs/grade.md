@@ -206,7 +206,7 @@ Symlinks are judged by name, like files. A product's libraries come from `gate//
 ## Fuzz in the pipeline
 The `fuzz` gate runs every `c_fuzz` target of the product, in the platform `toolchains//:linux_fuzz`. The rule, the judge and its findings: [fuzz.md](fuzz.md). A target that does not build is `fuzz-build-failed`.
 - **What must be fuzzed:** every module whose row of the applicability table holds `fuzz`, and every module that the policy marks (`fuzz = true`, or `parser` in its `profile`), needs a `c_fuzz` target that lists it in `deps`
-  (`fuzz-missing`). `fuzz_runs` is its budget: 200000 by default, at most 2000000. A `runs` in the `BUCK` file below it is `fuzz-short`.
+  (`fuzz-missing`). `fuzz_runs`, when the policy sets it, is the least the target must run (at most 2000000); a `runs` in the `BUCK` file below it is `fuzz-short`. A run short of its own budget is `fuzz-budget-short` ([fuzz.md](fuzz.md)).
 - **Regression inputs:** an input that once crashed is committed into the target's `corpus`, and its sha256 into the gate-owned `products/<p>/fuzz-regressions.json` (`{"<target label>": ["<sha256>", ...]}`), which the verdict binds.
 - The corpus files are product files: the layout must include them.
 - The run is deterministic (a fixed seed and a number of runs, never a time), so the action cache answers a repeat grade.
@@ -272,7 +272,7 @@ Every command of `grade.bxl` gets `-c rigor.fuzz_tier=TIER`, which the fuzz rule
 |---|---|---|
 | `sim`: seeds | `[sim.seeds] nightly` of the policy (2000) | `[sim.seeds] merge` (200) |
 | `sim`: soak | `[sim.soak_days] nightly` days (400), or more when a capacity row needs them (`soak-too-short`) | none: `[sim.soak_days] merge` is 0 |
-| `fuzz`: budget and time limit | 2,000,000 runs, at most 2,700 s per target | 200,000 runs, at most 600 s per target |
+| `fuzz`: budget and hang guard | 2,000,000 runs, a guard of 3,300 s per target | 200,000 runs, a guard of 600 s per target |
 | every other gate | the same | the same |
 
 ## `--uncached`: grades that decide a merge

@@ -9,8 +9,8 @@
 
 #include <string.h>
 
-static const char *const stats_keys[] = {"runs_done", "corpus_files", "replayed", "phase", "reproducer_sha256"};
-static const char *const counted[] = {"runs_done", "corpus_files", "replayed"};
+static const char *const stats_keys[] = {"runs_done", "corpus_files", "replayed", "phase", "reproducer_sha256", "budget", "tier_budget"};
+static const char *const counted[] = {"runs_done", "corpus_files", "replayed", "budget", "tier_budget"};
 static const char *const suffixes[] = {".stats.json", ".verdict", ".report", ".replayed", ".crash"};
 
 static bool stats_counts(struct fuzz_run *run, const char *path, const struct json_value *stats)
@@ -35,6 +35,14 @@ static bool stats_counts(struct fuzz_run *run, const char *path, const struct js
     return true;
 }
 
+static bool budget_bounded(const struct json_value *stats)
+{
+    const struct json_value *budget = json_get_literal(stats, "budget");
+    const struct json_value *tier = json_get_literal(stats, "tier_budget");
+    bool tier_bounded = tier->digits.length == 0 && tier->integer <= FUZZ_MAX_RUNS;
+    return tier_bounded && !json_natural_below(budget, FUZZ_FLOOR_RUNS) && json_integer_compare(budget, tier) <= 0;
+}
+
 static bool load_stats(struct fuzz_run *run, const char *path, const struct json_value **stats)
 {
     struct json_value *document = NULL;
@@ -44,10 +52,15 @@ static bool load_stats(struct fuzz_run *run, const char *path, const struct json
     }
     if (document->kind != JSON_OBJECT || document->count != keys.count || !pycheck_exact_keys(document, keys)) {
         return fuzz_fail(run->context, text_of(path),
-                         "must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']");
+                         "must be an object with exactly the keys ['budget', 'corpus_files', 'phase', 'replayed', "
+                         "'reproducer_sha256', 'runs_done', 'tier_budget']");
     }
     *stats = document;
-    return stats_counts(run, path, document);
+    if (!stats_counts(run, path, document)) {
+        return false;
+    }
+    const char *why = "budget must be in [10000, tier_budget], tier_budget at most 2000000";
+    return budget_bounded(document) || fuzz_fail(run->context, text_of(path), why);
 }
 
 static bool load_verdict(struct fuzz_run *run, const char *path, bool *passed)
@@ -85,6 +98,9 @@ static const char *inconsistency(const struct fuzz_result *result, const struct 
 {
     bool full = json_integer_compare(json_get_literal(stats, "replayed"), result->corpus_files) == 0;
     bool budget = text_is(result->phase, "budget");
+    if (result->passed && json_integer_compare(result->runs_done, result->budget) > 0) {
+        return "a passing verdict with more runs_done than its budget";
+    }
     if (result->passed && (result->reproducer.length > 0 || !budget || !full)) {
         return "a passing verdict with a reproducer, a replay stop or a partial replay";
     }
@@ -154,6 +170,8 @@ static bool load_replayed(struct fuzz_run *run, const char *path, const struct j
 static void take_stats(struct fuzz_result *result, const struct json_value *stats)
 {
     result->runs_done = json_get_literal(stats, "runs_done");
+    result->budget = json_get_literal(stats, "budget");
+    result->tier_budget = json_get_literal(stats, "tier_budget");
     result->corpus_files = json_get_literal(stats, "corpus_files");
     result->phase = json_get_literal(stats, "phase")->string;
     result->reproducer = json_get_literal(stats, "reproducer_sha256")->string;
