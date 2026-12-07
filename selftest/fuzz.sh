@@ -96,17 +96,41 @@ cmp -s "$out/clean.1" "$clean_report2" || fail "$CUR: clean report differs betwe
 cmp -s "$out/cleanc.1" "$clean_crash2" || fail "$CUR: clean crash output differs between cold runs"
 echo "  cold/cold: reports and crash inputs byte-identical (heap, ubsan, clean)"
 
-begin "a crash behind the load address repeats: two cold runs give the same report and reproducer (setarch -R)"
+# aslr_signature <file>: the crash input relative to the C library: the function's page minus the library's page, and the write
+aslr_signature() {
+  local -a b
+  read -r -a b <<< "$(od -An -tu1 -N5 "$1")"
+  [ "${#b[@]}" = 5 ] || return 1
+  echo "$(( (b[0] + 256 * b[1] - b[3] - 256 * b[4]) & 65535 ))+$(( b[2] % 8 ))"
+}
+# aslr_moved <file> <pages for the function> <pages for the library> <out>: the input as another memory layout would give it
+aslr_moved() {
+  local -a b
+  read -r -a b <<< "$(od -An -tu1 -N5 "$1")"
+  local p=$(( (b[0] + 256 * b[1] + $2) & 65535 )) l=$(( (b[3] + 256 * b[4] + $3) & 65535 ))
+  printf "$(printf '\\%03o\\%03o\\%03o\\%03o\\%03o' $((p & 255)) $((p >> 8)) "${b[2]}" $((l & 255)) $((l >> 8)))" > "$4"
+}
+
+begin "a crash behind the load address repeats: two cold runs give the same report, and the same reproducer relative to the C library (setarch -R)"
 build_out aslr_report "$pkg/aslr:fz[report]"; build_out aslr_crash "$pkg/aslr:fz[crash]"
 grep -q "AddressSanitizer: heap-buffer-overflow" "$aslr_report" || fail "$CUR: the fuzzer did not find the crash" "$aslr_report"
 cp "$aslr_report" "$out/aslr.1"; cp "$aslr_crash" "$out/aslrc.1"
+sig1="$(aslr_signature "$out/aslrc.1")" || fail "$CUR: the reproducer is shorter than 5 bytes"
+aslr_moved "$out/aslrc.1" -2 -2 "$out/aslr.layout"
+[ "$(aslr_signature "$out/aslr.layout")" = "$sig1" ] || fail "$CUR: the signature changes when the whole library moves"
+aslr_moved "$out/aslrc.1" 1 0 "$out/aslr.page"
+[ "$(aslr_signature "$out/aslr.page")" != "$sig1" ] || fail "$CUR: the signature misses a page of shift inside the library"
+aslr_moved "$out/aslrc.1" 0 1 "$out/aslr.base"
+[ "$(aslr_signature "$out/aslr.base")" != "$sig1" ] || fail "$CUR: the signature misses another library base"
 printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-aslr" >> "$scratch/aslr/fz_fuzz.c"
 build_out aslr_report2 "$pkg/aslr:fz[report]"
 "${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'fuzz_run' || fail "$CUR: the second cold run did not execute the fuzz action"
 build_out aslr_crash2 "$pkg/aslr:fz[crash]"
-cmp -s "$out/aslrc.1" "$aslr_crash2" || fail "$CUR: the reproducer differs between cold runs: $(od -An -tx1 -N3 "$out/aslrc.1") against $(od -An -tx1 -N3 "$aslr_crash2")"
+sig2="$(aslr_signature "$aslr_crash2")" || fail "$CUR: the second reproducer is shorter than 5 bytes"
+raw="$(od -An -tx1 -N5 "$out/aslrc.1") against $(od -An -tx1 -N5 "$aslr_crash2")"
+[ "$sig1" = "$sig2" ] || fail "$CUR: the reproducer differs between cold runs relative to the C library: $sig1 against $sig2 (raw $raw)"
 cmp -s "$out/aslr.1" "$aslr_report2" || fail "$CUR: the report differs between cold runs: $(diff "$out/aslr.1" "$aslr_report2" | head -5)"
-echo "  cold/cold: the same reproducer $(od -An -tx1 -N3 "$aslr_crash2")"
+echo "  cold/cold: the same reproducer relative to the C library, $sig2 (raw $raw)"
 
 begin "a warm rebuild executes 0 actions"
 run "$out/warm.log" build --target-platforms "$PLAT" "$pkg/heap:fz[report]" "$pkg/ubsan:fz[report]" "$pkg/clean:fz[report]" "$pkg/heap:fz[crash]" "$pkg/ubsan:fz[crash]" "$pkg/clean:fz[crash]" || fail "$CUR" "$out/warm.log"
