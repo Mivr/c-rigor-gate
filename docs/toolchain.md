@@ -48,8 +48,18 @@ cannot just be trusted from it. Design:
 - Other daemons: a grading tree keeps one daemon for the whole grade, so every later gate of the head tree builds in the
   daemon the gate verified. The witness tree has a daemon of its own, which is verified with the same two steps before it
   builds. A check that fails there after `toolchain` passed is an internal error (exit 2).
-- Before a grade, `gate/rigor` compiles its programs. With `--uncached` it compares the toolchain trees with the manifests
-  first, in the same way. A tree that differs is exit 2 there, without a verdict.
+- Which trees (#460): llvm and sysroot always. The ndk, android_build_tools, android_platform and jdk trees only when the product has a
+  target of an Android kind (`android_kinds` in `native/grade/toolchain.c`: `android_so`, `android_version_script`, `apk`, `apk_check`,
+  `apk_lab`, `c_android_facts`, `c_android_structure_rule`; one `buck2 uquery` over the product's cell). A query that fails verifies all six.
+  The `toolchain` result lists the manifests of the trees it verified, and its metadata names them (`trees`) and the others (`trees_not_needed`).
+  The witness tree is chosen for in the same way, in its own daemon.
+  A tree that the step left out is never taken from the cache later: every command of an uncached grade runs with `--no-remote-cache`, and one that
+  took any action from the cache ends the grade (exit 2). So if a command needs such a tree after all, a worker downloads its sha256-pinned
+  archive and unpacks it, and `unpack.sh` compares the tree with the same manifest, with the same `tree_manifest.sh`, before the tree is an
+  output. A wrong list of kinds costs time, not trust. The reuse of the wrapper's verification by the grade waits for the action cache to be
+  written only by the farm (#366).
+- Before a grade, `gate/rigor` compiles its programs. With `--uncached` it compares the llvm and sysroot trees with the manifests
+  first, in the same way (the programs need no other tree, and the build is uncached too). A tree that differs is exit 2 there, without a verdict.
 - Not covered: cached builds (`--uncached` absent) still trust the cache, as before; the worker's `bash`, `find` and `sha256sum` run the
   verifier (the worker image is in every action key since #363, [trust.md](trust.md), "Worker image"); the fetched
   archive itself is sha256-pinned by `download_file`.
@@ -81,8 +91,8 @@ cannot just be trusted from it. Design:
 - The SDK trees of `c_apk` (T-G3) are verified the same way: `android_build_tools` (zip, `fetched_zip_tree`), `android_platform`
   (zip) and `jdk` (a `.tar.gz`: `fetched_tree` with `gzip = True`; the `.tar.xz` command of llvm and sysroot is untouched, so
   their action digests did not change). The pins are the Rust kiosk's (URL, sha256, size). Members
-  only (`docs/products.md`, "`c_apk`"): 10, 4 and 78 manifest lines. The gate verifies all six trees; each
-  `Linux` `--uncached` grade now verifies them too (cost: see the report of T-G3; the JDK tree is 270 MB, of which `lib/modules` 142 MB).
+  only (`docs/products.md`, "`c_apk`"): 10, 4 and 78 manifest lines. The gate verifies all six trees; an
+  `--uncached` grade of a product with a target of an Android kind verifies them too, a Linux-only one llvm and sysroot only (cost: see the report of T-G3; the JDK tree is 270 MB, of which `lib/modules` 142 MB).
   Regenerate with `toolchains/gen_manifests.sh`. It no longer stops any daemon (the pinned Buck2 forbids a private
   `--isolation-dir`, ADR 0039, and a lane must not kill the shared one); it needs a daemon that has not built the trees, which
   the orchestrator provides. Run in W35 after the merge with 301dc22 (llvm unpacked again on a worker, 1.6 GiB down), all six

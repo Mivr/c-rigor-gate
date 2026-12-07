@@ -44,14 +44,14 @@ if [ "$1" = log ]; then cat buck-out/ran; exit 0; fi
 if [[ "$*" = *toolchains//:llvm_* ]]; then # the two commands that verify the toolchain
   mkdir -p buck-out
   echo "$*" >> "$seen/toolchain"
-  [ ! -e "$seen/differs" ] || [[ "$*" != *_verified* ]] || { printf 'Stderr:\nthe tree is not the one of toolchains/jdk.manifest:\nchanged: bin/a b\nextra: c\n\nBUILD FAILED\n'; exit 3; } >&2
+  [ ! -e "$seen/differs" ] || [[ "$*" != *_verified* ]] || { printf 'Stderr:\nthe tree is not the one of toolchains/sysroot.manifest:\nchanged: bin/a b\nextra: c\n\nBUILD FAILED\n'; exit 3; } >&2
   [ ! -e "$seen/misfit" ] || [[ "$*" != *_ref* ]] || { printf 'Stderr:\nthe tree is not the one of toolchains/llvm.manifest:\nmissing: bin/clang\n\nBUILD FAILED\n'; exit 3; } >&2
   [ ! -e "$seen/no-archive" ] || [[ "$*" != *_ref* ]] || { echo "no such archive"; exit 3; } >&2
   : > buck-out/ran
   for word; do
     how='re(x)'
-    [ "$word" != toolchains//:jdk_verified ] || [ ! -e "$seen/from-cache" ] || how=cache
-    [ "$word" != toolchains//:jdk_verified ] || [ ! -e "$seen/not-run" ] || continue
+    [ "$word" != toolchains//:sysroot_verified ] || [ ! -e "$seen/from-cache" ] || how=cache
+    [ "$word" != toolchains//:sysroot_verified ] || [ ! -e "$seen/not-run" ] || continue
     [[ "$word" != toolchains//:*_* ]] || printf 'build\t%s (toolchains//:linux_release#1) (verify_tree %s)\t%s\tcommand\n' "$word" "${word#*:}" "$how" >> buck-out/ran
   done
   exit 0
@@ -160,20 +160,20 @@ exit 0, 0 builds' run x
 check 'an uncached grade builds without the cache' 'two two grade --uncached
 exit 0, 1 builds' run grade --uncached
 check 'the flag reaches the build' 'build --no-remote-cache gate//native:programs --out *' cat "$seen/builds"
-check 'and the check of the toolchain' '*--no-remote-cache toolchains//:llvm_verified *toolchains//:jdk_verified' tail -n 1 "$seen/toolchain"
+check 'and the check of the toolchain' '*--no-remote-cache toolchains//:llvm_verified toolchains//:sysroot_verified' tail -n 1 "$seen/toolchain"
 check 'a cached grade without programs builds them' '*exit 0, 1 builds' tamper 'rm programs.sha256'
 check 'with the cache' 'build gate//native:programs --out *' cat "$seen/builds"
 faulty() { touch "$seen/$1"; run grade --uncached; rm "$seen/$1"; }
-check 'an uncached grade with another toolchain' '*extra: c*gate/rigor: cannot verify the toolchain: it is not what toolchains/jdk.manifest says (changed: bin/a b)
+check 'an uncached grade with another toolchain' '*extra: c*gate/rigor: cannot verify the toolchain: it is not what toolchains/sysroot.manifest says (changed: bin/a b)
 exit 2, 0 builds' faulty differs
 check 'an uncached grade whose toolchain archive is not what its manifest says' '*gate/rigor: cannot fetch the toolchain: it is not what toolchains/llvm.manifest says (missing: bin/clang)
 exit 2, 0 builds' faulty misfit
 check 'an uncached grade whose toolchain cannot be fetched' '*no such archive
 gate/rigor: cannot fetch the toolchain
 exit 2, 0 builds' faulty no-archive
-check 'an uncached grade whose toolchain was verified by the cache' '*the toolchain tree jdk was not verified by a worker
+check 'an uncached grade whose toolchain was verified by the cache' '*the toolchain tree sysroot was not verified by a worker
 exit 2, 0 builds' faulty from-cache
-check 'an uncached grade whose toolchain was verified in part' '*the toolchain tree jdk was not verified by a worker
+check 'an uncached grade whose toolchain was verified in part' '*the toolchain tree sysroot was not verified by a worker
 exit 2, 0 builds' faulty not-run
 check 'an uncached grade whose programs came from the cache' '*gate/rigor: the programs came from the cache
 exit 2, 1 builds' faulty cached-anyway

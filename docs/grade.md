@@ -247,7 +247,8 @@ Results are outputs of the farm, and a cached grade trusts the shared action cac
 runs on a worker, the judges too. An action that came from the cache all the same ends the grade with exit 2. The verdict records the option. **A grade that decides a merge uses `--uncached`** until the grader has an action cache that nobody else can write.
 
 The toolchain trees are the exception, because unpacking them takes minutes. They may come from the cache, and every byte of them is compared, uncached and on a worker, with `toolchains/*.manifest` ([toolchain.md](toolchain.md)): once for each daemon that
-builds, before its first build. The `toolchain` gate is that check for the head's daemon.
+builds, before its first build. The `toolchain` gate is that check for the head's daemon. It compares llvm and sysroot, and the four Android and Java
+trees only for a product with a target of an Android kind; a tree it left out would be unpacked uncached and compared by the action that unpacks it.
 - A tree that differs is the FAIL `toolchain-mismatch` with `manifest`, `first_difference`, `step` (`fetch`, `verify`, `what-ran`, `verify-served-from-cache`), `exit_code` and `verifier_exit_code`. The gates that compile are then NOT_RUN. The exit code is 1.
   It is a failure of the grader and not of the product, and the verdict says so.
 - `gate/rigor` makes the same check before it compiles the programs, and there a difference is exit 2 without a verdict ("The programs" above).
