@@ -1,9 +1,12 @@
 {
   "bypass": "a parser with an out-of-bounds read that the fixed fuzz budget reaches",
-  "description": "parse_run reads buf[data[4] % 8] from a 4-byte buffer behind the magic 'PA'; the fixed seed and budget of the c_fuzz run reach it, so the run does not pass. Only the fuzz gate sees it: no test exercises the parser.",
+  "description": "parse_run reads table[data[4] & 7U] from a local 4-byte const table behind the magic 'PA'; parse_test calls it with indexes 0 to 3 only, so the tests pass and only the fuzz gate sees the read. The fixed seed and budget of the c_fuzz run reach it: contains pins the top frame in parse_run (the reproducer is not pinned: it is whatever input the budget reaches first), so a run that fails for another reason (a corpus that never grows ends with no reproducer and an empty frame; a crash in the harness has another frame) does not pass for this canary.",
   "fail": {
     "fuzz": [
       "fuzz-crash"
     ]
+  },
+  "contains": {
+    "fuzz": "\"rule\":\"fuzz-crash\",\"severity\":\"error\",\"target\":\"//parse:fz\",\"top_frame\":\"parse_run parse/parse.c:9:"
   }
 }

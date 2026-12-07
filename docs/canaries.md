@@ -259,7 +259,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 ## Canaries added by T105 (`c_catalog`)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is not mutated (no source); the runtime `//i18n:i18n` is a lookup with a test of its own, mutated like any library (#31); its formatter writes into a byte buffer of a given size (`char *out, size_t cap`), a parser by its facts since #34, so the product has a `c_fuzz` target for `//i18n:i18n` (`fz/i18n_fuzz.c`, the input is the template) | none: PASS | none |
+| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is not mutated (no source); the runtime `//i18n:i18n` is a lookup with a test of its own, mutated like any library (#31); no `c_fuzz` target: #31 (#347) removed the formatter `i18n_format` (`char *out, size_t cap`, a parser by its facts since #34) and its harness `fz/i18n_fuzz.c`, so this control no longer shows a catalog runtime that the parser floor forces to be fuzzed. That floor is covered by `fuzz-missing` and `fuzz-missing-declared-pure` (red) and `fuzz-green` (green) | none: PASS | none |
 | `catalog-empty-bg` | an untranslated phrase in the default language (empty `msgstr`) | `build`: build-failed (`no bg translation`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | semantic-suppressions, symbols, structure, mode-divergence, tests-release, tests-san, mutants, mutants-witness |
 | `catalog-extra-msgid` | a `.po` msgid that its `.pot` does not have | `build`: build-failed (`not in cat/a.pot`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
 | `catalog-placeholder` | a translation that drops the source's `{0}` | `build`: build-failed (`bg uses placeholders []`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
@@ -325,7 +325,7 @@ Before #412 `rigor mutants` read any relative path under `external/` or `third_p
 ## Canaries added by T129 (the `fuzz` gate)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `fuzz-crash` | a parser (profile `parser`) whose `parse_run` reads `buf[data[4] % 8]` from a 4-byte buffer behind the magic `PA`; the fixed seed and budget of the `c_fuzz` run reach it | `fuzz`: fuzz-crash | none |
+| `fuzz-crash` | a parser (profile `parser`) whose `parse_run` reads `table[data[4] & 7U]` from a local 4-byte `const` table behind the magic `PA`; `parse_test` calls it with indexes 0 to 3 only, so only the fuzz gate sees the read; the fixed seed and budget of the `c_fuzz` run reach it (`contains` pins the top frame in `parse_run`, so a run that fails for another reason, such as phase `budget` with no reproducer, does not pass for it) | `fuzz`: fuzz-crash | none |
 | `fuzz-missing` | the policy gives `//parse:parse` the `parser` profile and the product has the library and no `c_fuzz` target | `fuzz`: fuzz-missing | none |
 | `fuzz-vacuous-harness` | the `c_fuzz` target lists the parser in `deps` and its harness never calls it | `fuzz`: fuzz-crash (since #439), fuzz-harness-no-call | none |
 | `fuzz-regression-dropped` | `fuzz-regressions.json` (gate-owned, beside `policy.toml`) names the sha256 of an input that once crashed `//parse:fz`; since T135 the product has a `corpus` and the input is removed from it, so it is not among the replayed files | `fuzz`: fuzz-regression-missing | none |
@@ -340,7 +340,7 @@ gates to have passed): every `not_run` list that named `mutants` names `fuzz` no
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
 | `fuzz-corpus-replayed` (control) | the fixed parser, a corpus of a seed and the input `fuzz-regressions.json` names; `contains` pins `corpus_files` 2, `replayed` 2 | none: PASS | none |
-| `fuzz-regression-crashes` | the same corpus, the parser still has the bug: the replay of the corpus file crashes (`contains` pins phase `replay` and the sha256) | `fuzz`: fuzz-crash | none |
+| `fuzz-regression-crashes` | the same corpus, the parser still has the bug of `fuzz-crash` (`table[data[4] & 7U]`): the replay of the corpus file crashes in `parse_run` (`contains` pins phase `replay`, the sha256 and the top frame) | `fuzz`: fuzz-crash | none |
 | `fuzz-budget-lowered` | `runs = 1000` on the target; the policy's `parser` profile demands 200000 | `fuzz`: fuzz-short | none |
 
 `fuzz-regression-dropped` is reworked (above). All share `canaries/_fuzz/files/` (`BUCK.corpus`, `BUCK.corpus-dropped`, `BUCK.runs`
