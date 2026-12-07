@@ -351,6 +351,67 @@ case_earlier_daemon_that_stays() { # a process of an earlier grade that `buck2 k
   [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree with a process still in it"
 }
 
+case_earlier_daemon_without_buck2() { # the earlier tree's buck2 is gone, so nothing asks its daemon to stop, and its process is still counted
+  world daemon-stays
+  grade
+  expect LATE 'still running in'
+  mv "$w/work/tree/gate/tools/buck2" "$w/buck2-moved"
+  put work/tree/earlier ''
+  retwist ''
+  grade
+  expect LATE "still running in $w/work/tree after"
+  [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree with a process still in it"
+}
+
+held_in_tree() { # held_in_tree FILE: a process whose directory is / and which holds FILE in the earlier tree open; its pid in $holder
+  (cd / && exec sleep 60 3> "$w/work/tree/$1" < /dev/null > /dev/null 2>&1) &
+  holder=$!
+  until [ -e "$w/work/tree/$1" ] && [ -e "/proc/$holder/fd/3" ]; do sleep 0.02; done
+}
+end_holder() { kill -KILL "$holder" 2> /dev/null; wait "$holder" 2> /dev/null || true; }
+
+case_earlier_process_holding_a_file() { # a process outside the tree that holds a file of it open is a process of the tree
+  world ''
+  grade
+  expect PASS
+  held_in_tree held
+  grade
+  end_holder
+  expect LATE "still running in $w/work/tree after"
+  [ -e "$w/work/tree/held" ] || fail "the next grade removed the earlier tree with a file still open in it"
+}
+
+case_earlier_process_holding_a_removed_file() { # also when the file it holds was removed from the tree
+  world ''
+  grade
+  expect PASS
+  held_in_tree gone
+  rm "$w/work/tree/gone"
+  put work/tree/earlier ''
+  grade
+  end_holder
+  expect LATE "still running in $w/work/tree after"
+  [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree with a removed file of it still open"
+}
+
+case_earlier_process_in_a_removed_tree() { # a process whose directory is a tree removed since, with a new tree made at its path, is a process of the tree
+  world ''
+  grade
+  expect PASS
+  local here
+  here=$(cd "$w/work/tree" && pwd -P)
+  (cd "$w/work/tree" && exec sleep 60 < /dev/null > /dev/null 2>&1) &
+  holder=$!
+  until [ "$(readlink "/proc/$holder/cwd")" = "$here" ]; do sleep 0.02; done
+  rm -rf "${w:?}/work/tree"
+  mkdir "$w/work/tree"
+  put work/tree/earlier ''
+  grade
+  end_holder
+  expect LATE "still running in $w/work/tree after"
+  [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the tree with a process still in the one removed before it"
+}
+
 case_dirty_gate() {
   world ''
   put gate/tools/TWIST program-failed

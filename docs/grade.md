@@ -9,8 +9,11 @@ gate/rigor grade --product-repo R --base B --head H --task TASK.toml --product p
 Exit 0 is an overall PASS, 1 a FAIL, 2 an internal error (the verdict, if one is written, is a FAIL). `R` must be a local directory.
 `--work` is locked while the grade runs: a second grade in it is refused. What an earlier grade left there (and the earlier
 `verdict.json` and `.sig`) is removed first, so a grade never reads another grade's files and a crash never leaves an old PASS.
-Before that, the Buck2 daemons of the earlier grade's trees are stopped with `buck2 kill`. A process still running in either tree
-after that is exit 2 ("N process(es) still running in ... after `buck2 kill`"), for `rigor grade` and `rigor lane mutants` alike, and nothing is removed (#385).
+Before that, the Buck2 daemons of the earlier grade's trees are stopped with `buck2 kill` (when the tree still has its `buck2`). A process
+still running in either tree after that is exit 2 ("N process(es) still running in ... after `buck2 kill`"), for `rigor grade` and
+`rigor lane mutants` alike, and nothing is removed (#385). A process is in a tree when its working directory, its root directory, its
+program or any file it holds open is in the tree, also one removed since (`/proc/PID/{cwd,root,exe,fd/*}`); the same count ends every
+grade. A grade runs as one user: the processes of other users, root's among them, cannot be read and are not counted.
 
 ## The programs
 `gate/rigor` is a shell script that starts the C program `rigor`. It builds the target `gate//native:programs` (`rigor` and the tools that the
