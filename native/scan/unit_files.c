@@ -46,6 +46,13 @@ static struct text display(struct arena *arena, struct text path)
     return path_display(arena, in_headers ? path : layout_normpath(arena, path));
 }
 
+static struct text below_root(const struct unit_files *files, struct text path)
+{
+    bool absolute = path.length > 0 && path.bytes[0] == '/';
+    struct text below = absolute ? product_root_below(&files->rules->product_root, path) : path;
+    return below.length > 0 ? below : path;
+}
+
 struct text unit_files_show(struct unit_files *files, struct unit_file *file)
 {
     struct output_tree tree;
@@ -55,6 +62,9 @@ struct text unit_files_show(struct unit_files *files, struct unit_file *file)
         return file->shown;
     }
     bool as_written = file->system || output_root_tree(arena, &files->rules->output_root, file->path, &tree);
+    if (as_written && !file->system) {
+        shown = below_root(files, file->path);
+    }
     if (as_written || product_root_relative(files->work, &files->rules->product_root, file->path, &shown)) {
         file->shown = display(arena, shown);
         file->is_shown = true;

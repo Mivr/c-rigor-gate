@@ -3538,6 +3538,969 @@ M 100644 inline linked-tags-kinds/note
 data 764
 rigor-c only (#573, same-tag rule, review round): outer has an anonymous union member, written out in its row with no path in it, and inner is reached only through that member; mode is an enum row with its enumerators and their values (implicit ones counted on from the last given value, negatives kept), and level_t, an enum with no tag, a typedef row; hidden (used only by static code) and the enum with no name are not rows; item is both a tag and, for another struct, a typedef name, two rows of their own kinds; packed_box carries packed, pack_box the pragma pack (its value is not in clang's AST, so the place of the record stands in), aligned_box the alignment of the record and of each member (16 given, double as a type, so its place stands in); new case
 
+M 100644 inline linked-tags-places/case/buck-out/v2/gen/root/0123456789abcdef/events/__own__/buck-headers/events/hbox.h
+data 42
+struct hbox { _Alignas(double) char c; };
+
+M 100644 inline linked-tags-places/case/buck-out/v2/gen/root/fedcba9876543210/events/gen_box.h
+data 72
+#pragma pack(push, 2)
+struct gbox { char a; int b; };
+#pragma pack(pop)
+
+M 100644 inline linked-tags-places/case/buck-out/v2/gen/root/fedcba9876543210/lib/__lib__/buck-headers/lib/obox.h
+data 40
+struct obox { _Alignas(long) char c; };
+
+M 100644 inline linked-tags-places/case/dump.json
+data 23005
+{
+  "id": "0x6381395cd078",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x6381395cd8c8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x6381395cd640",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x6381395cd938",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x6381395cd660",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x6381395cdc40",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x6381395cda10",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x6381395cd990",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x6381395cdce8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x6381395cdca0",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x6381395cd120",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x6381395cdfd0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x6381395cdf80",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x6381395cddc0",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x6381395cdd40",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x638139632340",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 7,
+        "file": "@CASE@/buck-out/v2/gen/root/0123456789abcdef/events/__own__/buck-headers/events/hbox.h",
+        "line": 1,
+        "col": 8,
+        "tokLen": 4,
+        "includedFrom": {
+          "file": "@CASE@/events/own.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "@CASE@/events/own.c"
+          }
+        },
+        "end": {
+          "offset": 39,
+          "col": 40,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "@CASE@/events/own.c"
+          }
+        }
+      },
+      "name": "hbox",
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x638139632408",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 36,
+            "col": 37,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "@CASE@/events/own.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 14,
+              "col": 15,
+              "tokLen": 8,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            },
+            "end": {
+              "offset": 36,
+              "col": 37,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            }
+          },
+          "name": "c",
+          "type": {
+            "qualType": "char"
+          },
+          "inner": [
+            {
+              "id": "0x638139632458",
+              "kind": "AlignedAttr",
+              "range": {
+                "begin": {
+                  "offset": 14,
+                  "col": 15,
+                  "tokLen": 8,
+                  "includedFrom": {
+                    "file": "@CASE@/events/own.c"
+                  }
+                },
+                "end": {
+                  "offset": 14,
+                  "col": 15,
+                  "tokLen": 8,
+                  "includedFrom": {
+                    "file": "@CASE@/events/own.c"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x6381396324c0",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 7,
+        "file": "@CASE@/buck-out/v2/gen/root/fedcba9876543210/lib/__lib__/buck-headers/lib/obox.h",
+        "line": 1,
+        "col": 8,
+        "tokLen": 4,
+        "includedFrom": {
+          "file": "@CASE@/events/own.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "@CASE@/events/own.c"
+          }
+        },
+        "end": {
+          "offset": 37,
+          "col": 38,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "@CASE@/events/own.c"
+          }
+        }
+      },
+      "name": "obox",
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x638139632588",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 34,
+            "col": 35,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "@CASE@/events/own.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 14,
+              "col": 15,
+              "tokLen": 8,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            },
+            "end": {
+              "offset": 34,
+              "col": 35,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            }
+          },
+          "name": "c",
+          "type": {
+            "qualType": "char"
+          },
+          "inner": [
+            {
+              "id": "0x6381396325d8",
+              "kind": "AlignedAttr",
+              "range": {
+                "begin": {
+                  "offset": 14,
+                  "col": 15,
+                  "tokLen": 8,
+                  "includedFrom": {
+                    "file": "@CASE@/events/own.c"
+                  }
+                },
+                "end": {
+                  "offset": 14,
+                  "col": 15,
+                  "tokLen": 8,
+                  "includedFrom": {
+                    "file": "@CASE@/events/own.c"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x638139632660",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 29,
+        "file": "@CASE@/buck-out/v2/gen/root/fedcba9876543210/events/gen_box.h",
+        "line": 2,
+        "col": 8,
+        "tokLen": 4,
+        "includedFrom": {
+          "file": "@CASE@/events/own.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 22,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "@CASE@/events/own.c"
+          }
+        },
+        "end": {
+          "offset": 51,
+          "col": 30,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "@CASE@/events/own.c"
+          }
+        }
+      },
+      "name": "gbox",
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x638139632700",
+          "kind": "MaxFieldAlignmentAttr",
+          "range": {
+            "begin": {},
+            "end": {}
+          },
+          "implicit": true
+        },
+        {
+          "id": "0x638139632768",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 41,
+            "col": 20,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "@CASE@/events/own.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 36,
+              "col": 15,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            },
+            "end": {
+              "offset": 41,
+              "col": 20,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            }
+          },
+          "name": "a",
+          "type": {
+            "qualType": "char"
+          }
+        },
+        {
+          "id": "0x6381396327d0",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 48,
+            "col": 27,
+            "tokLen": 1,
+            "includedFrom": {
+              "file": "@CASE@/events/own.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 44,
+              "col": 23,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            },
+            "end": {
+              "offset": 48,
+              "col": 27,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "@CASE@/events/own.c"
+              }
+            }
+          },
+          "name": "b",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x638139632c50",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 74,
+        "file": "@CASE@/events/own.c",
+        "line": 5,
+        "col": 6,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 69,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 136,
+          "col": 68,
+          "tokLen": 1
+        }
+      },
+      "name": "boxes",
+      "mangledName": "boxes",
+      "type": {
+        "qualType": "void (struct hbox *, struct obox *, struct gbox *)"
+      },
+      "inner": [
+        {
+          "id": "0x6381396328d8",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 93,
+            "col": 25,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 80,
+              "col": 12,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 93,
+              "col": 25,
+              "tokLen": 4
+            }
+          },
+          "name": "home",
+          "type": {
+            "qualType": "struct hbox *"
+          }
+        },
+        {
+          "id": "0x6381396329f8",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 112,
+            "col": 44,
+            "tokLen": 5
+          },
+          "range": {
+            "begin": {
+              "offset": 99,
+              "col": 31,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 112,
+              "col": 44,
+              "tokLen": 5
+            }
+          },
+          "name": "other",
+          "type": {
+            "qualType": "struct obox *"
+          }
+        },
+        {
+          "id": "0x638139632b18",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 132,
+            "col": 64,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 119,
+              "col": 51,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 132,
+              "col": 64,
+              "tokLen": 4
+            }
+          },
+          "name": "made",
+          "type": {
+            "qualType": "struct gbox *"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x638139632f40",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 145,
+        "line": 7,
+        "col": 6,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 140,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 260,
+          "line": 12,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "previousDecl": "0x638139632c50",
+      "name": "boxes",
+      "mangledName": "boxes",
+      "type": {
+        "qualType": "void (struct hbox *, struct obox *, struct gbox *)"
+      },
+      "inner": [
+        {
+          "id": "0x638139632d80",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 164,
+            "line": 7,
+            "col": 25,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 151,
+              "col": 12,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 164,
+              "col": 25,
+              "tokLen": 4
+            }
+          },
+          "isUsed": true,
+          "name": "home",
+          "type": {
+            "qualType": "struct hbox *"
+          }
+        },
+        {
+          "id": "0x638139632e10",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 183,
+            "col": 44,
+            "tokLen": 5
+          },
+          "range": {
+            "begin": {
+              "offset": 170,
+              "col": 31,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 183,
+              "col": 44,
+              "tokLen": 5
+            }
+          },
+          "isUsed": true,
+          "name": "other",
+          "type": {
+            "qualType": "struct obox *"
+          }
+        },
+        {
+          "id": "0x638139632ea0",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 203,
+            "col": 64,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 190,
+              "col": 51,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 203,
+              "col": 64,
+              "tokLen": 4
+            }
+          },
+          "isUsed": true,
+          "name": "made",
+          "type": {
+            "qualType": "struct gbox *"
+          }
+        },
+        {
+          "id": "0x638139633150",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 209,
+              "line": 8,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 260,
+              "line": 12,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x638139633048",
+              "kind": "CStyleCastExpr",
+              "range": {
+                "begin": {
+                  "offset": 215,
+                  "line": 9,
+                  "col": 5,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 221,
+                  "col": 11,
+                  "tokLen": 4
+                }
+              },
+              "type": {
+                "qualType": "void"
+              },
+              "valueCategory": "prvalue",
+              "castKind": "ToVoid",
+              "inner": [
+                {
+                  "id": "0x638139633030",
+                  "kind": "ImplicitCastExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 221,
+                      "col": 11,
+                      "tokLen": 4
+                    },
+                    "end": {
+                      "offset": 221,
+                      "col": 11,
+                      "tokLen": 4
+                    }
+                  },
+                  "type": {
+                    "qualType": "struct hbox *"
+                  },
+                  "valueCategory": "prvalue",
+                  "castKind": "LValueToRValue",
+                  "isPartOfExplicitCast": true,
+                  "inner": [
+                    {
+                      "id": "0x638139633000",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 221,
+                          "col": 11,
+                          "tokLen": 4
+                        },
+                        "end": {
+                          "offset": 221,
+                          "col": 11,
+                          "tokLen": 4
+                        }
+                      },
+                      "type": {
+                        "qualType": "struct hbox *"
+                      },
+                      "valueCategory": "lvalue",
+                      "referencedDecl": {
+                        "id": "0x638139632d80",
+                        "kind": "ParmVarDecl",
+                        "name": "home",
+                        "type": {
+                          "qualType": "struct hbox *"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "0x6381396330b8",
+              "kind": "CStyleCastExpr",
+              "range": {
+                "begin": {
+                  "offset": 231,
+                  "line": 10,
+                  "col": 5,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 237,
+                  "col": 11,
+                  "tokLen": 5
+                }
+              },
+              "type": {
+                "qualType": "void"
+              },
+              "valueCategory": "prvalue",
+              "castKind": "ToVoid",
+              "inner": [
+                {
+                  "id": "0x6381396330a0",
+                  "kind": "ImplicitCastExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 237,
+                      "col": 11,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 237,
+                      "col": 11,
+                      "tokLen": 5
+                    }
+                  },
+                  "type": {
+                    "qualType": "struct obox *"
+                  },
+                  "valueCategory": "prvalue",
+                  "castKind": "LValueToRValue",
+                  "isPartOfExplicitCast": true,
+                  "inner": [
+                    {
+                      "id": "0x638139633070",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 237,
+                          "col": 11,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 237,
+                          "col": 11,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "struct obox *"
+                      },
+                      "valueCategory": "lvalue",
+                      "referencedDecl": {
+                        "id": "0x638139632e10",
+                        "kind": "ParmVarDecl",
+                        "name": "other",
+                        "type": {
+                          "qualType": "struct obox *"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "0x638139633128",
+              "kind": "CStyleCastExpr",
+              "range": {
+                "begin": {
+                  "offset": 248,
+                  "line": 11,
+                  "col": 5,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 254,
+                  "col": 11,
+                  "tokLen": 4
+                }
+              },
+              "type": {
+                "qualType": "void"
+              },
+              "valueCategory": "prvalue",
+              "castKind": "ToVoid",
+              "inner": [
+                {
+                  "id": "0x638139633110",
+                  "kind": "ImplicitCastExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 254,
+                      "col": 11,
+                      "tokLen": 4
+                    },
+                    "end": {
+                      "offset": 254,
+                      "col": 11,
+                      "tokLen": 4
+                    }
+                  },
+                  "type": {
+                    "qualType": "struct gbox *"
+                  },
+                  "valueCategory": "prvalue",
+                  "castKind": "LValueToRValue",
+                  "isPartOfExplicitCast": true,
+                  "inner": [
+                    {
+                      "id": "0x6381396330e0",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 254,
+                          "col": 11,
+                          "tokLen": 4
+                        },
+                        "end": {
+                          "offset": 254,
+                          "col": 11,
+                          "tokLen": 4
+                        }
+                      },
+                      "type": {
+                        "qualType": "struct gbox *"
+                      },
+                      "valueCategory": "lvalue",
+                      "referencedDecl": {
+                        "id": "0x638139632ea0",
+                        "kind": "ParmVarDecl",
+                        "name": "made",
+                        "type": {
+                          "qualType": "struct gbox *"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100644 inline linked-tags-places/case/events/own.c
+data 262
+#include "events/hbox.h"
+#include "lib/obox.h"
+#include "gen_box.h"
+
+void boxes(struct hbox *home, struct obox *other, struct gbox *made);
+
+void boxes(struct hbox *home, struct obox *other, struct gbox *made)
+{
+    (void)home;
+    (void)other;
+    (void)made;
+}
+
+M 100644 inline linked-tags-places/case/includes.txt
+data 236
+. @CASE@/buck-out/v2/gen/root/0123456789abcdef/events/__own__/buck-headers/events/hbox.h
+. @CASE@/buck-out/v2/gen/root/fedcba9876543210/lib/__lib__/buck-headers/lib/obox.h
+. @CASE@/buck-out/v2/gen/root/fedcba9876543210/events/gen_box.h
+
+M 100644 inline linked-tags-places/note
+data 628
+rigor-c only (#573, same-tag rule): when clang's AST holds no value for a layout (_Alignas of a type, #pragma pack), the place of the member or record stands in, written with the name the file is shown by, so that it is the same in every unit and never a machine path: hbox through the header tree of root by its include name events/hbox.h, obox through the header tree of another target and configuration (another hash) by lib/obox.h, gbox in a generated header that clang names by an absolute path, shown below the working directory with its configuration hash as ~ (a file of another cell is the gate's, not a row); new case
+
 M 100644 inline linked-tags-reached/case/dump.json
 data 130336
 {
@@ -10283,6 +11246,7 @@ data 15
 {"src":"p/a.c"}
 C "contract-uses-glue/case" contract-uses/case
 C "contract-uses/run" linked-tags-kinds/run
+C "contract-uses/run" linked-tags-places/run
 C "contract-uses-glue/case/events/ev.h" linked-tags-reached/case/events/ev.h
 C "contract-uses/run" linked-tags-reached/run
 C "contract-uses-glue/case/events/ev.h" linked-types/case/events/ev.h
@@ -10439,6 +11403,18 @@ data 2
 0
 
 M 100644 inline linked-tags-kinds/unseen
+data 11
+d work/tmp
+
+M 100644 inline linked-tags-places/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
+data 4407
+{"contract_uses":[],"conversions":[],"declared_types":[{"file":"buck-out/v2/gen/root/~/events/gen_box.h","line":2,"name":"a","type":"char","where":"member"},{"file":"buck-out/v2/gen/root/~/events/gen_box.h","line":2,"name":"b","type":"int","where":"member"},{"file":"events/hbox.h","line":1,"name":"c","type":"char","where":"member"},{"file":"events/own.c","line":5,"name":"boxes","type":"void","where":"return"},{"file":"events/own.c","line":5,"name":"boxes#param1","type":"struct hbox *","where":"param"},{"file":"events/own.c","line":5,"name":"boxes#param2","type":"struct obox *","where":"param"},{"file":"events/own.c","line":5,"name":"boxes#param3","type":"struct gbox *","where":"param"},{"file":"events/own.c","line":7,"name":"boxes","type":"void","where":"return"},{"file":"events/own.c","line":7,"name":"boxes#param1","type":"struct hbox *","where":"param"},{"file":"events/own.c","line":7,"name":"boxes#param2","type":"struct obox *","where":"param"},{"file":"events/own.c","line":7,"name":"boxes#param3","type":"struct gbox *","where":"param"},{"file":"lib/obox.h","line":1,"name":"c","type":"char","where":"member"}],"files":[{"bytes":72,"lines":3,"longest_line":31,"path":"buck-out/v2/gen/root/~/events/gen_box.h"},{"bytes":42,"lines":1,"longest_line":41,"path":"events/hbox.h"},{"bytes":262,"lines":12,"longest_line":69,"path":"events/own.c"},{"bytes":40,"lines":1,"longest_line":39,"path":"lib/obox.h"}],"functions":[{"body_lines":5,"calls":[],"conversions":[],"cyclomatic":1,"end_line":12,"file":"events/own.c","indirect":[],"int_casts":[],"key":"boxes","line":7,"macro":false,"name":"boxes","nesting":0,"params":3,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":3,"static":false,"type":"void ( struct hbox * , struct obox * , struct gbox * )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"buck-out/v2/gen/root/~/events/gen_box.h","kind":"struct","line":2,"name":"gbox","type":"struct { char a; int b; } pack(? buck-out/v2/gen/root/~/events/gen_box.h:2)"},{"defined":true,"file":"events/hbox.h","kind":"struct","line":1,"name":"hbox","type":"struct { char c aligned(? events/hbox.h:1); }"},{"defined":false,"file":"events/own.c","kind":"function","line":5,"name":"boxes","type":"void (struct hbox *, struct obox *, struct gbox *)"},{"defined":true,"file":"events/own.c","kind":"function","line":7,"name":"boxes","type":"void (struct hbox *, struct obox *, struct gbox *)"},{"defined":true,"file":"lib/obox.h","kind":"struct","line":1,"name":"obox","type":"struct { char c aligned(? lib/obox.h:1); }"}],"names":[{"defined":true,"file":"buck-out/v2/gen/root/~/events/gen_box.h","kind":"member","line":2,"linkage":"none","name":"a","scope":"member"},{"defined":true,"file":"buck-out/v2/gen/root/~/events/gen_box.h","kind":"member","line":2,"linkage":"none","name":"b","scope":"member"},{"defined":true,"file":"buck-out/v2/gen/root/~/events/gen_box.h","kind":"tag","line":2,"linkage":"none","name":"gbox","scope":"file"},{"defined":true,"file":"events/hbox.h","kind":"member","line":1,"linkage":"none","name":"c","scope":"member"},{"defined":true,"file":"events/hbox.h","kind":"tag","line":1,"linkage":"none","name":"hbox","scope":"file"},{"defined":false,"file":"events/own.c","kind":"function","line":5,"linkage":"external","name":"boxes","scope":"file"},{"defined":true,"file":"events/own.c","kind":"object","line":5,"linkage":"none","name":"home","scope":"block"},{"defined":true,"file":"events/own.c","kind":"object","line":5,"linkage":"none","name":"made","scope":"block"},{"defined":true,"file":"events/own.c","kind":"object","line":5,"linkage":"none","name":"other","scope":"block"},{"defined":true,"file":"events/own.c","kind":"function","line":7,"linkage":"external","name":"boxes","scope":"file"},{"defined":true,"file":"events/own.c","kind":"object","line":7,"linkage":"none","name":"home","scope":"block"},{"defined":true,"file":"events/own.c","kind":"object","line":7,"linkage":"none","name":"made","scope":"block"},{"defined":true,"file":"events/own.c","kind":"object","line":7,"linkage":"none","name":"other","scope":"block"},{"defined":true,"file":"lib/obox.h","kind":"member","line":1,"linkage":"none","name":"c","scope":"member"},{"defined":true,"file":"lib/obox.h","kind":"tag","line":1,"linkage":"none","name":"obox","scope":"file"}],"pointer_casts":[],"refs":[],"src":"events/own.c","unions":[]}
+
+M 100644 inline linked-tags-places/exit
+data 2
+0
+
+M 100644 inline linked-tags-places/unseen
 data 11
 d work/tmp
 

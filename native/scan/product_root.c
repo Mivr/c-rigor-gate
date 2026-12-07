@@ -61,7 +61,7 @@ static bool refuse_outside_cell(struct work work, struct text path, struct text 
     return refuse(work, path, reason.bytes, cell);
 }
 
-static struct text below_working_directory(const struct product_root *root, struct text path)
+struct text product_root_below(const struct product_root *root, struct text path)
 {
     bool below = root->base.length > 1 && path_is_under(path, root->base);
     return below ? text_from(path, root->base.length + 1) : text_of("");
@@ -96,7 +96,7 @@ bool product_root_relative(struct work work, const struct product_root *root, st
         pyrepr_text(&message, path);
         return work_fail(work, "PathRefused", &message);
     }
-    struct text inside = path.bytes[0] == '/' ? below_working_directory(root, path) : path;
+    struct text inside = path.bytes[0] == '/' ? product_root_below(root, path) : path;
     if (inside.length == 0) {
         return refuse(work, path, " is outside the working directory, no source of the cell ", root->cell);
     }

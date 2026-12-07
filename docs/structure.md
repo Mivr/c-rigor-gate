@@ -113,8 +113,14 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   one counts on from the one before). The layout clang's AST shows is written too: ` packed` (the attribute), ` pack(...)`
   (`#pragma pack`), and ` aligned(N)` after a member or the record (`_Alignas` or the aligned attribute). When clang's AST
   does not hold the value (the pack, or `_Alignas(TYPE)`), the place of the member or the record stands in for it, `?
-  FILE:LINE`. A definition in one header then reads the same in every unit, and two definitions written in different
-  places always differ (fail closed). A fixed underlying type of an enum is a clang extension, which the sealed flags
+  FILE:LINE`. `FILE` is the name the file is shown by in facts, never a machine path:
+  - a product file, relative to the product root;
+  - a header read through a header tree, by its include name;
+  - a generated header, by its output-tree path with the configuration hash as `~`, and below the working directory
+    when clang names it by an absolute path (scan case `linked-tags-places`).
+
+  A definition in one header then reads the same in every unit, and two definitions written in different places
+  always differ (fail closed). A file of another cell is the gate's and is not a row. A fixed underlying type of an enum is a clang extension, which the sealed flags
   refuse. Only a tag that the type of a function or object row of the unit reaches is a row, through members, pointers,
   arrays and typedefs, one tag after another (scan cases `linked-tags-reached`, `linked-tags-kinds`). A struct that only
   static code and locals use cannot pass between units without a conversion, and a conversion of a work record is a
