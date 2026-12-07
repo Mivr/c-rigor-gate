@@ -122,17 +122,15 @@ static bool compare_lines(struct oracle_run *run, struct arena *scratch, const s
     return true;
 }
 
-static bool compare_step(struct oracle_run *run, const struct step_pair *pair, bool *same)
+static bool compare_step(struct oracle_run *run, struct arena *scratch, const struct step_pair *pair, bool *same)
 {
-    struct arena scratch;
     if (pair->right->state.length == 0) {
         *same = false;
         trace_finding(run, "oracle-no-settle", pair->rust, pair->index);
         return true;
     }
-    arena_open(&scratch);
-    bool compared = compare_lines(run, &scratch, pair, same);
-    arena_close(&scratch);
+    bool compared = compare_lines(run, scratch, pair, same);
+    arena_clear(scratch);
     return compared;
 }
 
@@ -141,7 +139,7 @@ static void steps_differ(struct oracle_run *run, const struct oracle_trace *rust
     divergence(run, trace_finding(run, "oracle-divergence", rust, step), (struct oracle_difference){line, 0}, "steps");
 }
 
-static bool compare_steps(struct oracle_run *run, const struct oracle_trace *rust, const struct oracle_trace *replay)
+static bool compare_steps(struct oracle_run *run, struct arena *scratch, const struct oracle_trace *rust, const struct oracle_trace *replay)
 {
     bool same = true;
     for (size_t i = 0; same && i < rust->step_count; i++) {
@@ -151,7 +149,7 @@ static bool compare_steps(struct oracle_run *run, const struct oracle_trace *rus
             return true;
         }
         pair.right = &replay->steps[i];
-        if (!compare_step(run, &pair, &same)) {
+        if (!compare_step(run, scratch, &pair, &same)) {
             return false;
         }
     }
@@ -164,7 +162,11 @@ static bool compare_steps(struct oracle_run *run, const struct oracle_trace *rus
 bool oracle_compare(struct oracle_run *run, const struct oracle_trace *rust, const struct oracle_trace *replay)
 {
     if (text_equal(rust->cfg, replay->cfg)) {
-        return compare_steps(run, rust, replay);
+        struct arena scratch;
+        arena_open(&scratch);
+        bool compared = compare_steps(run, &scratch, rust, replay);
+        arena_close(&scratch);
+        return compared;
     }
     struct oracle_difference place = {1, common_prefix(rust->cfg, replay->cfg)};
     divergence(run, trace_finding(run, "oracle-divergence", rust, 0), place, "cfg");

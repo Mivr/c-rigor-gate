@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <sanitizer/asan_interface.h>
+
 enum { ARENA_BLOCK_SIZE = 1 << 20, ARENA_ALIGNMENT = 16, OUT_OF_MEMORY_EXIT = 2 };
 
 struct arena_block {
@@ -24,6 +26,19 @@ void arena_close(struct arena *arena)
         struct arena_block *previous = arena->newest->previous;
         free(arena->newest);
         arena->newest = previous;
+    }
+}
+
+void arena_clear(struct arena *arena)
+{
+    while (arena->newest != NULL && arena->newest->previous != NULL) {
+        struct arena_block *previous = arena->newest->previous;
+        free(arena->newest);
+        arena->newest = previous;
+    }
+    if (arena->newest != NULL) {
+        ASAN_POISON_MEMORY_REGION(arena->newest->bytes, arena->newest->used);
+        arena->newest->used = 0;
     }
 }
 
@@ -56,6 +71,7 @@ void *arena_allocate(struct arena *arena, size_t size)
     }
     void *start = block->bytes + block->used;
     block->used += rounded;
+    ASAN_UNPOISON_MEMORY_REGION(start, rounded);
     return start;
 }
 
@@ -71,6 +87,7 @@ bool arena_resize(struct arena *arena, const void *start, size_t size, size_t wa
         return false;
     }
     block->used = before + round_up(wanted);
+    ASAN_UNPOISON_MEMORY_REGION(block->bytes + before, round_up(wanted));
     return true;
 }
 

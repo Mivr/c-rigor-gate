@@ -321,18 +321,19 @@ static bool read_step(struct trace_reader *reader, struct oracle_step *step)
 
 static bool read_steps(struct trace_reader *reader)
 {
-    while (next_line(reader)) {
+    bool valid = true;
+    arena_open(&reader->scratch);
+    while (valid && next_line(reader)) {
         struct oracle_step step;
         memset(&step, 0, sizeof step);
-        arena_open(&reader->scratch);
-        bool valid = read_step(reader, &step);
-        arena_close(&reader->scratch);
-        if (!valid) {
-            return false;
+        valid = read_step(reader, &step);
+        arena_clear(&reader->scratch);
+        if (valid) {
+            buffer_add(&reader->steps, (const char *)&step, sizeof step);
         }
-        buffer_add(&reader->steps, (const char *)&step, sizeof step);
     }
-    return true;
+    arena_close(&reader->scratch);
+    return valid;
 }
 
 static bool check_bytes(struct judge_context *context, const struct oracle_source *source)
