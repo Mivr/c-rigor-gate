@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"events","metadata":{"error":"InternalError: events: a catalog scan is not of schema 5"},"status":"FAIL"}

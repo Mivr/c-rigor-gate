@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","detail":"bank.ledger","form":"catalog-missing","rule":"wiring-unreadable","severity":"error","system":"bank"}],"gate":"events","metadata":{},"status":"FAIL"}

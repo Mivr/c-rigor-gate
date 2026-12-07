@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","detail":"lost_module","form":"module-missing","rule":"wiring-unreadable","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

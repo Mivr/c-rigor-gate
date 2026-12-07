@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","module":"till.till","reason":"no-selector","rule":"read-outside-subsystem","selector":"audit.sum","severity":"error","subsystem":"till","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

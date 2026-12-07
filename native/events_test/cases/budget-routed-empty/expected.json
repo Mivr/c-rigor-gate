@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","bytes":128,"catalog":"bank.ledger","kind":"ledger.charge","limit":207,"rule":"step-budget-exceeded","severity":"error","start":"routed","system":"bank"}],"gate":"events","metadata":{},"status":"FAIL"}

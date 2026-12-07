@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","module":"stock.stock","reason":"other-subsystem","rule":"read-outside-subsystem","selector":"audit.count","severity":"error","subsystem":"stock","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

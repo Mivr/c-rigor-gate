@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","bytes":3680,"catalog":"rt","kind":"rt.step_refused","limit":3759,"rule":"step-budget-exceeded","severity":"error","start":"refusal","system":"bank"}],"gate":"events","metadata":{},"status":"FAIL"}

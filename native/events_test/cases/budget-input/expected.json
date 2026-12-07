@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","bytes":304,"catalog":"shop.till","kind":"till.scan","limit":383,"rule":"step-budget-exceeded","severity":"error","start":"input","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

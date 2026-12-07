@@ -1,0 +1,1 @@
+{"findings":[{"rule":"no-event-application","severity":"info"}],"gate":"events","metadata":{},"status":"PASS"}

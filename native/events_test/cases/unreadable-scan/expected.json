@@ -1,0 +1,1 @@
+{"findings":[{"detail":"till_handlers","form":"initializer-form","rule":"wiring-unreadable","severity":"error"}],"gate":"events","metadata":{},"status":"FAIL"}

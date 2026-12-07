@@ -113,3 +113,102 @@ its own, `counts.counter`:
 - every line of `refusals` is refused with its message.
 
 The contract header of the tests (`ev/ev_contract.h`) is the gate's own copy of the shapes, not a product's file.
+
+# The `events` judge (G5, #648)
+
+G4 makes a module's tables follow its wiring. G5 judges the wiring of a whole application: the rules that hold the borders of an
+event architecture. Internal events stay in their subsystem, systems meet only through declared routes, nothing is stored and
+then never read, and no step can outgrow its budget. A product can check the same rules in its own tests, but its tests are its
+own code. The judge works only from facts the gate extracts itself.
+
+Status: the judge (`native/src/events_*.c`) and its test program (`native/events_test`) exist; it reads scan documents written
+by hand. These steps come after it:
+
+| Step | What |
+|---|---|
+| G5b | the catalog scan writes `border`, `use` and `tail_max_bytes` for each entry (schema 5) |
+| G5c | `rigor-scan wiring_scan`: the declarations of an application in C, in a restricted initializer form and confirmed by the compiler, written as the document below. A declaration outside the form is a scan finding, which the judge reports as `wiring-unreadable` |
+| G5d | the gate `events` in the grade: the scans as manifest inputs, the rule applying to every application in graded code outside the tests, and the baselinable rules |
+
+`endpoint-names-unknown-event` and `request-without-timeout` need facts that no declaration carries yet (#647).
+
+## What it reads
+`events_check(context, WIRINGS, CATALOGS)`:
+
+- `WIRINGS` is a list of wiring scans; with none, or none naming an application, the gate passes with the info finding
+  `no-event-application`;
+- `CATALOGS` maps each catalog name to its catalog scan ([catalog.md](catalog.md)). The judge reads schema 5 only, and of each
+  entry its `index`, `name`, `border`, `use`, `fixed_bytes` and `tail_max_bytes`. A catalog that a scan names and `CATALOGS`
+  lacks, or whose scan has findings, makes the application `wiring-unreadable`. The runtime's catalog is `rt`.
+
+A wiring scan is one JSON document; every key below is required, and a document of another shape is an internal error:
+
+```json
+{"schema": 1, "findings": [],
+ "modules": [{"object": "till_module", "name": "till.till", "slots": ["till.priced", null],
+              "handlers": [{"kind": 4096, "emits": [{"kind": 4097, "most": 2}]}],
+              "selectors": [{"name": "till.total", "folds": [{"kind": 4097}]}],
+              "reads": [{"selector": "till.total"}]}],
+ "applications": [{"name": "shop",
+   "systems": [{"name": "shop", "step_bytes": 4096, "foreign": "shop.foreign",
+                "subsystems": [{"name": "till", "catalog": "shop.till",
+                                "instances": [{"module": "till_module", "binds": [{"slot": 1, "kind": 4098}]}]}],
+                "shared": [], "inputs": [{"kind": 4096}], "outlets": []}],
+   "routes": [{"from": 0, "from_kind": 61440, "into": 1, "into_kind": 4096}]}]}
+```
+
+A module is named by its C object; an instance names the module it runs, and `shared` holds the system-scope instances. A kind
+is `scope * 4096 + index`: scope 0 is `rt`, 1 to 5 the subsystems (by the scope of each subsystem's catalog), 14 a slot of the
+module and 15 the system's foreign catalog. `foreign` may be null. Routes name systems by their index. A finding of the scan
+(`rule`, `object`) is reported as `wiring-unreadable` with `form` and `detail`, and the document's applications are not judged.
+
+## The model
+For each system, the judge resolves each slot of each instance: its first bind, else the slot's entry in the instance's
+subsystem catalog, else in the foreign catalog. A null slot without a bind is open; an emit row on it is inert. A handler or a
+fold row of a slot gets one reference per kind of the slot (the resolved one and each further bind), an emit row the resolved
+one only. Every kind must have an entry in its system, and the routes' ends must be two different systems of the application.
+Anything the judge cannot resolve makes the application `wiring-unreadable`, with `form`:
+
+| Form | When |
+|---|---|
+| `catalog-missing`, `catalog-faulty` | a named catalog (or `rt`) has no scan, or its scan has findings |
+| `catalog-scope`, `scope-taken` | a subsystem catalog's scope is not 1 to 5, or two subsystems of a system share one; a foreign catalog's is not 15 |
+| `module-missing` | an instance names no module of the document |
+| `slot-unresolved`, `slot-unknown`, `open-slot`, `bind-past-slots` | a named slot found in no catalog; a slot kind past the module's slots; a handler or fold row on an open slot; a bind past the slots |
+| `kind-unknown` | a kind of a row, bind, input or outlet, or a route's end, with no entry in its system |
+| `route-ends` | a route whose ends are not two systems of the application |
+| any rule of the scan | a declaration the scan could not read |
+
+The judge does not repeat the product's structural rules (names, limits, `least`, the entry of each row, read sizes). It follows
+kinds, as the runtime does.
+
+## Findings
+All are errors. The last column says which rules G5d lets a baseline hold.
+
+| Rule | When | Baseline |
+|---|---|---|
+| `internal-event-crosses-subsystem` | an instance of a subsystem handles, emits or folds an internal kind of another subsystem; a system-scope instance does so with any internal kind; a route names an internal kind at either end | yes |
+| `cross-system-without-link` | a system emits a foreign kind that no route carries out of it, or handles or folds a foreign kind that no route delivers into it. A fold of a foreign kind that a route carries out passes: the system folds its own records | yes |
+| `read-outside-subsystem` | a read that finds no selector in the reader's subsystem or at system scope (a system-scope reader looks at system scope only); `reason` is `other-subsystem` when another subsystem has the selector, else `no-selector` | yes |
+| `event-without-subscriber` | `reason` `emitted` or `input`: a kind that nothing in the system handles, folds, routes out or lists as an outlet; `routed-in`: a route delivers a kind that nothing in the target handles, folds or lists as an outlet (a route out again does not count, because a received record is not routed on); `route-without-source`: a route's kind is neither an input of its source nor emitted there; `foreign-input-without-route`: an input of a foreign kind that no route carries out. An entry whose `use` is `recorded-only` is exempt from the first three | yes |
+| `cascade-cycle` | handlers can trigger each other without end; `kind` is the smallest kind on a cycle. The system's budgets are not judged | no |
+| `step-budget-exceeded` | a start's bound plus 80 (a refusal record) exceeds `step_bytes`; `start` is `input`, `started` (`rt.started`), `routed` or `refusal`, with `bytes` and `limit` | yes |
+| `wiring-unreadable` | above | no |
+
+A kind is named by `kind` (its entry) and `catalog`, never by number, so a catalog that grows at its end moves no finding; a
+row by `module`, `subsystem` (null at system scope) and `row` (`handler`, `emit`, `fold` or `route`).
+
+The bound of a kind `k` is `C(k) = rec(k) + sum of most * C(j)` over every handler reference of `k` and each kind `j` it may
+emit, with `rec(k) = 48 + round8(fixed_bytes + tail_max_bytes)`, in saturating 64-bit arithmetic. The starts of a system are its
+inputs and `rt.started` (`C(k)`), each kind routed into it (`C(k) + 16`, or `+ 24` when the record has no payload: a received
+record is 64 bytes, a reference 72), and a refusal routed back (96, or `C(rt.step_refused) + 16` when the system handles
+refusals and that is more).
+
+## Tests
+`native/events_test` runs every case directory of `native/events_test/cases` (`wiring.json`, `catalogs.json`,
+`expected.json`), and `native/tools/test.sh` runs it as `events_cases`. The cases are one synthetic application of two systems
+(`green`), and one change of it for each finding and `reason`, each form of `wiring-unreadable`, the exemptions (recorded-only,
+outlet, a fold of an own routed kind, a system-scope selector), each start of the budget one byte over its limit (and three of them
+exactly at it), and the inputs the judge refuses. Each rule was planted out (a crossing, a link, a reason, the recorded-only exemption, a cycle check
+that skips a kind's edge to itself, the `+ 16` and `+ 24` of a routed start, a handled refusal, `most`, the further binds of a
+slot) and a case turned red.

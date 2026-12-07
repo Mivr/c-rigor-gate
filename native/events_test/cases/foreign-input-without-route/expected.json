@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","catalog":"shop.foreign","kind":"ledger.charged","reason":"foreign-input-without-route","rule":"event-without-subscriber","severity":"error","system":"shop"}],"gate":"events","metadata":{},"status":"FAIL"}

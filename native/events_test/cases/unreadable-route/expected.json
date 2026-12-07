@@ -1,0 +1,1 @@
+{"findings":[{"application":"shop","detail":"shop","form":"route-ends","rule":"wiring-unreadable","severity":"error"}],"gate":"events","metadata":{},"status":"FAIL"}
