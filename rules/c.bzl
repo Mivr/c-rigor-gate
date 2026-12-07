@@ -206,12 +206,12 @@ _RESULTS_THREADED = select({
     "DEFAULT": ["toolchains//:never"],
 })
 
-def _sources(name, srcs, headers = [], generated = []):
+def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [], scanned = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
     the grade (rules/structure.bzl), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, visibility = ["//..."] + grade_visibility([]))
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, glue = glue, scanned = scanned, visibility = ["//..."] + grade_visibility([]))
 
-def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
+def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
     # libc and pthread in its closure has no msan twin (its unit is incompatible with the msan mode).
     for suffix, mode, rule in (
@@ -233,7 +233,7 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
             target_compatible_with = mode,
             visibility = grade_visibility([]),
         )
-    if srcs:
+    if srcs or scanned:
         c_structure_rule(
             name = name + "_structure",
             module = unit if unit else ":" + name,
@@ -371,8 +371,8 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
-    _facts(name, "c_library", [], [runtime] + deps, generated = [name + ".c"])
-    _sources(name, [])
+    _facts(name, "c_library", [], [runtime] + deps, generated = [name + ".c"], scanned = True)
+    _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 _EMBED_MAX = 16 * 1024 * 1024
@@ -421,8 +421,8 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
-    _facts(name, "c_library", [], [], generated = [name + ".c"])
-    _sources(name, [])
+    _facts(name, "c_library", [], [], generated = [name + ".c"], scanned = True)
+    _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 def c_enum(name, symbol, values, visibility = []):
@@ -462,8 +462,8 @@ def c_enum(name, symbol, values, visibility = []):
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
-    _facts(name, "c_library", [], [], generated = [name + ".c"])
-    _sources(name, [])
+    _facts(name, "c_library", [], [], generated = [name + ".c"], scanned = True)
+    _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 def _event_word(attr, word):
@@ -500,6 +500,15 @@ def _event_handles(handles):
 def _event_rows(attr, rows, least, most):
     return [" ".join([_event_word(attr, key)] + _event_list(attr, key, value, least, most)) for key, value in _event_dict(attr, rows)]
 
+def _event_contract(contract):
+    if type(contract) != "list" or not contract:
+        fail("c_event_module: `contract` must list the product-relative paths of the contract's headers, got {!r}".format(contract))
+    for path in contract:
+        if type(path) != "string" or not path.endswith(".h") or path.startswith("/") or ".." in path.split("/") or " " in path:
+            fail("c_event_module: `contract` entries must be plain product-relative paths of headers, got {!r}".format(path))
+    if len(set(contract)) != len(contract):
+        fail("c_event_module: `contract` has duplicates: {}".format(contract))
+
 def _event_scans(name, catalogs):
     scans = []
     for catalog, value in _event_dict("catalogs", catalogs):
@@ -509,7 +518,7 @@ def _event_scans(name, catalogs):
         scans.append(":{}[scan]".format(unit))
     return scans
 
-def c_event_module(name, module, srcs, headers = [], deps = [], exported_deps = [], includes = [], catalogs = {}, state = None, scratch = None, slots = [], handles = {}, selectors = {}, reads = {}, visibility = []):
+def c_event_module(name, module, srcs, contract, headers = [], deps = [], exported_deps = [], includes = [], catalogs = {}, state = None, scratch = None, slots = [], handles = {}, selectors = {}, reads = {}, visibility = []):
     """A module of a product built on events (docs/events.md): a `c_library` `name` of the author's `srcs` and `headers` and of its
     glue, `<package>/<name>_glue.h` and `<name>_glue.c`, which `native/generate/event_glue.c` writes from the wiring at build time.
 
@@ -520,12 +529,16 @@ def c_event_module(name, module, srcs, headers = [], deps = [], exported_deps = 
     `selectors` ({name: [member, type, folded entry...]}) and `reads` ({selector: [type, word]}, in row order).
     `exported_deps`: the libraries whose headers the glue header or the module's headers include (the contract, the catalogs), as
     for `c_library`: a dependent of the module gets their headers.
+    `contract`: the product-relative paths of the contract's headers. In every file of the module's units but the contract's, the
+    toolchain's, the gate's and the glue header, `rigor structure` reports every use of them that the contract does not allow
+    (`raw-contract-call`, docs/events.md, G4d).
     The glue is compiled and scanned like `srcs`, but it is no file of the package: neither `rigor structure` nor the mutants see it.
     """
     _check("c_event_module", srcs, headers)
     if name + "_glue.c" in srcs:
         fail("c_event_module: {} is the name of the generated source; name the module's source otherwise".format(name + "_glue.c"))
     _exported_deps(deps, exported_deps)
+    _event_contract(contract)
     glue = name + "_glue.h"
     if glue in headers:
         fail("c_event_module: {} is the name of the generated header; name the module's header otherwise".format(glue))
@@ -557,7 +570,7 @@ def c_event_module(name, module, srcs, headers = [], deps = [], exported_deps = 
         link_style = "static",
     )
     _facts(name, "c_library", srcs, deps + exported_deps, generated = [name + "_glue.c"])
-    _sources(name, srcs, headers, generated = [name + "_glue.c"])
+    _sources(name, srcs, headers, generated = [name + "_glue.c"], contract = contract, glue = [(package + "/" if package else "") + glue], scanned = [":" + name + "__glue[c]"])
     mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, generated = [name + "_glue.c"], visibility = ["PUBLIC"])
 
 def c_binary(name, srcs = [], deps = []):

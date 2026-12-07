@@ -54,7 +54,7 @@ static const char *name_kind(const struct node *node)
     }
 }
 
-static bool is_definition(const struct node *node)
+bool declared_definition(const struct node *node)
 {
     if (node->kind == KIND_FUNCTION) {
         return node_body(node) != NULL;
@@ -68,7 +68,7 @@ static void put_name(struct arena *arena, struct json_value *fact, const struct 
     json_put_literal(arena, fact, "kind", json_literal(arena, name_kind(child->node)));
     json_put_literal(arena, fact, "scope", json_literal(arena, scope_names[child->scope]));
     json_put_literal(arena, fact, "linkage", json_literal(arena, declared_linkage(child)));
-    json_put_literal(arena, fact, "defined", json_boolean(arena, is_definition(child->node)));
+    json_put_literal(arena, fact, "defined", json_boolean(arena, declared_definition(child->node)));
 }
 
 static void add_name(struct unit_files *files, struct fact_rows *facts, const struct declared_child *child)
@@ -84,7 +84,7 @@ static void add_name(struct unit_files *files, struct fact_rows *facts, const st
     row_key_order_ends(&key);
     row_key_text(&key, text_of(scope_names[child->scope]));
     row_key_text(&key, text_of(declared_linkage(child)));
-    row_key_line(&key, is_definition(node) ? 1 : 0);
+    row_key_line(&key, declared_definition(node) ? 1 : 0);
     fact_rows_add(facts, &key, fact);
 }
 

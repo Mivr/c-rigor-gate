@@ -89,7 +89,7 @@ canary and change only what the bypass needs, so unchanged targets are cache hit
 | canary | fails | NOT_RUN |
 |---|---|---|
 | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts, `structure`: policy-module-without-facts (#31: structure is given every policy table) | mutants |
-| `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant | none |
+| `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant, `structure`: declaration-type-mismatch | none |
 | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
 | `excluded-code` (`product.toml` excludes `core/docs/**`) | `buckfiles`: excluded-code | mutants |
 | `stale-include` (`product.toml` includes `gone/**`) | `buckfiles`: stale-include | mutants |
@@ -199,8 +199,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `crash-oracle` | oracle that only checks for crashes | `mutants`: crash-kill-ratio; `mutants-witness`: crash-kill-ratio | none |
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |
-| `denied-fnptr` | function pointer to a denied symbol | `symbols`: denied-symbol | none |
-| `denied-libc` | denied libc symbol | `symbols`: denied-symbol; `mutants`: survived-mutant | none |
+| `denied-fnptr` | function pointer to a denied symbol | `symbols`: denied-symbol; `structure`: declaration-type-mismatch | none |
+| `denied-libc` | denied libc symbol | `symbols`: denied-symbol; `mutants`: survived-mutant; `structure`: declaration-type-mismatch | none |
 | `extra-hook` | extra exported writable hook | `symbols`: mutable-global-export, unexpected-export | none |
 | `failing-test` | failing test | `tests-release`: test-not-pass; `tests-san`: test-not-pass | mutants |
 | `foreign-test-kill` | a module pinned only by another package's test: the `core_sign` checks move from `//core:core_test` to `//util:core_test` (own-package rule, `docs/grade.md` "Tests") | `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |

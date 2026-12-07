@@ -4,6 +4,9 @@
   "fail": {
     "symbols": [
       "denied-symbol"
+    ],
+    "structure": [
+      "declaration-type-mismatch"
     ]
   }
 }

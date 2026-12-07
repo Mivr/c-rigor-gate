@@ -3,7 +3,7 @@
 #include "buffer.h"
 #include "pyrepr.h"
 
-enum step_kind { STEP_CHOICE_REPR, STEP_CHOICE_LIST, STEP_FLAG, STEP_TEXT, STEP_STRING, STEP_LINE };
+enum step_kind { STEP_CHOICE_REPR, STEP_CHOICE_LIST, STEP_FLAG, STEP_TEXT, STEP_STRING, STEP_LINE, STEP_MAYBE };
 enum field { FIELD_NONE, FIELD_FILE, FIELD_KIND, FIELD_NAME, FIELD_FROM, FIELD_TARGET, FIELD_SCOPE, FIELD_LINKAGE };
 
 struct record_step {
@@ -32,6 +32,9 @@ static const char *const type_keys[] = {"file", "line", "name", "where", "type"}
 static const char *const char_keys[] = {"file", "line", "context"};
 static const char *const catalog_keys[] = {"file", "line", "object"};
 static const char *const catalog_cast_keys[] = {"file", "line", "kind", "type"};
+static const char *const use_keys[] = {"file", "line", "kind", "name"};
+static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
+static const char *const link_kinds[] = {"function", "object"};
 static const char *const pointer_kinds[] = {"byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
                                             "integer-to-pointer", "unknown-pointer"};
 static const char *const int_kinds[] = {"narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int"};
@@ -42,6 +45,8 @@ static const char *const name_linkages[] = {"external", "internal", "none"};
 static const char *const type_wheres[] = {"member", "object", "param", "return", "typedef"};
 static const char *const char_contexts[] = {"arithmetic", "comparison", "shift", "index", "conversion"};
 static const char *const catalog_cast_kinds[] = {"cast", "size"};
+static const char *const use_kinds[] = {"arithmetic", "array",  "call", "cast",          "field",     "global", "indirection", "literal", "member",
+                                        "object",     "offset", "redeclaration", "reference", "size",   "type",        "typeof",  "union"};
 
 static const struct record_step pointer_steps[] = {
     {STEP_CHOICE_REPR, "kind", "bad pointer cast kind ", FIELD_KIND, pointer_kinds, 6}, {STEP_TEXT, "file", "pointer cast file", FIELD_FILE, NULL, 0},
@@ -79,6 +84,15 @@ static const struct record_step catalog_cast_steps[] = {
     {STEP_TEXT, "file", "catalog cast file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "type", "catalog cast type", FIELD_TARGET, NULL, 0}};
 
+static const struct record_step use_steps[] = {
+    {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 17}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
+    {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "contract use name", FIELD_NAME, NULL, 0}};
+
+static const struct record_step link_steps[] = {
+    {STEP_CHOICE_LIST, "kind", "linked kind", FIELD_KIND, link_kinds, 2}, {STEP_FLAG, "defined", "linked defined must be true or false", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "file", "linked file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "name", "linked name", FIELD_NAME, NULL, 0}, {STEP_MAYBE, "type", "linked type", FIELD_TARGET, NULL, 0}};
+
 static const struct record_spec specs[] = {
     {"pointer_casts", "pointer cast", cast_keys, 5, pointer_steps, 5},
     {"int_casts", "integer cast", cast_keys, 5, int_steps, 5},
@@ -89,6 +103,8 @@ static const struct record_spec specs[] = {
     {"plain_chars", "plain char", char_keys, 3, char_steps, 3},
     {"catalogs", "catalog definition", catalog_keys, 3, catalog_steps, 3},
     {"catalog_casts", "catalog cast", catalog_cast_keys, 4, catalog_cast_steps, 4},
+    {"contract_uses", "contract use", use_keys, 4, use_steps, 4},
+    {"linked", "linked declaration", link_keys, 6, link_steps, 6},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)
@@ -125,6 +141,17 @@ static bool run_choice(const struct facts_reader *reader, const struct record_st
     return true;
 }
 
+static bool run_string(const struct facts_reader *reader, const struct record_step *step, struct json_value *value,
+                       struct structure_fact *fact)
+{
+    bool string = value->kind == JSON_STRING;
+    *field_of(fact, step->field) = string ? value->string : text_of("");
+    if (step->kind == STEP_MAYBE) {
+        return string || value->kind == JSON_NULL || facts_fail_with(reader, step->what, " must be a string or null");
+    }
+    return string || facts_fail_with(reader, step->what, " must be a string");
+}
+
 static bool run_step(const struct facts_reader *reader, const struct record_step *step, struct json_value *value,
                      struct structure_fact *fact)
 {
@@ -138,8 +165,8 @@ static bool run_step(const struct facts_reader *reader, const struct record_step
     case STEP_TEXT:
         return structure_text(reader, value, step->what, field_of(fact, step->field));
     case STEP_STRING:
-        *field_of(fact, step->field) = value->string;
-        return value->kind == JSON_STRING || facts_fail_with(reader, step->what, " must be a string");
+    case STEP_MAYBE:
+        return run_string(reader, step, value, fact);
     case STEP_LINE:
         return facts_natural(reader, value, step->what, &fact->line);
     }

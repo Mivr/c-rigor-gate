@@ -6,6 +6,7 @@ c_event_module(
     name = "counter",
     module = "shop.counter",
     srcs = ["counter.c"],
+    contract = ["selftest/scratch_events/ev.h"],
     headers = ["counter.h"],
     exported_deps = [":shop"],
     includes = ["selftest/scratch_events/ev.h", "selftest/scratch_events/shop.h", "selftest/scratch_events/counter.h"],

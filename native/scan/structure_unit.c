@@ -23,6 +23,9 @@ enum unit_option {
     SCANNER,
     PRODUCT_CELL,
     PRODUCT_ROOT,
+    CONTRACT,
+    GLUE,
+    ONLY_FACTS,
     OPTION_COUNT
 };
 
@@ -38,6 +41,9 @@ static const struct option option_table[OPTION_COUNT] = {
     [SCANNER] = {"--cscan", 1, true, {NULL, 0, 0}},
     [PRODUCT_CELL] = {"--product-cell", 1, true, {NULL, 0, 0}},
     [PRODUCT_ROOT] = {"--product-root", 1, true, {NULL, 0, 0}},
+    [CONTRACT] = {"--contract", 1, false, {NULL, 0, 0}},
+    [GLUE] = {"--glue", 1, false, {NULL, 0, 0}},
+    [ONLY_FACTS] = {"--only-facts", 1, false, {NULL, 0, 0}},
 };
 
 struct dump {
@@ -120,6 +126,29 @@ static bool read_request(struct work work, const struct option *options, struct 
     return true;
 }
 
+static bool is_kept(struct text key, const struct list *kept)
+{
+    for (size_t i = 0; i < kept->count; i++) {
+        if (text_equal(key, list_text(kept, i))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void keep_only(struct arena *arena, struct json_value *facts, const struct list *kept)
+{
+    if (kept->count > 0) {
+        json_put_literal(arena, facts, "generated", json_boolean(arena, true));
+    }
+    for (size_t i = 0; kept->count > 0 && i < facts->count; i++) {
+        struct json_member *member = &facts->members[i];
+        if (member->value->kind == JSON_ARRAY && !is_kept(member->key, kept)) {
+            member->value = json_new(arena, JSON_ARRAY);
+        }
+    }
+}
+
 static bool scan_unit(struct work work, const struct option *options, struct list *command)
 {
     struct unit_scan *scan = arena_allocate(work.arena, sizeof *scan);
@@ -133,10 +162,15 @@ static bool scan_unit(struct work work, const struct option *options, struct lis
     if (!structure_files_open(&files, work, &rules) || !read_request(work, options, command, &request)) {
         return false;
     }
+    request.contract = (struct contract_request){&options[CONTRACT].values, &options[GLUE].values};
     memset(scan, 0, sizeof *scan);
     scan->work = work;
     scan->files = &files;
-    return unit_structure(scan, &request, &facts) && tool_write_json(work, option_string(&options[OUTPUT]), facts);
+    if (!unit_structure(scan, &request, &facts)) {
+        return false;
+    }
+    keep_only(work.arena, facts, &options[ONLY_FACTS].values);
+    return tool_write_json(work, option_string(&options[OUTPUT]), facts);
 }
 
 static bool parse_options(struct work work, struct option *options, int argument_count, char **arguments)

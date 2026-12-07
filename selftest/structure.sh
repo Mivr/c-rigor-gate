@@ -113,7 +113,12 @@ gate mutual
 echo "    mutual: cycle across two files: $(json '.findings[0].cycle')"
 check_red macrorec recursion
 check_red cleanuprec recursion
-check_red asmrec recursion
+gate asmrec
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch","recursion"]' ] && [ "$(nfind)" = 2 ] ||
+  fail "$CUR: asmrec gave $(rules)" "$out/gate.log"
+tool holds '[.findings[] | select(.rule == "declaration-type-mismatch") | [.name, .why]] == [["hop", "undefined"]]' "$out/result.json" ||
+  fail "$CUR: the asm-labelled declaration of asmrec is not undefined"
+echo "    asmrec -> recursion, and hop (another name of loop_fn only at link time) -> declaration-type-mismatch (undefined)"
 check_red aliasrec recursion
 
 begin "RED (B1): a cycle across two modules"
@@ -121,8 +126,9 @@ gate xa xb
 [ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["recursion"]' ] && [ "$(nfind)" = 1 ] || fail "$CUR: expected one recursion finding" "$out/gate.log"
 echo "    $(json '.findings[0].cycle')"
 gate xa
-[ "$GATE_CODE" = 0 ] || fail "$CUR: xa alone has no cycle, the callee is not in the product" "$out/gate.log"
-echo "    xa alone: no cycle (a callee the product does not define is a leaf)"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch"]' ] && [ "$(json '.findings[0].why')" = undefined ] ||
+  fail "$CUR: xa alone has no cycle, and its callee is undefined: $(rules)" "$out/gate.log"
+echo "    xa alone: no cycle (a callee the product does not define is a leaf), the callee's declaration is undefined"
 
 begin "RED (B1): indirect calls: a pointer cycle, and a callback handed to code outside the product"
 check_red fpcycle indirect-cycle-possible
@@ -266,7 +272,7 @@ printf '[module."%s:other"]\n' "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
 [ $? = 1 ] && [ "$(rules)" = '["module-not-in-policy","policy-module-without-facts"]' ] || fail "$CUR: facts without a policy module must fail" "$out/gate.log"
 gate xb
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch","missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
 tool holds '.units | list | length > 0' "$out/facts/selfrec.json" && jq -c '.units = []' "$out/facts/selfrec.json" > "$out/case/partial.json" || fail "$CUR: cannot make a partial file"
 rm -f "$out/case/clean.json"
 printf '[module."%s:selfrec"]\n' "$pkg" > "$out/policy.toml"
@@ -299,6 +305,52 @@ wpath="$(awk -v t="$pkg/wrapper:wrap_s" 'index($1, t) {print $2}' "$out/wrap.log
 tool holds '.units[0] | (.src | endswith("wrapper/wrap.c")) and (.functions | INDEX(.name) | keys == ["wrap_sum", "wrap_twice"] and all(.[]; .file | endswith("wrapimpl.h")))
   and any(.files[]; .lines == 2 and (.path | endswith("wrap.c")))' "$wpath" || fail "$CUR: the wrapper's functions are not reported under the header"
 echo "    wrap.c (2 lines) is listed; wrap_sum and wrap_twice are reported under wrapimpl.h"
+
+begin "a generated library's definitions are facts: its header agrees with them, a product's own extern of another type does not"
+lpkg="$pkg/linked"
+run "$out/linked.log" build "$lpkg:blob_structure" "$lpkg:mode_structure" "$lpkg:user_structure" "$lpkg:hand_structure" --show-full-output ||
+  fail "$CUR: buck2 build failed" "$out/linked.log"
+for name in blob mode user hand; do
+  path="$(awk -v t="$lpkg:${name}_structure" 'index($1, t) {print $2}' "$out/linked.log" | tail -1)"
+  [ -f "$path" ] || fail "$CUR: no facts for $name: '$path'" "$out/linked.log"
+  cp "$path" "$out/facts/linked_$name.json"
+done
+tool holds '.units | length == 1 and .[0].generated == true and (.[0].functions | length) == 0 and (.[0].files | length) == 0
+  and ([.[0].linked[] | select(.defined) | [.name, .type]] == [["linked_blob", "const unsigned char [37]"], ["linked_blob_len", "const unsigned long"]])' \
+  "$out/facts/linked_blob.json" || fail "$CUR: the generated unit of the c_embed does not hold only its definitions"
+run "$out/gen.log" build "$lpkg:blob__gen[c]" --show-full-output || fail "$CUR: the generated source of the c_embed did not build" "$out/gen.log"
+gen="$(awk -v t="$lpkg:blob__gen[c]" 'index($1, t) {print $2}' "$out/gen.log" | tail -1)"
+[ -f "$gen" ] || fail "$CUR: no generated source: '$gen'" "$out/gen.log"
+# branch <1|0>: the generated source as the scan (RIGOR_SCAN_TYPES defined) or the build sees it, the definitions only
+branch() {
+  awk -v scan="$1" '/^#ifdef RIGOR_SCAN_TYPES$/ { inside = 1; keep = scan; next } inside && /^#else$/ { keep = !scan; next }
+    inside && /^#endif$/ { inside = 0; next } !inside || keep' "$gen" | grep '^const '
+}
+[ "$(branch 1)" = "$(branch 0)" ] && [ "$(branch 0)" = $'const unsigned char linked_blob[37] = {\nconst size_t linked_blob_len = 37;' ] ||
+  fail "$CUR: the scan and the build do not define the same: '$(branch 1)' / '$(branch 0)'"
+echo "    the scan and the build of blob.c define the same: $(branch 0 | head -1) and linked_blob_len"
+linked_gate() {
+  rm -rf "$out/case"; mkdir -p "$out/case"
+  : > "$out/policy.toml"
+  local n
+  for n in "$@"; do
+    cp "$out/facts/linked_$n.json" "$out/case/$n.json"
+    printf '[module."%s:%s"]\n' "$lpkg" "$n" >> "$out/policy.toml"
+  done
+  "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
+  GATE_CODE=$?
+}
+tool holds '[.units[0].linked[] | select(.defined) | [.name, .type]] == [["mode_decode", "_Bool (unsigned int, enum mode *)"]]' \
+  "$out/facts/linked_mode.json" || fail "$CUR: the generated unit of the c_enum does not hold its decoder"
+linked_gate blob mode user
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: the generated headers' declarations do not agree (exit $GATE_CODE)" "$out/gate.log"
+echo "    blob.h and mode.h declare what the generated blob.c and mode.c define; no finding"
+linked_gate blob hand
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch"]' ] && [ "$(nfind)" = 1 ] ||
+  fail "$CUR: the hand-written extern gave $(rules) (exit $GATE_CODE)" "$out/gate.log"
+tool holds '.findings[0] | .name == "linked_blob_len" and .why == "type" and .type == "const unsigned int" and .definition_type == "const unsigned long"' \
+  "$out/result.json" || fail "$CUR: not the finding of the hand-written extern"
+echo "    hand.c: extern const uint32_t linked_blob_len -> declaration-type-mismatch (type), the definition is const unsigned long"
 
 begin "WARM: an unchanged tree executes no action"
 build_all "$out/build2.log" || fail "$CUR: buck2 build failed" "$out/build2.log"
