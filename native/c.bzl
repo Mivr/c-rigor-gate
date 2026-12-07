@@ -7,6 +7,8 @@ A farm action costs seconds of waiting for a fraction of a second of work (#460)
 chunks of CHUNK, one action each, and a program archives its libraries and links in one action. Every source is compiled
 with the command a per-file action ran (`compile.sh`), and the archives and the link are those of the prelude's rules, in
 the same order (`link.sh`): the programs are the same bytes.
+A compile sees the other sources of its part (`__has_include` of a sibling `.c` depends on the part it falls into), and the gate's
+code includes no `.c`. Two sources or two headers of one library with the same file name fail the analysis.
 """
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
@@ -55,8 +57,12 @@ def _compile_flags():
 def _header_tree(ctx: AnalysisContext):
     if not ctx.attrs.headers:
         return None
-    files = {header.basename: header for header in ctx.attrs.headers}
-    tree = ctx.actions.symlinked_dir("buck-headers", files)
+    files = {}
+    for header in ctx.attrs.headers:
+        if header.basename in files:
+            fail("{}: two headers named {}: one include tree holds one file of a name".format(ctx.label, header.basename))
+        files[header.basename] = header
+    tree =ctx.actions.symlinked_dir("buck-headers", files)
     return struct(tree = tree, package = ctx.label.package, files = ctx.attrs.headers)
 
 def _includes(own, deps):
