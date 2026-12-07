@@ -1882,6 +1882,26 @@ M 100644 inline struct-structure-twice/case/policy.toml
 data 23
 [module."//core:core"]
 
+M 100644 inline struct-tag-members/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-tag-members/case/structure/000.json
+data 1755
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c","core/other.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f","key":"f","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"contract_uses":[],"linked":[{"file":"core/core.h","line":2,"name":"work","kind":"struct","defined":true,"type":"struct { long tag; struct ev_out * out; }"},{"file":"core/core.h","line":3,"name":"same","kind":"struct","defined":true,"type":"struct { int count; }"},{"file":"core/core.h","line":4,"name":"first","kind":"struct","defined":true,"type":"struct { int count; }"},{"file":"core/core.h","line":5,"name":"shape","kind":"struct","defined":true,"type":"struct { int count; }"},{"file":"core/core.h","line":6,"name":"step","kind":"function","defined":false,"type":"void (struct work *)"},{"file":"core/core.c","line":2,"name":"inner","kind":"struct","defined":true,"type":"struct { int bits : 3; }"}]},{"src":"core/other.c","files":[{"path":"core/other.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f","key":"f","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"contract_uses":[],"linked":[{"file":"core/core.h","line":2,"name":"work","kind":"struct","defined":true,"type":"struct { long tag; struct ev_out * out; }"},{"file":"core/other.c","line":2,"name":"inner","kind":"struct","defined":true,"type":"struct { int bits : 4; }"}]}]}
+
+M 100644 inline struct-tag-members/case/structure/001.json
+data 1024
+{"schema":1,"label":"//util:util","kind":"c_library","deps":["//core:core"],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"linked":[{"file":"util/util.c","line":2,"name":"work","kind":"struct","defined":true,"type":"struct { long tag; unsigned long raw; }"},{"file":"util/util.c","line":3,"name":"same","kind":"struct","defined":true,"type":"struct { int count; }"},{"file":"util/util.c","line":4,"name":"second","kind":"struct","defined":true,"type":"struct { long count; }"},{"file":"util/util.c","line":5,"name":"shape","kind":"union","defined":true,"type":"union { int count; }"},{"file":"util/util.c","line":6,"name":"step","kind":"function","defined":true,"type":"void (struct work *)"}]}]}
+
+M 100644 inline struct-tag-members/case/structure/002.json
+data 346
+{"schema":1,"label":"//alone:alone","kind":"c_library","deps":[],"srcs":["alone/alone.c"],"units":[{"src":"alone/alone.c","files":[{"path":"alone/alone.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[],"linked":[{"file":"alone/alone.c","line":2,"name":"work","kind":"struct","defined":true,"type":"struct { char raw; }"}]}]}
+
+M 100644 inline struct-tag-members/note
+data 762
+rigor-c only (#573, after G4f): a struct or union tag defined with other members (names, types, order, bit-widths) in units that a program links together is declaration-type-mismatch, why members, one finding per definition against the first other one, both sides reported: two units may each compile cleanly while one keeps a handle where the other reads an integer through a pointer of the same tag, and linked function types name the tag alone. work differs between core and util (util depends on core); same is defined alike; first and second are different tags; shape is a struct in core and a union in util; inner differs between two units of core (a module links with itself); alone defines work its own way and links with neither, so it is not compared.
+
 M 100644 inline struct-test-limits/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2699,6 +2719,10 @@ C "struct-built-missing/case/structure/000.json" struct-structure-twice/case/str
 C "struct-built-missing/case/structure/000.json" struct-structure-twice/case/structure/001.json
 C "struct-binary-same-main/run" struct-structure-twice/run
 C "struct-binary-same-main/work" struct-structure-twice/work
+C "struct-binary-same-main/case/manifest.json" struct-tag-members/case/manifest.json
+C "struct-declaration-type-mismatch/case/plan.json" struct-tag-members/case/plan.json
+C "struct-binary-same-main/run" struct-tag-members/run
+C "struct-binary-same-main/work" struct-tag-members/work
 C "struct-binary-same-main/case/manifest.json" struct-test-limits/case/manifest.json
 C "struct-recursion-test-exempt/case/plan.json" struct-test-limits/case/plan.json
 C "struct-binary-same-main/run" struct-test-limits/run
@@ -5416,6 +5440,22 @@ d case/tree
 M 100644 inline struct-structure-twice/work/out.json
 data 241
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: <structure policy> is not valid TOML: Cannot declare ('module', '//core:core') twice (at line 3, column 22)"},"status":"FAIL"}
+
+M 100644 inline struct-tag-members/exit
+data 2
+1
+
+M 100644 inline struct-tag-members/stdout
+data 28
+structure FAIL (6 findings)
+
+M 100644 inline struct-tag-members/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-tag-members/work/out.json
+data 2363
+{"findings":[{"definition_file":"core/core.c","definition_kind":"struct","definition_line":2,"definition_type":"struct { int bits : 3; }","file":"core/other.c","kind":"struct","line":2,"module":"//core:core","name":"inner","rule":"declaration-type-mismatch","severity":"error","type":"struct { int bits : 4; }","why":"members"},{"definition_file":"core/core.h","definition_kind":"struct","definition_line":2,"definition_type":"struct { long tag; struct ev_out * out; }","file":"util/util.c","kind":"struct","line":2,"module":"//util:util","name":"work","rule":"declaration-type-mismatch","severity":"error","type":"struct { long tag; unsigned long raw; }","why":"members"},{"definition_file":"core/core.h","definition_kind":"struct","definition_line":5,"definition_type":"struct { int count; }","file":"util/util.c","kind":"union","line":5,"module":"//util:util","name":"shape","rule":"declaration-type-mismatch","severity":"error","type":"union { int count; }","why":"members"},{"definition_file":"core/other.c","definition_kind":"struct","definition_line":2,"definition_type":"struct { int bits : 4; }","file":"core/core.c","kind":"struct","line":2,"module":"//core:core","name":"inner","rule":"declaration-type-mismatch","severity":"error","type":"struct { int bits : 3; }","why":"members"},{"definition_file":"util/util.c","definition_kind":"struct","definition_line":2,"definition_type":"struct { long tag; unsigned long raw; }","file":"core/core.h","kind":"struct","line":2,"module":"//core:core","name":"work","rule":"declaration-type-mismatch","severity":"error","type":"struct { long tag; struct ev_out * out; }","why":"members"},{"definition_file":"util/util.c","definition_kind":"union","definition_line":5,"definition_type":"union { int count; }","file":"core/core.h","kind":"struct","line":5,"module":"//core:core","name":"shape","rule":"declaration-type-mismatch","severity":"error","type":"struct { int count; }","why":"members"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//alone:alone":{"functions":0},"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-test-limits/exit
 data 2

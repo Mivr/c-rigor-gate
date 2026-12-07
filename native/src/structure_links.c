@@ -51,7 +51,12 @@ static int compare_found(const void *left, const void *right)
     return order != 0 ? order : compare_definitions(first->definition, second->definition);
 }
 
-static struct link_rows collect(struct structure_model *model)
+static bool is_tag(const struct structure_fact *fact)
+{
+    return text_is(fact->kind, "struct") || text_is(fact->kind, "union");
+}
+
+static struct link_rows collect(struct structure_model *model, bool tags)
 {
     struct link_rows rows = {NULL, 0};
     size_t total = 0;
@@ -62,7 +67,9 @@ static struct link_rows collect(struct structure_model *model)
     for (size_t i = 0; i < model->unit_count; i++) {
         const struct structure_facts *linked = &model->units[i].unit->linked;
         for (size_t j = 0; j < linked->count; j++) {
-            rows.items[rows.count++] = (struct link_row){model->units[i].module, &linked->items[j], NULL, ""};
+            if (is_tag(&linked->items[j]) == tags) {
+                rows.items[rows.count++] = (struct link_row){model->units[i].module, &linked->items[j], NULL, ""};
+            }
         }
     }
     return rows;
@@ -161,22 +168,39 @@ static void note_alone(struct link_scan *scan, size_t start, size_t end)
     }
 }
 
-static void pair_all(struct link_scan *scan)
+static void pair_tag(struct link_scan *scan, size_t row, size_t start, size_t end)
 {
-    for (size_t start = 0, end = 0; start < scan->rows->count; start = end) {
-        end = group_end(scan->rows, start);
-        note_alone(scan, start, end);
-        pair_up(scan, start, end);
+    const struct link_row *items = scan->rows->items;
+    for (size_t j = start; j < end; j++) {
+        bool together = j != row && structure_linked(scan->linking, items[row].module, items[j].module);
+        if (together && !text_equal(items[row].fact->target, items[j].fact->target)) {
+            add_found(scan, &items[row], items[j].fact, "members");
+            return;
+        }
     }
 }
 
-static struct link_rows mismatches(struct structure_model *model, const struct link_rows *rows)
+static void pair_all(struct link_scan *scan, bool tags)
+{
+    for (size_t start = 0, end = 0; start < scan->rows->count; start = end) {
+        end = group_end(scan->rows, start);
+        for (size_t i = start; tags && i < end; i++) {
+            pair_tag(scan, i, start, end);
+        }
+        if (!tags) {
+            note_alone(scan, start, end);
+            pair_up(scan, start, end);
+        }
+    }
+}
+
+static struct link_rows mismatches(struct structure_model *model, const struct link_rows *rows, bool tags)
 {
     struct link_scan scan = {rows, structure_linking_build(model), {NULL, 0}};
-    pair_all(&scan);
+    pair_all(&scan, tags);
     scan.found.items = arena_allocate(model->arena, (scan.found.count + 1) * sizeof *scan.found.items);
     scan.found.count = 0;
-    pair_all(&scan);
+    pair_all(&scan, tags);
     return scan.found;
 }
 
@@ -207,15 +231,21 @@ static void emit(struct structure_model *model, const struct link_row *row)
     }
 }
 
-void structure_link_findings(struct structure_model *model)
+static void link_findings(struct structure_model *model, bool tags)
 {
-    struct link_rows rows = collect(model);
+    struct link_rows rows = collect(model, tags);
     qsort(rows.items, rows.count, sizeof *rows.items, compare_links);
-    struct link_rows found = mismatches(model, &rows);
+    struct link_rows found = mismatches(model, &rows, tags);
     qsort(found.items, found.count, sizeof *found.items, compare_found);
     for (size_t i = 0; i < found.count; i++) {
         if (i == 0 || compare_found(&found.items[i - 1], &found.items[i]) != 0) {
             emit(model, &found.items[i]);
         }
     }
+}
+
+void structure_link_findings(struct structure_model *model)
+{
+    link_findings(model, false);
+    link_findings(model, true);
 }
