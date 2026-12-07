@@ -569,8 +569,11 @@ sealed `-Wpedantic` is the second defence. Canaries: `include-variant-mode-heade
 names depends on the directories around the product, not on its own tree, and the gate does not fix those directories. A
 segment is `..` between characters that cannot be part of a file name, with a `/` on at least one side: `a..b`, `...`
 (a variadic macro) and a `..` in a comment are not refused. A product names its headers from a package root, so no
-product needs one. Cases: the `refusals` probe of `scan/probe.cases` and the judge case `struct-header-parent-segment`.
-Canaries: `parent-segment` (red) and `parent-segment-green`.
+product needs one. An operand built by a macro from pieces that are each free of `..` is not a single text to look
+at; `macro-shape` refuses the macros that would build it (a product `#define` has no `#` or `##` and is not only
+punctuators, so `#define DOT .` is refused). Cases: the `refusals`
+probe of `scan/probe.cases` and the judge case `struct-header-parent-segment`. Canaries: `parent-segment` (red) and
+`parent-segment-green`.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker
