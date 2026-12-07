@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { PY_STACK_LIMIT = 6000 };
+enum { PY_STACK_LIMIT = 6000, PY_MEMO_ROWS_FIRST = 256 };
 
 const struct py_token *py_peek(const struct py_parser *parser)
 {
@@ -96,21 +96,64 @@ struct py_node *py_fail(struct py_parser *parser, size_t mark)
     return NULL;
 }
 
-struct py_node *py_memoized(struct py_parser *parser, enum py_memo_rule rule, py_rule *parse)
+static void memo_grow(struct py_parser *parser, size_t rows)
 {
-    size_t start = parser->position;
-    struct py_memo *memo = &parser->memo[start * PY_MEMO_COUNT + rule];
-    if (parser->failed) {
-        return NULL;
+    size_t grown = parser->memo_rows * 2 > rows ? parser->memo_rows * 2 : rows + PY_MEMO_ROWS_FIRST;
+    struct py_memo *memo = arena_allocate(parser->arena, grown * PY_MEMO_COUNT * sizeof *memo);
+    memset(memo, 0, grown * PY_MEMO_COUNT * sizeof *memo);
+    if (parser->memo_used > 0) {
+        memcpy(memo, parser->memo, parser->memo_used * PY_MEMO_COUNT * sizeof *memo);
     }
-    if (memo->done) {
-        parser->position = memo->end;
-        return memo->node;
+    parser->memo = memo;
+    parser->memo_rows = grown;
+}
+
+static struct py_memo *memo_at(struct py_parser *parser, size_t start, enum py_memo_rule rule)
+{
+    size_t row = start - parser->memo_base;
+    if (row >= parser->memo_rows) {
+        memo_grow(parser, row + 1);
     }
+    if (row >= parser->memo_used) {
+        parser->memo_used = row + 1;
+    }
+    return &parser->memo[row * PY_MEMO_COUNT + rule];
+}
+
+void py_memo_restart(struct py_parser *parser)
+{
+    if (parser->memo_used > 0) {
+        memset(parser->memo, 0, parser->memo_used * PY_MEMO_COUNT * sizeof *parser->memo);
+    }
+    parser->memo_base = parser->position;
+    parser->memo_used = 0;
+}
+
+static struct py_node *parse_from(struct py_parser *parser, size_t start, py_rule *parse)
+{
     struct py_node *node = parse(parser);
     if (node == NULL) {
         parser->position = start;
     }
+    return node;
+}
+
+struct py_node *py_memoized(struct py_parser *parser, enum py_memo_rule rule, py_rule *parse)
+{
+    size_t start = parser->position;
+    if (parser->failed) {
+        return NULL;
+    }
+    if (start < parser->memo_base) {
+        return parse_from(parser, start, parse);
+    }
+    const struct py_memo *seen = memo_at(parser, start, rule);
+    if (seen->done) {
+        parser->position = seen->end;
+        return seen->node;
+    }
+    struct py_node *node = parse_from(parser, start, parse);
+    struct py_memo *memo = memo_at(parser, start, rule);
     memo->done = true;
     memo->end = parser->position;
     memo->node = node;
@@ -192,9 +235,6 @@ static void parser_start(struct py_parser *parser, struct arena *arena, const st
     parser->arena = arena;
     parser->tokens = tokens->items;
     parser->count = tokens->count;
-    size_t size = tokens->count * PY_MEMO_COUNT * sizeof *parser->memo;
-    parser->memo = arena_allocate(arena, size);
-    memset(parser->memo, 0, size);
 }
 
 enum py_parse_result py_parse(struct arena *arena, struct text bytes, size_t height_limit, struct py_node **module)
@@ -207,7 +247,7 @@ enum py_parse_result py_parse(struct arena *arena, struct text bytes, size_t hei
     struct py_parser parser;
     parser_start(&parser, arena, &tokens);
     struct py_list body = {NULL, 0, 0};
-    py_statements(&parser, &body);
+    py_module_statements(&parser, &body);
     if (parser.failed || !py_take_kind(&parser, PY_TOKEN_END)) {
         return PY_PARSE_ERROR;
     }

@@ -37,6 +37,9 @@ struct py_parser {
     bool undecided;
     long depth;
     struct py_memo *memo;
+    size_t memo_base;
+    size_t memo_rows;
+    size_t memo_used;
 };
 
 struct py_list {
@@ -61,6 +64,8 @@ void py_leave(struct py_parser *parser, long weight);
 struct py_node *py_weighted(struct py_parser *parser, py_rule *rule, long weight);
 struct py_node *py_fail(struct py_parser *parser, size_t mark);
 struct py_node *py_memoized(struct py_parser *parser, enum py_memo_rule rule, py_rule *parse);
+void py_memo_restart(struct py_parser *parser);
+bool py_module_statements(struct py_parser *parser, struct py_list *list);
 
 struct py_node *py_new(struct py_parser *parser, enum py_kind kind, size_t line);
 struct py_node *py_add(struct py_parser *parser, struct py_node *node, struct py_node *child);
