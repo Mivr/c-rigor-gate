@@ -44,4 +44,10 @@ cat "$tools"
 if [ -e "$out/opens.so" ]; then # a release build: the sanitizers do not go with it
   "$here/tests/oracle/trace_test" "$out"
   prove "$here/tests/grade_looks" "$here/tests/judge_looks" "$here/tests/judge_scale" :: "$out"
+else # a san build: ASan stops a read of what arena_clear took back
+  said=$("$out/arena_test" --read-after-clear 2>&1) || true
+  case "$said" in
+    *use-after-poison*) ;;
+    *) echo "arena_test --read-after-clear: no use-after-poison: $said" && exit 1 ;;
+  esac
 fi
