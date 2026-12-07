@@ -141,13 +141,34 @@ begin "each kind of action in rules/ either runs only the gate's programs or may
 # A Timeout of an action of the first list is the farm's failure (native/grade/event_log.c); of every other kind, the product's. These may run a compiler,
 # a linker or the product, so the product can make them slow:
 product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_inert cov_report c_structure_unit ctest_results fuzz_run
-mutant_compile_o0 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
+mutant_compile mutant_compile_o0 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
+# category_kinds: every kind that the `category =` lines of the standard input (FILE:LINE:TEXT) name, both branches of a conditional too. A value that is
+# not one string, or strings chosen by `if ... else`, cannot be read here: it is printed as FILE:LINE: [VALUE]
+category_kinds() {
+  local file number text value
+  while IFS=: read -r file number text; do
+    value=$(sed -E 's/.*\bcategory *= *//; s/^(("[^"]*"|[^",)])*).*/\1/; s/ *$//' <<< "$text")
+    if grep -qxE '"[a-z_0-9]+"( if [^"]+ else "[a-z_0-9]+")*' <<< "$value"; then strings <<< "$value"; else echo "$file:$number: [$value]"; fi
+  done
+}
+category_kinds > "$out/kinds" << 'END'
+t.bzl:1:    ctx.actions.run(cmd, category = "plain", identifier = name)
+t.bzl:2:        category = "product_kind" if extra else "gate_only_else",
+t.bzl:3:        category = kind,
+t.bzl:4:        category = "a" + suffix,
+t.bzl:5:        category =
+END
+printf '%s\n' plain product_kind gate_only_else 't.bzl:3: [kind]' 't.bzl:4: ["a" + suffix]' 't.bzl:5: []' > "$out/wanted"
+same "$out/kinds" "$out/wanted"
 sed -n '/gate_only_kinds\[\] = {/,/};/p' native/grade/event_log.c | strings | sort > "$out/gate-kinds"
 tr ' ' '\n' <<< "$product_kinds" | grep . | sort > "$out/product-kinds"
 comm -12 "$out/gate-kinds" "$out/product-kinds" > "$out/left"
 none
 sort -m "$out/gate-kinds" "$out/product-kinds" > "$out/listed-kinds"
-git grep -hoE 'category = "[a-z_0-9]+"' -- rules | strings | sort -u > "$out/used-kinds"
+git grep -nE '\bcategory *=' -- rules | category_kinds > "$out/kinds"
+grep -v '^[a-z_0-9]*$' "$out/kinds" > "$out/left"
+none
+grep -x '[a-z_0-9]*' "$out/kinds" | sort -u > "$out/used-kinds"
 same "$out/used-kinds" "$out/listed-kinds"
 
 begin "sim/inv/wire_consts.h has the constants of policy/sim_constants.toml"
