@@ -462,8 +462,12 @@ M 100644 inline check-fuzz-options/case/results/t0.verdict
 data 10
 fail rc=1
 
+M 100644 inline check-fuzz-options/note
+data 129
+rigor fuzz takes --tier, the grade's tier, whose budget a stats.json must name (#628 review); the gate at 64b6e93 had no --tier.
+
 M 100644 inline check-fuzz-options/run
-data 3868
+data 4097
 . ../steps
 mkdir -p keys
 r 1 "$BIN/rigor" fuzz --results "$CASE"/results --policy "$CASE"/policy.toml --facts "$CASE"/facts --product-root ''
@@ -496,6 +500,8 @@ r 27 "$BIN/rigor" fuzz --results "$CASE"/results --policy "$CASE"/policy.toml --
 r 28 "$BIN/rigor" fuzz --results "$CASE"/results --policy "$CASE"/policy.toml --facts "$CASE"/none --product-root x
 r 29 "$BIN/rigor" fuzz --results "$CASE"/none --policy "$CASE"/policy.toml --facts "$CASE"/facts --product-root x
 r 30 "$BIN/rigor" fuzz --results "$CASE"/none --policy "$CASE"/policy.toml --facts "$CASE"/facts --regressions "$CASE"/none
+r 31 "$BIN/rigor" fuzz --results "$CASE"/results --policy "$CASE"/policy.toml --facts "$CASE"/facts --tier weekly
+r 32 "$BIN/rigor" fuzz --results "$CASE"/results --policy "$CASE"/policy.toml --facts "$CASE"/facts --tier nightly
 end
 
 M 100644 inline check-guards-at-cap/case/facts/000.json
@@ -1271,6 +1277,10 @@ allow_unions = 1
 M 100644 inline check-structure-unions/case/policy.toml
 data 23
 [module."//core:core"]
+
+M 100644 inline check-usage/note
+data 274
+rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). The rest is what the Python gate at 64b6e93 answered. rigor fuzz takes --tier (#628).
 
 M 100644 inline check-usage/run
 data 448
@@ -5602,7 +5612,6 @@ C "check-no-gate-lists/case/structure" check-structure-unions/case/structure
 C "check-structure-policy-depth/run" check-structure-unions/run
 C "check-buckfiles-options/steps" check-structure-unions/steps
 C "check-buckfiles-options/case/bin" check-usage/case/bin
-C "check-oracle-options/note" check-usage/note
 C "check-buckfiles-options/steps" check-usage/steps
 C "check-buckfiles-options/case/bin" judged-fuzz-budget-partial-replay/case/bin
 C "check-fuzz-options/case/facts" judged-fuzz-budget-partial-replay/case/facts
@@ -7054,6 +7063,26 @@ data 89
 rigor: internal error: InternalError: fuzz: @CASE@/none: results path is not a directory
 
 M 100644 inline check-fuzz-options/work/30.exit
+data 2
+2
+
+M 100644 inline check-fuzz-options/work/31.err
+data 365
+usage: rigor fuzz [-h] --results RESULTS --policy POLICY --facts FACTS
+                  [--applicability T.json] [--regressions REGRESSIONS]
+                  [--product-cell PRODUCT_CELL] [--product-root PRODUCT_ROOT]
+                  [--tier {merge,nightly}] [--out OUT]
+rigor fuzz: error: argument --tier: invalid choice: 'weekly' (choose from merge, nightly)
+
+M 100644 inline check-fuzz-options/work/31.exit
+data 2
+2
+
+M 100644 inline check-fuzz-options/work/32.err
+data 199
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)
+
+M 100644 inline check-fuzz-options/work/32.exit
 data 2
 2
 
@@ -8852,11 +8881,11 @@ data 2
 2
 
 M 100644 inline check-usage/work/10.err
-data 336
+data 361
 usage: rigor fuzz [-h] --results RESULTS --policy POLICY --facts FACTS
                   [--applicability T.json] [--regressions REGRESSIONS]
                   [--product-cell PRODUCT_CELL] [--product-root PRODUCT_ROOT]
-                  [--out OUT]
+                  [--tier {merge,nightly}] [--out OUT]
 rigor fuzz: error: the following arguments are required: --results, --policy, --facts
 
 M 100644 inline check-usage/work/10.exit
@@ -8864,11 +8893,11 @@ data 2
 2
 
 M 100644 inline check-usage/work/11.err
-data 325
+data 350
 usage: rigor fuzz [-h] --results RESULTS --policy POLICY --facts FACTS
                   [--applicability T.json] [--regressions REGRESSIONS]
                   [--product-cell PRODUCT_CELL] [--product-root PRODUCT_ROOT]
-                  [--out OUT]
+                  [--tier {merge,nightly}] [--out OUT]
 rigor fuzz: error: the following arguments are required: --policy, --facts
 
 M 100644 inline check-usage/work/11.exit

@@ -35,12 +35,13 @@ static bool stats_counts(struct fuzz_run *run, const char *path, const struct js
     return true;
 }
 
-static bool budget_bounded(const struct json_value *stats)
+static bool budget_bounded(const struct fuzz_run *run, const struct json_value *stats)
 {
     const struct json_value *budget = json_get_literal(stats, "budget");
     const struct json_value *tier = json_get_literal(stats, "tier_budget");
-    bool tier_bounded = tier->digits.length == 0 && tier->integer <= FUZZ_MAX_RUNS;
-    return tier_bounded && !json_natural_below(budget, FUZZ_FLOOR_RUNS) && json_integer_compare(budget, tier) <= 0;
+    bool known = json_number_equals(tier, FUZZ_MERGE_RUNS) || json_number_equals(tier, FUZZ_NIGHTLY_RUNS);
+    bool wanted = run->tier_budget == 0 || json_number_equals(tier, run->tier_budget);
+    return known && wanted && !json_natural_below(budget, FUZZ_FLOOR_RUNS) && json_integer_compare(budget, tier) <= 0;
 }
 
 static bool load_stats(struct fuzz_run *run, const char *path, const struct json_value **stats)
@@ -59,8 +60,8 @@ static bool load_stats(struct fuzz_run *run, const char *path, const struct json
     if (!stats_counts(run, path, document)) {
         return false;
     }
-    const char *why = "budget must be in [10000, tier_budget], tier_budget at most 2000000";
-    return budget_bounded(document) || fuzz_fail(run->context, text_of(path), why);
+    const char *why = "budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)";
+    return budget_bounded(run, document) || fuzz_fail(run->context, text_of(path), why);
 }
 
 static bool load_verdict(struct fuzz_run *run, const char *path, bool *passed)

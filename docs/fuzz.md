@@ -176,9 +176,11 @@ These are the outputs of the run action; `rigor grade` collects them.
 | `fuzz-empty-corpus` (`target`) | info | the target has no corpus |
 
 Findings are sorted and byte-identical on rerun; counts (`runs_done`, `corpus_files`, `replayed`) go to `metadata` only.
-A `stats.json` whose `budget` is below 10,000 or above its `tier_budget`, whose `tier_budget` is above 2,000,000, or whose passing
-`runs_done` is above its `budget`, is refused (internal error). `FUZZ_FLOOR_RUNS` and `FUZZ_MAX_RUNS` are in `native/src/fuzz.h`
-and in `rules/fuzz.bzl`; `selftest/files.sh` compares the two files.
+A `stats.json` whose `budget` is below 10,000 or above its `tier_budget`, whose `tier_budget` is not the budget of the grade's tier
+(200,000 at merge, 2,000,000 at nightly; the judge's plan names the tier, and `rigor fuzz --tier` does outside a grade; without it
+either tier's budget is taken), or whose passing `runs_done` is above its `budget`, is refused (internal error). `FUZZ_FLOOR_RUNS`,
+`FUZZ_MERGE_RUNS`, `FUZZ_NIGHTLY_RUNS` and `FUZZ_MAX_RUNS` are in `native/src/fuzz.h` and in `rules/fuzz.bzl`; `selftest/files.sh`
+compares the two files.
 
 ## What stops a crashing input from being deleted
 
@@ -227,7 +229,9 @@ deletion, so the entry is part of the fix.
   3,300 s at nightly (`FUZZ_NIGHTLY_SECONDS`). It is a hang guard, not a budget. With 300 s for the replay and the start
   (`FUZZ_START_SECONDS`) it stays within the quiet limit of a Buck2 command in a grade, 900 s at merge and 3,600 s at nightly
   ([grade.md](grade.md)): an action that runs alone for longer stops the grade with exit 2, and a fuzz run is often the last action
-  left. `selftest/files.sh` checks both sums against `native/grade/tree_limits.c`, so the two cannot drift apart. A run that reaches
+  left. `selftest/files.sh` checks both sums against `native/grade/tree_limits.c`, so the two cannot drift apart. The 300 s are
+  an assumption: the replay has no time limit of its own, so a corpus too slow to replay in them stops the grade at the quiet limit,
+  which fails closed (exit 2). A run that reaches
   the guard before its budget ends there: libFuzzer prints `Done N runs` with N below the budget, its report says `time: the run
   reached the hang guard of S s after N of M runs`, `stats.json` holds the runs it did, and the target is `fuzz-budget-short` (its
   test fails too). It must get faster or declare `runs`. Only such a run depends on the speed of the worker.

@@ -66,12 +66,23 @@ static bool read_root(struct fuzz_run *run, const struct fuzz_inputs *inputs)
     return run->cell_is_root || named || refuse_root(run, inputs);
 }
 
+static bool read_tier(struct fuzz_run *run, const char *tier)
+{
+    run->tier_budget = 0;
+    if (tier == NULL) {
+        return true;
+    }
+    run->tier_budget = strcmp(tier, "merge") == 0 ? FUZZ_MERGE_RUNS : 0;
+    run->tier_budget = strcmp(tier, "nightly") == 0 ? FUZZ_NIGHTLY_RUNS : run->tier_budget;
+    return run->tier_budget != 0 || fuzz_fail(run->context, text_of("tier"), "must be merge or nightly");
+}
+
 static bool run_gate(struct fuzz_run *run, const struct fuzz_inputs *inputs, size_t policy_frames)
 {
     run->required.count = 0;
     if (!fuzz_load_policy(run, inputs->policy, policy_frames) ||
         !facts_load_directory(run->context->arena, inputs->facts, &run->facts, run->context->failure) || !read_root(run, inputs) ||
-        !fuzz_load_results(run, inputs->results) || !fuzz_load_regressions(run, inputs->regressions) ||
+        !read_tier(run, inputs->tier) || !fuzz_load_results(run, inputs->results) || !fuzz_load_regressions(run, inputs->regressions) ||
         !fuzz_judge_results(run)) {
         return false;
     }
@@ -103,13 +114,15 @@ static bool judge_runs(struct fuzz_run *run, const struct json_value *plan)
 {
     struct judge_context *context = run->context;
     const struct json_value *cell = NULL;
+    const struct json_value *tier = NULL;
     struct fuzz_inputs inputs;
-    if (!judge_plan_key(context, plan, "product_cell", &cell) || !gate_paths(context, &inputs) ||
+    if (!judge_plan_key(context, plan, "product_cell", &cell) || !judge_plan_key(context, plan, "tier", &tier) || !gate_paths(context, &inputs) ||
         !product_cell_checked(context, cell, &run->cell)) {
         return false;
     }
     inputs.product_cell = arena_copy(context->arena, run->cell.bytes, run->cell.length);
     inputs.product_root = inputs.product_cell;
+    inputs.tier = json_is_string(tier, "merge") ? "merge" : json_is_string(tier, "nightly") ? "nightly" : "";
     struct plan_rules rules = {"fuzz-not-run", "fuzz-build-failed"};
     return run_gate(run, &inputs, POLICY_FRAMES + 1) && plan_failed_findings(context, plan, &rules);
 }

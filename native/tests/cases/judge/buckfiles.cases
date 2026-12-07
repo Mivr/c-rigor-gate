@@ -12479,13 +12479,14 @@ name = "demo"
 include = ["core/**", "app/**"]
 
 M 100644 inline buckfiles-fuzz-runs-literal/case/view/core/BUCK
-data 255
+data 349
 load("@gate//rules:c.bzl", "c_fuzz")
 RUNS = 10000
 c_fuzz(name = "a", srcs = ["a.c"], runs = 10000)
 c_fuzz(name = "b", srcs = ["b.c"], runs = 5000 * 2)
 c_fuzz(name = "c", srcs = ["c.c"], runs = RUNS)
 c_fuzz(name = "d", srcs = ["d.c"], runs = int("10000"))
+c_fuzz(name = "e", srcs = ["e.c"], runs = select({"DEFAULT": 10000, "//config:slow": 20000}))
 
 M 100644 inline buckfiles-fuzz-runs-literal/case/view/core/core.h
 data 0
@@ -15538,11 +15539,11 @@ data 2
 
 M 100644 inline buckfiles-fuzz-runs-literal/stdout
 data 28
-buckfiles FAIL (5 findings)
+buckfiles FAIL (6 findings)
 
 M 100644 inline buckfiles-fuzz-runs-literal/work/out.json
-data 536
-{"findings":[{"kind":"Assign","line":2,"path":"core/BUCK","rule":"bad-statement","severity":"error"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+data 621
+{"findings":[{"kind":"Assign","line":2,"path":"core/BUCK","rule":"bad-statement","severity":"error"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-gitfacts-bad/exit
 data 2

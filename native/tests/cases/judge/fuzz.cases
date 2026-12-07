@@ -17,8 +17,8 @@ M 100644 inline fuzz-budget-above-tier/case/manifest.json
 data 192
 {"gate": "fuzz", "inputs": {"applicability": null, "facts": "facts", "plan": "plan.json", "policy": "policy.toml", "regressions": null, "results": "results", "task": "TASK.toml"}, "schema": 1}
 M 100644 inline fuzz-budget-above-tier/case/plan.json
-data 83
-{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "product"}
+data 100
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-budget-above-tier/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -169,6 +169,9 @@ data 26
 id = "t"
 allowed = ["**"]
 
+M 100644 inline fuzz-budget-short-nightly/case/plan.json
+data 102
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "product", "tier": "nightly"}
 M 100644 inline fuzz-budget-short-nightly/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -224,8 +227,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-build-failed-twice/case/plan.json
-data 132
-{"query": "ok", "targets": ["root//p:fz"], "failed": ["root//p:fz", "root//p:fz", "//x:y", "rootx//a:b"], "product_cell": "product"}
+data 149
+{"query": "ok", "targets": ["root//p:fz"], "failed": ["root//p:fz", "root//p:fz", "//x:y", "rootx//a:b"], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-build-failed-twice/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -240,8 +243,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-cell-bad/case/plan.json
-data 83
-{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "Product"}
+data 100
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "Product", "tier": "merge"}
 M 100644 inline fuzz-cell-bad/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -266,8 +269,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-cell-number/case/plan.json
-data 77
-{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": 1.5}
+data 94
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": 1.5, "tier": "merge"}
 M 100644 inline fuzz-cell-number/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -279,8 +282,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-cell-reserved/case/plan.json
-data 80
-{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "gate"}
+data 97
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "gate", "tier": "merge"}
 M 100644 inline fuzz-cell-reserved/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -292,8 +295,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-cell-root/case/plan.json
-data 77
-{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "p"}
+data 94
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "p", "tier": "merge"}
 M 100644 inline fuzz-cell-root/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -542,8 +545,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-failed-dict/case/plan.json
-data 98
-{"query": "ok", "targets": ["root//p:fz"], "failed": {"root//p:fz": 1}, "product_cell": "product"}
+data 115
+{"query": "ok", "targets": ["root//p:fz"], "failed": {"root//p:fz": 1}, "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-failed-dict/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -555,8 +558,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-failed-list-item/case/plan.json
-data 86
-{"query": "ok", "targets": ["root//p:fz"], "failed": [[1]], "product_cell": "product"}
+data 103
+{"query": "ok", "targets": ["root//p:fz"], "failed": [[1]], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-failed-list-item/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -568,8 +571,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-failed-null-item/case/plan.json
-data 87
-{"query": "ok", "targets": ["root//p:fz"], "failed": [null], "product_cell": "product"}
+data 104
+{"query": "ok", "targets": ["root//p:fz"], "failed": [null], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-failed-null-item/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -581,8 +584,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-failed-number-item/case/plan.json
-data 98
-{"query": "ok", "targets": ["root//p:fz"], "failed": ["root//p:fz", 3], "product_cell": "product"}
+data 115
+{"query": "ok", "targets": ["root//p:fz"], "failed": ["root//p:fz", 3], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-failed-number-item/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -594,8 +597,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-failed-number/case/plan.json
-data 82
-{"query": "ok", "targets": ["root//p:fz"], "failed": 3, "product_cell": "product"}
+data 99
+{"query": "ok", "targets": ["root//p:fz"], "failed": 3, "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-failed-number/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -607,8 +610,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-failed-string/case/plan.json
-data 85
-{"query": "ok", "targets": ["root//p:fz"], "failed": "ab", "product_cell": "product"}
+data 102
+{"query": "ok", "targets": ["root//p:fz"], "failed": "ab", "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-failed-string/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -1218,8 +1221,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-frame-other-cell/case/plan.json
-data 80
-{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "shop"}
+data 97
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "shop", "tier": "merge"}
 M 100644 inline fuzz-frame-other-cell/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -1654,8 +1657,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-no-targets-but-required/case/plan.json
-data 71
-{"query": "ok", "targets": [], "failed": [], "product_cell": "product"}
+data 88
+{"query": "ok", "targets": [], "failed": [], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-no-targets-but-required/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -1667,8 +1670,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-no-targets-zero/case/plan.json
-data 70
-{"query": "ok", "targets": 0, "failed": [], "product_cell": "product"}
+data 87
+{"query": "ok", "targets": 0, "failed": [], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-no-targets-zero/case/policy.toml
 data 9
 [global]
@@ -1690,8 +1693,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-not-run-skipped/case/plan.json
-data 95
-{"query": "ok", "targets": ["root//p:fz"], "failed": ["root//p:fz"], "product_cell": "product"}
+data 112
+{"query": "ok", "targets": ["root//p:fz"], "failed": ["root//p:fz"], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-not-run-skipped/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -1868,8 +1871,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-plan-no-failed/case/plan.json
-data 60
-{"query": "ok", "targets": ["x"], "product_cell": "product"}
+data 77
+{"query": "ok", "targets": ["x"], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-plan-no-failed/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -1894,8 +1897,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-plan-no-targets/case/plan.json
-data 56
-{"query": "ok", "failed": [], "product_cell": "product"}
+data 73
+{"query": "ok", "failed": [], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-plan-no-targets/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -2338,8 +2341,8 @@ M 100644 inline fuzz-query-failed/case/manifest.json
 data 175
 {"gate": "fuzz", "inputs": {"applicability": null, "facts": null, "plan": "plan.json", "policy": null, "regressions": null, "results": null, "task": "TASK.toml"}, "schema": 1}
 M 100644 inline fuzz-query-failed/case/plan.json
-data 87
-{"query": "failed", "targets": ["root//p:fz"], "failed": [], "product_cell": "product"}
+data 104
+{"query": "failed", "targets": ["root//p:fz"], "failed": [], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-query-failed/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -2351,8 +2354,8 @@ id = "t"
 allowed = ["**"]
 
 M 100644 inline fuzz-query-number/case/plan.json
-data 80
-{"query": 1, "targets": ["root//p:fz"], "failed": [], "product_cell": "product"}
+data 97
+{"query": 1, "targets": ["root//p:fz"], "failed": [], "product_cell": "product", "tier": "merge"}
 M 100644 inline fuzz-query-number/case/policy.toml
 data 33
 [module."//p:parse"]
@@ -3875,6 +3878,64 @@ data 33
 [module."//p:parse"]
 fuzz = true
 
+M 100644 inline fuzz-tier-budget-forged/case/TASK.toml
+data 26
+id = "t"
+allowed = ["**"]
+
+M 100644 inline fuzz-tier-budget-forged/case/policy.toml
+data 33
+[module."//p:parse"]
+fuzz = true
+
+M 100644 inline fuzz-tier-budget-forged/case/results/index.json
+data 16
+{"//p:fz": "t0"}
+M 100644 inline fuzz-tier-budget-forged/case/results/t0.report
+data 0
+
+M 100644 inline fuzz-tier-budget-forged/case/results/t0.stats.json
+data 137
+{"budget": 10000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 10000, "tier_budget": 10000}
+M 100644 inline fuzz-tier-budget-forged/case/results/t0.verdict
+data 5
+pass
+
+M 100644 inline fuzz-tier-budget-forged/note
+data 187
+A tier_budget that is no tier's budget is refused: a run that names its own 10000 as the tier's budget hides its shortfall (#628 review). The gate at 64b6e93 had no budget in stats.json.
+
+M 100644 inline fuzz-tier-budget-other/case/TASK.toml
+data 26
+id = "t"
+allowed = ["**"]
+
+M 100644 inline fuzz-tier-budget-other/case/policy.toml
+data 33
+[module."//p:parse"]
+fuzz = true
+
+M 100644 inline fuzz-tier-budget-other/note
+data 173
+A tier_budget that is the other tier's budget is refused: the judge wants the budget of the grade's own tier (#628 review). The gate at 64b6e93 had no budget in stats.json.
+
+M 100644 inline fuzz-tier-unknown/case/TASK.toml
+data 26
+id = "t"
+allowed = ["**"]
+
+M 100644 inline fuzz-tier-unknown/case/plan.json
+data 101
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "product", "tier": "weekly"}
+M 100644 inline fuzz-tier-unknown/case/policy.toml
+data 33
+[module."//p:parse"]
+fuzz = true
+
+M 100644 inline fuzz-tier-unknown/note
+data 122
+A plan whose tier is neither merge nor nightly is refused (#628 review). The gate at 64b6e93 had no budget in stats.json.
+
 M 100644 inline fuzz-verdict-bad-utf8/case/TASK.toml
 data 26
 id = "t"
@@ -4038,7 +4099,6 @@ C "fuzz-budget-above-tier/run" fuzz-budget-partial-replay/run
 C "fuzz-budget-above-tier/work" fuzz-budget-partial-replay/work
 C "fuzz-budget-above-tier/case/facts" fuzz-budget-short-nightly/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-budget-short-nightly/case/manifest.json
-C "fuzz-budget-above-tier/case/plan.json" fuzz-budget-short-nightly/case/plan.json
 C "fuzz-budget-above-tier/case/results/t0.replayed" fuzz-budget-short-nightly/case/results/t0.replayed
 C "fuzz-budget-above-tier/run" fuzz-budget-short-nightly/run
 C "fuzz-budget-above-tier/work" fuzz-budget-short-nightly/work
@@ -5384,6 +5444,23 @@ C "fuzz-budget-above-tier/case/plan.json" fuzz-test-author/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-test-author/case/results
 C "fuzz-budget-above-tier/run" fuzz-test-author/run
 C "fuzz-budget-above-tier/work" fuzz-test-author/work
+C "fuzz-budget-above-tier/case/facts" fuzz-tier-budget-forged/case/facts
+C "fuzz-budget-above-tier/case/manifest.json" fuzz-tier-budget-forged/case/manifest.json
+C "fuzz-budget-above-tier/case/plan.json" fuzz-tier-budget-forged/case/plan.json
+C "fuzz-budget-above-tier/case/results/t0.replayed" fuzz-tier-budget-forged/case/results/t0.replayed
+C "fuzz-budget-above-tier/run" fuzz-tier-budget-forged/run
+C "fuzz-budget-above-tier/work" fuzz-tier-budget-forged/work
+C "fuzz-budget-above-tier/case/facts" fuzz-tier-budget-other/case/facts
+C "fuzz-budget-above-tier/case/manifest.json" fuzz-tier-budget-other/case/manifest.json
+C "fuzz-budget-short-nightly/case/plan.json" fuzz-tier-budget-other/case/plan.json
+C "fuzz-cell-bad/case/results" fuzz-tier-budget-other/case/results
+C "fuzz-budget-above-tier/run" fuzz-tier-budget-other/run
+C "fuzz-budget-above-tier/work" fuzz-tier-budget-other/work
+C "fuzz-budget-above-tier/case/facts" fuzz-tier-unknown/case/facts
+C "fuzz-budget-above-tier/case/manifest.json" fuzz-tier-unknown/case/manifest.json
+C "fuzz-cell-bad/case/results" fuzz-tier-unknown/case/results
+C "fuzz-budget-above-tier/run" fuzz-tier-unknown/run
+C "fuzz-budget-above-tier/work" fuzz-tier-unknown/work
 C "fuzz-budget-above-tier/case/facts" fuzz-verdict-bad-utf8/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-verdict-bad-utf8/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-verdict-bad-utf8/case/plan.json
@@ -5442,24 +5519,24 @@ data 2
 2
 
 M 100644 inline fuzz-budget-above-tier/stderr
-data 142
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000
+data 199
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)
 
 M 100644 inline fuzz-budget-above-tier/work/out.json
-data 232
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000"},"status":"FAIL"}
+data 289
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)"},"status":"FAIL"}
 
 M 100644 inline fuzz-budget-big/exit
 data 2
 2
 
 M 100644 inline fuzz-budget-big/stderr
-data 142
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000
+data 199
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)
 
 M 100644 inline fuzz-budget-big/work/out.json
-data 232
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000"},"status":"FAIL"}
+data 289
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)"},"status":"FAIL"}
 
 M 100644 inline fuzz-budget-declared/exit
 data 2
@@ -5478,12 +5555,12 @@ data 2
 2
 
 M 100644 inline fuzz-budget-floor/stderr
-data 142
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000
+data 199
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)
 
 M 100644 inline fuzz-budget-floor/work/out.json
-data 232
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000"},"status":"FAIL"}
+data 289
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)"},"status":"FAIL"}
 
 M 100644 inline fuzz-budget-partial-replay/exit
 data 2
@@ -5514,12 +5591,12 @@ data 2
 2
 
 M 100644 inline fuzz-budget-tier-max/stderr
-data 142
-rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000
+data 199
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)
 
 M 100644 inline fuzz-budget-tier-max/work/out.json
-data 232
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], tier_budget at most 2000000"},"status":"FAIL"}
+data 289
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)"},"status":"FAIL"}
 
 M 100644 inline fuzz-build-failed-twice/exit
 data 2
@@ -8140,6 +8217,42 @@ fuzz PASS (1 findings)
 M 100644 inline fuzz-test-author/work/out.json
 data 157
 {"findings":[{"role":"test-author","rule":"not-applicable","severity":"info"}],"gate":"fuzz","metadata":{"role":"test-author","targets":{}},"status":"PASS"}
+
+M 100644 inline fuzz-tier-budget-forged/exit
+data 2
+2
+
+M 100644 inline fuzz-tier-budget-forged/stderr
+data 199
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)
+
+M 100644 inline fuzz-tier-budget-forged/work/out.json
+data 289
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)"},"status":"FAIL"}
+
+M 100644 inline fuzz-tier-budget-other/exit
+data 2
+2
+
+M 100644 inline fuzz-tier-budget-other/stderr
+data 199
+rigor: internal error: InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)
+
+M 100644 inline fuzz-tier-budget-other/work/out.json
+data 289
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results/t0.stats.json: budget must be in [10000, tier_budget], and tier_budget the budget of the grade's tier (200000 at merge, 2000000 at nightly)"},"status":"FAIL"}
+
+M 100644 inline fuzz-tier-unknown/exit
+data 2
+2
+
+M 100644 inline fuzz-tier-unknown/stderr
+data 75
+rigor: internal error: InternalError: fuzz: tier: must be merge or nightly
+
+M 100644 inline fuzz-tier-unknown/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: tier: must be merge or nightly"},"status":"FAIL"}
 
 M 100644 inline fuzz-verdict-bad-utf8/exit
 data 2
