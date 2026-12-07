@@ -141,7 +141,7 @@ begin "each kind of action in rules/ either runs only the gate's programs or may
 # A Timeout of an action of the first list is the farm's failure (native/grade/event_log.c); of every other kind, the product's. These may run a compiler,
 # a linker or the product, so the product can make them slow:
 product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_inert cov_report c_structure_unit ctest_results fuzz_run
-mutant_compile_o0 mutant_header_merge mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
+mutant_compile_header_o0 mutant_compile_o0 mutant_header_merge mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
 sed -n '/gate_only_kinds\[\] = {/,/};/p' native/grade/event_log.c | strings | sort > "$out/gate-kinds"
 tr ' ' '\n' <<< "$product_kinds" | grep . | sort > "$out/product-kinds"
 comm -12 "$out/gate-kinds" "$out/product-kinds" > "$out/left"
