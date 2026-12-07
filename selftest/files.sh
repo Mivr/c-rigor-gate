@@ -264,7 +264,7 @@ same "$out/spreads" "$out/wanted"
 # The `**` and `getattr` lines that review has read, as FILE<tab>TEXT<tab>REASON: a line that changes must be listed again, and an entry no line has fails.
 cat > "$out/allowed" << 'END'
 rules/fuzz.bzl	def fuzz_run(name, corpus = [], **kwargs):	a macro passes its attributes on to its rule; no action
-rules/fuzz.bzl	_fuzz_run_rule(name = name, corpus = corpus, unnamed_seeds = [path for path in native.glob(_SEED_DIRS) if path not in corpus], **kwargs)	the same
+rules/fuzz.bzl	_fuzz_run_rule(name = name, corpus = corpus, seconds = fuzz_seconds(), unnamed_seeds = [path for path in native.glob(_SEED_DIRS) if path not in corpus], **kwargs)	the same
 rules/grade_open.bzl	def close_grade(grade, **more):	what the grade command prints beside the judgements, by name; no action
 rules/mutate.bzl	cfg = struct(**cfg_pieces)	the settings of a mutant run, read by name; no action
 rules/mutate.bzl	cfg = struct(baseline_runs = cfg_runs, **cfg_pieces)	the same
