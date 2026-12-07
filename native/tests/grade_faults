@@ -69,7 +69,12 @@ a product file written again in its place, with its bytes|product-rewritten-in-p
 a file added to the product|product-grew|LATE|wrote into the product'"'"'s directory
 a directory added to the product|product-directory|LATE|wrote into the product'"'"'s directory
 a directory of the product is a link now|product-moved|LATE|wrote into the product'"'"'s directory
-a product file removed|product-shrank|LATE|wrote into the product'"'"'s directory'
+a product file removed|product-shrank|LATE|wrote into the product'"'"'s directory
+an entry added to a directory of the product and removed|product-transient|LATE|/work/tree/product: core
+an entry added to the product'"'"'s directory and removed|product-root-transient|LATE|/work/tree/product: .
+a directory of the product touched|product-directory-touched|LATE|/work/tree/product: core
+a product file that is a link now, to its bytes|product-file-linked|LATE|/work/tree/product: core
+a special file added to the product|product-special|LATE|/work/tree/product: core'
 
 # An uncached grade: TWIST|END|TEXT, and what the one finding of the `toolchain` result has, as a JSON object. A wrong tree says this:
 differs='"rule": "toolchain-mismatch", "step": "verify", "exit_code": 3, "verifier_exit_code": 1, "first_difference": "lib/a b.so"'
