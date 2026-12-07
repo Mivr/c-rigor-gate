@@ -14,6 +14,7 @@
  * expected-failure. Results are JSON Lines, see docs/ctest.md.
  *
  * Usage: <test-binary> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]
+ *        <test-binary> --list [--seed N]; <test-binary> --one NAME --report PATH --nonce N [--san-log PREFIX]
  *        (exit 0: all passed, 1: a test failed, 2: error, 3: the farm starved a test). See docs/ctest.md for the sanitizer options.
  */
 #ifndef CTEST_H

@@ -18,6 +18,24 @@ the two `--san-*` options go together, see "Sanitizer reports"). Exit 0 all pass
 test (see "Time limits"; no results are written).
 Test and suite names must match `[a-z0-9_]+` (<= 64 chars) and be unique.
 
+### One test per process (`--list`, `--one`)
+For a runner outside the binary that starts each test itself, so that each can run in a sandbox of its own.
+The whole-binary mode above is unchanged.
+- `<bin> --list [--seed N]` prints the suite on the first line, then one test name per line, in the order a whole run with
+  that seed runs them (default seed 1). Exit 0; 2 with nothing on stdout for bad options or an invalid suite.
+- `<bin> --one NAME --report PATH --nonce N [--san-log PREFIX]` (options in any order, each once; `N` decimal) runs that one
+  test in this process, with no fork. It ignores SIGXFSZ, sets the limits a test process has in a whole run (RLIMIT_FSIZE 64
+  MiB, RLIMIT_NOFILE 256, RLIMIT_CORE 0, RLIMIT_CPU 20 s; see "Resource limits"), scrubs its stack and runs the test. When the
+  test returns it writes the report to `PATH` (created, so it must not
+  exist; mode 0600) and calls `exit(0)`, so the leak sanitizer still runs; a test that leaves no descriptor free cannot write
+  it. `--san-log` is the prefix `CHECK_TRAPS` reads. The caller names the private `$TMPDIR` `ctest.XXXXXX`, as a whole run does.
+  Any setup failure (bad options, unknown test, a limit, the report) is `_exit(4)`, as in a whole run's child.
+- The report is 284 bytes, little-endian, no padding: `u32` magic `0x43544531`, `u64` nonce, `u64` asserts, `u64` failed
+  checks, then the first failure's message in 256 bytes, NUL-padded. A test that exits or dies writes none.
+- The caller does the rest of what a whole run does: its own process group, stdin `/dev/null`, stdout to stderr, a private
+  `$TMPDIR` and its quota, the time limits, killing the tree, judging the exit status and the report, the sanitizer logs, and
+  the results.
+
 ## `CHECK_TRAPS(t, expression)` (T128)
 Asserts that `expression` stops the process by the trap of `rigor_require` (docs/require.md): `expression` runs in a child
 process (a fork of the test process, same process group) and the check passes only if that child **dies by SIGILL**, the
