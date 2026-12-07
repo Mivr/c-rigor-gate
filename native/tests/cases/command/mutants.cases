@@ -2386,8 +2386,9 @@ r 16 "$BIN/rigor" mutants --results "$CASE"/reports --policy "$CASE"/15.toml
 end
 
 M 100644 inline mutants-usage/note
-data 242
+data 431
 rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). The rest is what the Python gate at 64b6e93 answered.
+#634: the list of commands in the usage and in "choose from" is made from the table of commands, so it names oracle, which the gate at 64b6e93 left out, and follows the order of that table
 
 M 100644 inline mutants-usage/run
 data 173
@@ -8822,9 +8823,9 @@ data 2
 2
 
 M 100644 inline mutants-usage/work/3.err
-data 262
+data 269
 usage: rigor [-h]
-             {suppressions,ratchet,verdict,verify,approve,countersign,grade,facts,buckfiles,mutants,structure,lane-mutants,policy-check,fuzz,guards,sim,baseline,gitfacts,approvals,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
              ...
 rigor: error: unrecognized arguments: x
 

@@ -158,11 +158,26 @@ bool oracle_load_inputs(struct oracle_run *run, const struct oracle_inputs *inpu
            oracle_load_excluded(run, inputs->excluded, inputs->extra_frames);
 }
 
+static bool is_without_oracle(struct oracle_run *run)
+{
+    if (run->has_bundle || run->policy.required) {
+        return false;
+    }
+    judge_finding(run->context, "no-oracle", SEVERITY_INFO);
+    put_count(run, "traces", 0);
+    return true;
+}
+
 bool oracle_report(struct judge_context *context, const struct oracle_inputs *inputs)
 {
     struct oracle_run *run = oracle_start(context);
-    return run != NULL && oracle_load_inputs(run, inputs) && (!run->has_bundle || oracle_load_results(run, inputs->results)) && judge_results(run) &&
-           put_metadata(run);
+    if (run == NULL || !oracle_load_inputs(run, inputs)) {
+        return false;
+    }
+    if (is_without_oracle(run)) {
+        return true;
+    }
+    return (!run->has_bundle || oracle_load_results(run, inputs->results)) && judge_results(run) && put_metadata(run);
 }
 
 static bool judge_inputs(struct oracle_run *run)
@@ -173,12 +188,7 @@ static bool judge_inputs(struct oracle_run *run)
     if (!oracle_load_inputs(run, &inputs)) {
         return false;
     }
-    if (!run->has_bundle && !run->policy.required) {
-        judge_finding(context, "no-oracle", SEVERITY_INFO);
-        put_count(run, "traces", 0);
-        return true;
-    }
-    return judge_replay(run);
+    return is_without_oracle(run) || judge_replay(run);
 }
 
 bool oracle_judge(struct judge_context *context)
