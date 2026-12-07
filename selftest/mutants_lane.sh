@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Self-test of the lane entry point (T123): `tools/mutants` builds the grade's own mutant actions, so after a lane
 # measured a module the grade of the same head executes ZERO mutant_run actions for it, with identical verdicts.
-#   (a) a head that changes the test of the independent module //core:extra (a fresh check every run, so the lane
-#       really executes; a change of extra.c itself would leave survivors, and every survivor is an error, #31):
+#   (a) a head that changes the source of the independent module //core:extra (fresh code every run, so the lane
+#       really executes): extra_twice subtracts and adds back a salt, so every mutant of the new code changes
+#       extra_twice(4) and the module's own test kills it (every survivor is an error, #31):
 #       `tools/mutants //core:extra` executes mutant actions, prints a table, exit 0, and writes nothing in the repo;
 #   (b) `rigor grade` of the same head: every mutant_run action of //core:extra is answered by the cache, and its
 #       report and verdict counts equal the lane's;
@@ -78,8 +79,8 @@ tool() { bash selftest/tool.sh "$@"; }
 ran() { tool ran "$work/$1/tree" > "$work/$1.ran" || fail "what ran in the grading $1?"; }
 
 salt=$((RANDOM * 32768 + RANDOM))
-h_extra="$(head_of extra "sed -i 's/CHECK_EQ_I64(t, extra_twice(4), 8);/&\\n    CHECK_EQ_I64(t, extra_twice($salt), 2 * $salt);/' core/extra_test.c")"
-git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra_test.c && fail "the edit changed nothing"
+h_extra="$(head_of extra "sed -i 's/return a + a;/return (a - $salt) + a + $salt;/' core/extra.c")"
+git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra.c && fail "the edit changed nothing"
 git -C "$repo" checkout -q -f "$h_extra"
 
 echo "[a] the lane command on //core:extra"
