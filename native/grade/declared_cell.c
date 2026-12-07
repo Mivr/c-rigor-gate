@@ -4,10 +4,14 @@
 #include "pytext.h"
 #include "tree_config.h"
 
+#include <string.h>
+
 enum { CONFIG_LIMIT = 65536, LINE_LIMIT = 1024 };
 
 static const char default_cell[] = "product";
 static const char config_path[] = ".buckconfig";
+static const char config_directory[] = ".buckconfig.d";
+static const char config_local[] = ".buckconfig.local";
 
 struct cell_read {
     struct text section;
@@ -31,11 +35,32 @@ static bool is_root_path(struct text value)
     return text_is(value, ".") || text_is(value, "./");
 }
 
+static bool is_plain_path(struct text value)
+{
+    static const char allowed[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.+-/";
+    bool good = value.length > 0 && value.bytes[value.length - 1] != '/';
+    for (size_t i = 0; good && i < value.length; i++) {
+        bool starts = i == 0 || value.bytes[i - 1] == '/';
+        bool known = memchr(allowed, value.bytes[i], sizeof allowed - 1) != NULL;
+        good = known && !(starts && (value.bytes[i] == '.' || value.bytes[i] == '/'));
+    }
+    return good;
+}
+
+static bool is_cells_section(struct text section)
+{
+    return text_is(section, "[cells]") || text_is(section, "[repositories]");
+}
+
 static void read_pair(struct cell_read *read, struct text line, size_t equals)
 {
     struct text key = pytext_strip(text_slice(line, 0, equals));
     struct text value = pytext_strip(text_from(line, equals + 1));
-    if (!text_is(read->section, "[cells]") || !is_root_path(value)) {
+    if (!is_cells_section(read->section)) {
+        return;
+    }
+    if (!is_root_path(value)) {
+        read->refusal = is_plain_path(value) ? read->refusal : "a cell path that is not . or a plain relative path";
         return;
     }
     if (read->name.length > 0) {
@@ -87,6 +112,18 @@ static const struct git_entry *find_config(const struct git_entries *entries)
     return NULL;
 }
 
+static bool has_more_config(const struct git_entries *entries)
+{
+    bool found = false;
+    for (size_t i = 0; i < entries->count; i++) {
+        struct text path = entries->items[i].path;
+        bool inside = text_starts_with(path, text_of(config_directory)) && path.length > sizeof config_directory - 1 &&
+                      path.bytes[sizeof config_directory - 1] == '/';
+        found = found || inside || text_is(path, config_directory) || text_is(path, config_local);
+    }
+    return found;
+}
+
 static void refuse_name(struct grading *grading, struct text name, const char *refusal)
 {
     grading->cell_declared = name;
@@ -100,7 +137,7 @@ static void take_config(struct grading *grading, struct text bytes)
         refuse_name(grading, text_of(""), read.refusal);
     } else if (read.name.length == 0) {
         return;
-    } else if (text_is(read.name, "root") || !tree_config_is_cell_name(read.name)) {
+    } else if (!tree_config_is_cell_name(read.name)) {
         refuse_name(grading, read.name, "not a product cell name: [a-z][a-z0-9_]* in at most 32 bytes, and no cell or alias of the grade");
     } else {
         grading->options.cell = read.name;
@@ -130,6 +167,10 @@ bool declared_cell_choose(struct grading *grading, const struct git *git)
     grading->options.cell = text_of(default_cell);
     if (!git_list_tree(git, grading->head, &entries)) {
         return false;
+    }
+    if (has_more_config(&entries)) {
+        refuse_name(grading, text_of(""), "a .buckconfig.d or .buckconfig.local, which Buck2 reads too");
+        return true;
     }
     const struct git_entry *config = find_config(&entries);
     return config == NULL || take_entry(grading, git, config);
