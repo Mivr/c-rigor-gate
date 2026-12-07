@@ -97,7 +97,9 @@ thread (`run_delay`, the second field of `/proc/<pid>/task/<tid>/schedstat`); ev
 wait of the test's threads, and every second (and before it calls a test out of time) it also reads every process the test
 started: their longest wait and the processor time they used. Own time is never less than **half that processor time**:
 a test whose processes keep each other waiting, such as a parent that waits beside its busy children on one CPU, has a
-long wait in every process, and only their processor time shows that it is busy. A test that a loaded worker keeps
+long wait in every process, and only their processor time shows that it is busy. So a test that keeps k CPUs busy uses its
+own time k/2 times as fast as the clock, on an idle worker too: one or two busy threads have the full 10 s, four use them
+up in about 5 s of wall time. A test that a loaded worker keeps
 waiting does not use its time up; a test that computes, sleeps, blocks or deadlocks does, on every run, and its "timeout
 after 10 s" (or "timeout: its own processes used N s of CPU while it waited for one", when half their processor time is
 what reached 10 s) is a cached failure like any other. `RLIMIT_CPU` (20 s per test process, below) bounds the processor
