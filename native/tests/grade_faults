@@ -669,7 +669,8 @@ case_declared_cell_name() { # #418: the product cell takes the name of the produ
   expect PASS
   text=$(< "$w/work/tree/.buckconfig")
   [[ $text = $'[cells]\n  project = .\n  annas = annas\n  gate = gate\n'* ]] || fail "the tree has other cells: $text"
-  [ -f "$w/work/tree/annas/core/core.c" ] && [ ! -e "$w/work/tree/product" ] || fail "the product is not in the directory of its cell"
+  [ -f "$w/work/tree/annas/core/core.c" ] || fail "the product is not in the directory of its cell"
+  [ ! -e "$w/work/tree/product" ] || fail "the product is also in the default product directory"
   world ''
   own_cell $'[cells]\n  annas = .\n'
   grade --product-cell cn_x
