@@ -4,7 +4,8 @@
 #
 #   tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] BRANCH   BRANCH is any revision (the val worktree's HEAD is fine)
 #   --full: what it always does; the nightly run on main says it
-#   --root-lanes 2: the selftests of second_root run beside the rest of the root lane, in a worktree of BRANCH with its own Buck2 daemon
+#   --root-lanes 2 (the default): the selftests of second_root run beside the rest of the root lane, in a worktree of BRANCH with its own Buck2
+#   daemon; --root-lanes 1 runs the whole root lane in this one
 #
 # Logs: $TMPDIR/validate/<selftest>.log (TMPDIR defaults to /var/tmp). Exit 0 only if every selftest exited 0.
 # Needs bash and git. See docs/validation.md.
@@ -17,7 +18,7 @@ export TMPDIR="${TMPDIR:-/var/tmp}"
 usage() { echo "usage: tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] BRANCH" >&2; exit 2; }
 dry=0
 branch=""
-root_lanes=1
+root_lanes=2
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1 ;;

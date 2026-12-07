@@ -95,5 +95,8 @@ check "  the second worktree is removed, its daemon and every selftest are stopp
 run INT 300
 check "INT in the middle of a run: exit 130" test "$code" = 130
 check "  the second worktree is removed, its daemon and every selftest are stopped" nothing_left
+plan() { (cd "$repo" && TMPDIR=$work/tmp exec tools/validate.sh --dry-run "$@" HEAD) | grep -c '^lane root2 '; }
+check "with no --root-lanes, the selftests of second_root run in a second root lane" test "$(plan)" = 1
+check "  and --root-lanes 1 keeps the whole root lane in one" test "$(plan --root-lanes 1)" = 0
 echo "1..$number"
 [ "$failed" = 0 ]
