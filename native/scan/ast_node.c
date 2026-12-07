@@ -1,6 +1,7 @@
 #include "ast_node.h"
 
 #include "ast_spots.h"
+#include "pyrepr.h"
 #include "pytext.h"
 
 #include <string.h>
@@ -208,6 +209,75 @@ static void read_spots(struct ast *ast, struct node *node, const struct json_val
     node->end = spot_read(ast, last_member(range, "end"));
 }
 
+static const char *const structured_keys[] = {
+    "access", "adjustedTypeArg", "aliasedNamespace", "anyInit", "args", "argType", "attrs", "baseInit", "bases", "begin", "callReturnType",
+    "categoryDecl", "classType", "cleanup_function", "cleanups", "computeLHSType", "computeResultType", "conversionFunc", "ctorType", "decl",
+    "defaultArg", "definitionData", "delegatingInit", "dtor", "encodedType", "end", "exceptionTypes", "expansionLoc", "explicitTemplateArgs",
+    "extendingDecl", "field", "fixedUnderlyingType", "foundReferencedDecl", "fpoptions", "fromDecl", "getter", "implementation", "includedFrom",
+    "inherited from", "interface", "ivarDecl", "loc", "lookups", "nominatedNamespace", "operatorDeleteDecl", "operatorNewDecl",
+    "originalNamespace", "ownedTagDecl", "path", "positions", "previous", "property", "propertyDecl", "protocol", "protocols", "range",
+    "referencedDecl", "returnType", "setter", "spellingLoc", "super", "superType", "target", "templateArgsAsWritten", "type", "typeArg",
+    "typeAsWritten", "typeSourceInfo", "var"};
+
+static bool is_child_list(struct text key)
+{
+    return text_is(key, "inner") || text_is(key, "array_filler");
+}
+
+static bool is_known_structure(struct text key)
+{
+    for (size_t i = 0; i < sizeof structured_keys / sizeof structured_keys[0]; i++) {
+        if (text_is(key, structured_keys[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool refuse_key(struct work work, struct text key)
+{
+    struct buffer message;
+    buffer_start(&message, work.arena);
+    buffer_add_string(&message, "the dump has a node with an unknown key that holds values: ");
+    pyrepr_text(&message, key);
+    return work_fail(work, "TypeError", &message);
+}
+
+static bool count_member(struct work work, const struct json_member *member, size_t *children)
+{
+    enum json_kind kind = member->value->kind;
+    if (!is_child_list(member->key)) {
+        return (kind != JSON_OBJECT && kind != JSON_ARRAY) || is_known_structure(member->key) || refuse_key(work, member->key);
+    }
+    if (kind != JSON_ARRAY) {
+        return fail_shape(work, "inner");
+    }
+    *children += member->value->count;
+    return true;
+}
+
+static struct node *read_node(struct ast *ast, const struct json_value *object);
+
+static void read_children(struct ast *ast, struct node *node, const struct json_value *object)
+{
+    size_t children = 0;
+    for (size_t i = 0; i < object->count; i++) {
+        if (!count_member(ast->files->work, &object->members[i], &children)) {
+            return;
+        }
+    }
+    if (children == 0) {
+        return;
+    }
+    node->inner = arena_allocate(ast->files->work.arena, children * sizeof(struct node *));
+    for (size_t i = 0; i < object->count; i++) {
+        const struct json_member *member = &object->members[i];
+        for (size_t j = 0; is_child_list(member->key) && j < member->value->count; j++) {
+            node->inner[node->inner_count++] = read_node(ast, member->value->items[j]);
+        }
+    }
+}
+
 static struct node *read_node(struct ast *ast, const struct json_value *object)
 {
     if (object->kind != JSON_OBJECT || ast->files->work.failure->raised) {
@@ -217,18 +287,7 @@ static struct node *read_node(struct ast *ast, const struct json_value *object)
     node->flags = object->count == 0 ? NODE_EMPTY : 0;
     read_members(ast, node, object);
     read_spots(ast, node, object);
-    const struct json_value *inner = last_member(object, "inner");
-    if (inner == NULL) {
-        return node;
-    }
-    if (inner->kind != JSON_ARRAY) {
-        fail_shape(ast->files->work, "inner");
-        return node;
-    }
-    node->inner = arena_allocate(ast->files->work.arena, inner->count * sizeof(struct node *));
-    for (size_t i = 0; i < inner->count; i++) {
-        node->inner[node->inner_count++] = read_node(ast, inner->items[i]);
-    }
+    read_children(ast, node, object);
     return node;
 }
 

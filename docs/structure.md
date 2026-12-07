@@ -20,7 +20,10 @@ no target. Release platform only.
 * **Per source, one action** (`c_structure_unit`): the pinned clang runs with the module's *exact compile command*
   (the argsfile Buck2 itself uses, same flags, same toolchain, as `c_mutants` does) plus
   `-Xclang -ast-dump=json -fsyntax-only -H`. Only that source and the module's headers are inputs, as in the real
-  compile. The scanner reduces the JSON AST to a unit file.
+  compile. The scanner reduces the JSON AST to a unit file. A node's children are its `inner` list, or its `array_filler`
+  list: clang names the list after the label of the first child, so an initializer list with an array filler (a partial
+  or designated array initializer) has all its elements there (#621). A node with any other key that holds an object
+  or a list, outside the keys clang 19's JSON dumper writes, stops the scan.
 * **One join action** (`c_structure`): the unit files and the declared sources, checked against each other, in
   `structure.json`. A source without a unit, or the reverse, fails the build.
 * Both are plain cacheable actions: an unchanged tree executes **0** actions; an edit to one source re-runs that
