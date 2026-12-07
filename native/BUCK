@@ -2,6 +2,17 @@ load("//native:tools.bzl", "TOOLS", "gate_programs", "gate_tools")
 
 gate_tools()
 
+# The two scripts of the rules of native/c.bzl run inside Buck2 actions; this exposes them as inputs.
+export_file(
+    name = "compile.sh",
+    visibility = ["PUBLIC"],
+)
+
+export_file(
+    name = "link.sh",
+    visibility = ["PUBLIC"],
+)
+
 gate_programs(
     name = "programs",
     programs = dict(TOOLS, rigor = "//native/src:rigor"),
