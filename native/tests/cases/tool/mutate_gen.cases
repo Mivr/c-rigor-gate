@@ -1277,6 +1277,674 @@ data 3
 M 100644 inline generate-9/case/ast.json
 data 13
 {"inner": []}
+M 100644 inline generate-named-const-pointer/case/a.c
+data 149
+static const char *const name = 0;
+static const char *where = 0;
+static const int LIMIT = 4;
+
+int pick(void)
+{
+    return (name == where) + LIMIT;
+}
+
+M 100644 inline generate-named-const-pointer/case/ast.json
+data 18194
+{
+  "id": "0x5d96eb56f0f8",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x5d96eb56f948",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x5d96eb56f6c0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb56f9b8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x5d96eb56f6e0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb56fcc0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x5d96eb56fa90",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x5d96eb56fa10",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb56fd68",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x5d96eb56fd20",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x5d96eb56f1a0",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb570050",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x5d96eb570000",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x5d96eb56fe40",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x5d96eb56fdc0",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb5d1dd0",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 25,
+        "file": "a.c",
+        "line": 1,
+        "col": 26,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 32,
+          "col": 33,
+          "tokLen": 1
+        }
+      },
+      "isUsed": true,
+      "name": "name",
+      "mangledName": "name",
+      "type": {
+        "qualType": "const char *const"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5d96eb5d1ea0",
+          "kind": "ImplicitCastExpr",
+          "range": {
+            "begin": {
+              "offset": 32,
+              "col": 33,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 32,
+              "col": 33,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "qualType": "const char *const"
+          },
+          "valueCategory": "prvalue",
+          "castKind": "NullToPointer",
+          "inner": [
+            {
+              "id": "0x5d96eb5d1e80",
+              "kind": "IntegerLiteral",
+              "range": {
+                "begin": {
+                  "offset": 32,
+                  "col": 33,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 32,
+                  "col": 33,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb5d1ed0",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 54,
+        "line": 2,
+        "col": 20,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 35,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 62,
+          "col": 28,
+          "tokLen": 1
+        }
+      },
+      "isUsed": true,
+      "name": "where",
+      "mangledName": "where",
+      "type": {
+        "qualType": "const char *"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5d96eb5d1f58",
+          "kind": "ImplicitCastExpr",
+          "range": {
+            "begin": {
+              "offset": 62,
+              "col": 28,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 62,
+              "col": 28,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "qualType": "const char *"
+          },
+          "valueCategory": "prvalue",
+          "castKind": "NullToPointer",
+          "inner": [
+            {
+              "id": "0x5d96eb5d1f38",
+              "kind": "IntegerLiteral",
+              "range": {
+                "begin": {
+                  "offset": 62,
+                  "col": 28,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 62,
+                  "col": 28,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb5d1f88",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 82,
+        "line": 3,
+        "col": 18,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 65,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 90,
+          "col": 26,
+          "tokLen": 1
+        }
+      },
+      "isUsed": true,
+      "name": "LIMIT",
+      "mangledName": "LIMIT",
+      "type": {
+        "qualType": "const int"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5d96eb5d1ff0",
+          "kind": "IntegerLiteral",
+          "range": {
+            "begin": {
+              "offset": 90,
+              "col": 26,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 90,
+              "col": 26,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "qualType": "int"
+          },
+          "valueCategory": "prvalue",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "id": "0x5d96eb5d20e8",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 98,
+        "line": 5,
+        "col": 5,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 94,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 147,
+          "line": 8,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "name": "pick",
+      "mangledName": "pick",
+      "type": {
+        "qualType": "int (void)"
+      },
+      "inner": [
+        {
+          "id": "0x5d96eb5d2358",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 109,
+              "line": 6,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 147,
+              "line": 8,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x5d96eb5d2348",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 115,
+                  "line": 7,
+                  "col": 5,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 140,
+                  "col": 30,
+                  "tokLen": 5
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5d96eb5d2278",
+                  "kind": "BinaryOperator",
+                  "range": {
+                    "begin": {
+                      "offset": 122,
+                      "col": 12,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 140,
+                      "col": 30,
+                      "tokLen": 5
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "opcode": "+",
+                  "inner": [
+                    {
+                      "id": "0x5d96eb5d2220",
+                      "kind": "ParenExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 122,
+                          "col": 12,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 136,
+                          "col": 26,
+                          "tokLen": 1
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "inner": [
+                        {
+                          "id": "0x5d96eb5d2200",
+                          "kind": "BinaryOperator",
+                          "range": {
+                            "begin": {
+                              "offset": 123,
+                              "col": 13,
+                              "tokLen": 4
+                            },
+                            "end": {
+                              "offset": 131,
+                              "col": 21,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "opcode": "==",
+                          "inner": [
+                            {
+                              "id": "0x5d96eb5d21d0",
+                              "kind": "ImplicitCastExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 123,
+                                  "col": 13,
+                                  "tokLen": 4
+                                },
+                                "end": {
+                                  "offset": 123,
+                                  "col": 13,
+                                  "tokLen": 4
+                                }
+                              },
+                              "type": {
+                                "qualType": "const char *"
+                              },
+                              "valueCategory": "prvalue",
+                              "castKind": "LValueToRValue",
+                              "inner": [
+                                {
+                                  "id": "0x5d96eb5d2190",
+                                  "kind": "DeclRefExpr",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 123,
+                                      "col": 13,
+                                      "tokLen": 4
+                                    },
+                                    "end": {
+                                      "offset": 123,
+                                      "col": 13,
+                                      "tokLen": 4
+                                    }
+                                  },
+                                  "type": {
+                                    "qualType": "const char *const"
+                                  },
+                                  "valueCategory": "lvalue",
+                                  "referencedDecl": {
+                                    "id": "0x5d96eb5d1dd0",
+                                    "kind": "VarDecl",
+                                    "name": "name",
+                                    "type": {
+                                      "qualType": "const char *const"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "0x5d96eb5d21e8",
+                              "kind": "ImplicitCastExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 131,
+                                  "col": 21,
+                                  "tokLen": 5
+                                },
+                                "end": {
+                                  "offset": 131,
+                                  "col": 21,
+                                  "tokLen": 5
+                                }
+                              },
+                              "type": {
+                                "qualType": "const char *"
+                              },
+                              "valueCategory": "prvalue",
+                              "castKind": "LValueToRValue",
+                              "inner": [
+                                {
+                                  "id": "0x5d96eb5d21b0",
+                                  "kind": "DeclRefExpr",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 131,
+                                      "col": 21,
+                                      "tokLen": 5
+                                    },
+                                    "end": {
+                                      "offset": 131,
+                                      "col": 21,
+                                      "tokLen": 5
+                                    }
+                                  },
+                                  "type": {
+                                    "qualType": "const char *"
+                                  },
+                                  "valueCategory": "lvalue",
+                                  "referencedDecl": {
+                                    "id": "0x5d96eb5d1ed0",
+                                    "kind": "VarDecl",
+                                    "name": "where",
+                                    "type": {
+                                      "qualType": "const char *"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x5d96eb5d2260",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 140,
+                          "col": 30,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 140,
+                          "col": 30,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x5d96eb5d2240",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 140,
+                              "col": 30,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 140,
+                              "col": 30,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "const int"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x5d96eb5d1f88",
+                            "kind": "VarDecl",
+                            "name": "LIMIT",
+                            "type": {
+                              "qualType": "const int"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100644 inline generate-named-const-pointer/note
+data 161
+named constants: a pointer is no named constant, const or not (its 0 has no mutant: 0 to 1 does not compile); the const int beside it gets n+1 and n-1; new case
+
 M 100644 inline generate-named-constants/case/a.c
 data 515
 enum { LIMIT = 100 };
@@ -107286,6 +107954,7 @@ C "generate-4/run" generate-7/run
 C "generate-29/case/product/lib/lib/a.c" generate-8/case/a.c
 C "generate-6/run" generate-8/run
 C "generate-6/run" generate-9/run
+C "generate-6/run" generate-named-const-pointer/run
 C "generate-6/run" generate-named-constants/run
 C "ast-cut/run" header-elsewhere/run
 C "ast-cut/run" header-function/run
@@ -108592,6 +109261,18 @@ data 2
 0
 
 M 100644 inline generate-9/unseen
+data 11
+d work/tmp
+
+M 100644 inline generate-named-const-pointer/case/buck-out/v2/art/product/gen/o.json
+data 1273
+{"definitions":1,"file":"a.c","functions":[{"line":5,"name":"pick"}],"hidden":[],"mutants":[{"begin_offset":90,"end_offset":91,"file":"a.c","function":"pick","id":"f7370f4674b53721","line":3,"operator":"named-constant","original":"4","replacement":"3"},{"begin_offset":90,"end_offset":91,"file":"a.c","function":"pick","id":"aac5506c70b2d837","line":3,"operator":"named-constant","original":"4","replacement":"5"},{"begin_offset":109,"end_offset":148,"file":"a.c","function":"pick","id":"4b674063e33933ce","line":6,"operator":"function-body","original":"{\n    return (name == where) + LIMIT;\n}","replacement":"{ return 0; }"},{"begin_offset":122,"end_offset":145,"file":"a.c","function":"pick","id":"98ec8d668f2a112d","line":7,"operator":"return-value","original":"(name == where) + LIMIT","replacement":"((void)((name == where) + LIMIT), (int)0)"},{"begin_offset":128,"end_offset":130,"file":"a.c","function":"pick","id":"bf28e7dfbfde23b5","line":7,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":138,"end_offset":139,"file":"a.c","function":"pick","id":"25bac6db4366b161","line":7,"operator":"arithmetic","original":"+","replacement":"-"}],"schema":1,"sha256":"e26d0d713fc41753bf48c21cd89c0bc9a979cfc224113202961e5890802668e4","skipped":[]}
+
+M 100644 inline generate-named-const-pointer/exit
+data 2
+0
+
+M 100644 inline generate-named-const-pointer/unseen
 data 11
 d work/tmp
 

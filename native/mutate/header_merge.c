@@ -3,12 +3,16 @@
 #include "header_paths.h"
 #include "header_uses.h"
 #include "json_files.h"
+#include "literal_steps.h"
 #include "process.h"
 #include "pytext.h"
 #include "report.h"
+#include "sha256.h"
 #include "tool_error.h"
 
 #include <stdio.h>
+
+enum { HEADER_ID_LENGTH = 16 };
 
 enum merge_option { MERGE_SPEC, MERGE_OUT, MERGE_CELL, MERGE_ROOT };
 
@@ -35,6 +39,7 @@ struct merge_constant {
 };
 
 struct merge_object {
+    size_t index;
     struct text target;
     struct text source;
     struct list paths;
@@ -135,7 +140,7 @@ static bool add_object(struct merge *merge, const struct json_value *entry)
         return false;
     }
     struct merge_object *object = list_add(arena, &merge->objects, sizeof *object);
-    *object = (struct merge_object){.target = member(entry, "target"), .source = member(entry, "src")};
+    *object = (struct merge_object){.index = merge->objects.count - 1, .target = member(entry, "target"), .source = member(entry, "src")};
     list_add_text(arena, &object->paths, object->source);
     list_add_text(arena, &object->readings, header_reading(arena, &merge->place, object->source));
     struct list found = header_dependencies(arena, rule);
@@ -220,11 +225,19 @@ static bool object_uses(struct merge *merge, const struct merge_object *object, 
     return true;
 }
 
-static struct json_value *object_entry(struct arena *arena, const struct merge_object *object)
+static struct json_value *object_entry(struct arena *arena, const struct merge_object *object, struct text reading)
 {
     struct json_value *entry = json_new(arena, JSON_OBJECT);
+    struct json_value *paths = json_new(arena, JSON_ARRAY);
+    for (size_t i = 1; i < object->paths.count; i++) {
+        if (text_equal(list_text(&object->readings, i), reading)) {
+            json_append(arena, paths, json_string(arena, list_text(&object->paths, i)));
+        }
+    }
+    json_put_literal(arena, entry, "object", json_integer(arena, (long long)object->index));
     json_put_text(arena, entry, "target", object->target);
     json_put_text(arena, entry, "src", object->source);
+    json_put_literal(arena, entry, "paths", paths);
     return entry;
 }
 
@@ -238,10 +251,39 @@ static bool find_users(struct merge *merge, const struct merge_constant *constan
             return false;
         }
         if (uses) {
-            json_append(arena, users, object_entry(arena, &objects[i]));
+            json_append(arena, users, object_entry(arena, &objects[i], constant->reading));
         }
     }
     return true;
+}
+
+static struct json_value *header_mutant(struct arena *arena, const struct merge_constant *constant, struct text replacement)
+{
+    const struct text parts[] = {text_of("header-constant"), constant->reading, constant->name, constant->literal, replacement};
+    struct buffer material;
+    buffer_start(&material, arena);
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; i++) {
+        buffer_add_text(&material, parts[i]);
+        buffer_add_byte(&material, '\n');
+    }
+    struct json_value *mutant = json_new(arena, JSON_OBJECT);
+    json_put_text(arena, mutant, "id", text_slice(sha256_text(arena, buffer_text(&material)), 0, HEADER_ID_LENGTH));
+    json_put_text(arena, mutant, "replacement", replacement);
+    return mutant;
+}
+
+static struct json_value *header_mutants(struct arena *arena, const struct merge_constant *constant)
+{
+    struct json_value *mutants = json_new(arena, JSON_ARRAY);
+    struct named_steps steps;
+    if (!literal_named_steps(arena, constant->literal, &steps)) {
+        return mutants;
+    }
+    json_append(arena, mutants, header_mutant(arena, constant, steps.raised));
+    if (steps.lowers) {
+        json_append(arena, mutants, header_mutant(arena, constant, steps.lowered));
+    }
+    return mutants;
 }
 
 static bool render_constant(struct merge *merge, const struct merge_constant *constant, struct json_value *rendered)
@@ -262,6 +304,7 @@ static bool render_constant(struct merge *merge, const struct merge_constant *co
     json_put_literal(arena, entry, "uses", constant->uses);
     json_put_literal(arena, entry, "k", json_integer(arena, (long long)users->count));
     json_put_literal(arena, entry, "objects", users);
+    json_put_literal(arena, entry, "mutants", header_mutants(arena, constant));
     json_append(arena, rendered, entry);
     return true;
 }

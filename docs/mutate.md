@@ -32,6 +32,7 @@ headers of its own is an analysis error (`provides neither a library nor headers
 | 4 `mutant_run` | `dynamic_output` over the compile results: for every mutant that is live (see below) and every test, one action per batch and test relinks, for each mutant of the batch in its own process, the test with the mutated object (the `-O0` one for a mutant the optimiser folded) and runs it with ctest (`--seed 1`) | RE, cached |
 | 4c `mutant_perf` | only with `perf = [...]` (T090, "Perf kills" below): for every mutant that passed all its tests, one action per perf target relinks the perf binary with the mutated object and runs it; one more action per target measures the unmutated module the same way | RE, cached |
 | 4d `mutant_header_merge` | one action per module: the constants of product headers that its functions read, each with the objects of the test links that use it ("Header constants" below) | RE, cached |
+| 4e `mutant_compile_header` and `mutant_compile_header_o0` | `dynamic_output` over the merge: each header mutant compiled into every object that uses its constant, with the baselines of those objects, at most 64 objects per action; the live ones run in `mutant_run` batches ("Header constants" below, items 7 to 9) | RE, cached |
 | 5 `mutant_report` | one `report.json` with the raw facts of all of the above | RE |
 
 ### Batched actions (T064, R006 #9)
@@ -212,7 +213,7 @@ No mutation is made under `case` labels, enumerator values, bit-field widths, `_
 | `statement-deletion` | an expression statement that is a call -> `(void)0;` |
 | `function-body` | body of a scalar function -> `{ (void)p; ... return 0; }`, void -> `{ (void)p; ... }`, struct or union -> `{ (void)p; ... return (T){0}; }` (pseudo-tested function check) |
 | `enum-constant` | an enumerator used as a value (return, assignment, argument, comparison operand) -> the next enumerator of the same enum in declaration order, wrapping; none when the enum has one value |
-| `named-constant` | a named constant that a mutated function reads (a `DeclRefExpr` in its body): an enumerator with a value written as an integer literal, or a const-qualified object at file scope initialised by one (`static const int limit = 100;`, `-5` included), both in the source file itself. The literal where the constant is defined becomes `n+1` and `n-1` (only `n+1` for `0`); notation (hex) and suffix kept. One-value enums included. Each mutant belongs to the first function that reads the constant. |
+| `named-constant` | a named constant that a mutated function reads (a `DeclRefExpr` in its body): an enumerator with a value written as an integer literal, or a const-qualified object at file scope initialised by one (`static const int limit = 100;`, `-5` included), both in the source file itself. A pointer is none, const or not (`static const char *const name = 0;`: a 0 that becomes 1 does not compile). The literal where the constant is defined becomes `n+1` and `n-1` (only `n+1` for `0`); notation (hex) and suffix kept. One-value enums included. Each mutant belongs to the first function that reads the constant. |
 | `string-literal` | a non-empty `"..."` -> `""`; and its first byte incremented (second mutant; none when the byte is an escape start, non-ASCII, or the next byte would be `"` or `\\`) |
 | `char-literal` | `'c'` -> `('c' + 1)`, any spelling (`'\\n'`, `L'x'`) |
 
@@ -247,7 +248,7 @@ Every other warning stays an error, so a mutant that is not valid C (a pointer c
 its type) is still `unviable`. The baseline is compiled without those flags, so its object is still checked against
 Buck2's own; they change no byte of an object (`selftest/mutate.sh` module `quiet`).
 
-### Header constants (measured; their mutants come next)
+### Header constants
 A `named-constant` mutant edits the source file only. A constant defined in a product header with a literal value
 (an enumerator, or a const object at file scope) and read by a mutated function is listed instead, so that its mutants can
 edit the header. Header mutants recompile every object in the test link that includes the header and uses the constant.
@@ -266,9 +267,39 @@ edit the header. Header mutants recompile every object in the test link that inc
    a macro: every object that includes it uses it), or when any of those files has a `##` (a pasted name cannot be told).
    Anything else compiles to the same bytes with any value.
 4. The report carries `header_constants`: `objects` (how many objects were listed) and `constants`, each with `file`,
-   `begin`, `end`, `literal`, `name`, `function`, `source`, `uses`, `objects` (the `target` and `src` of each user) and `k`
-   (their count). `rigor mutants` checks its shape and adds to the module's summary `header_constants`:
-   `constants` and `recompiles` (the sum of `k`). The verdict does not change.
+   `begin`, `end`, `literal`, `name`, `function`, `source`, `uses`, `objects` (for each user: `object`, its index in the
+   merge's spec, `target`, `src`, and `paths`, every path by which that object reads the header), `k` (their count)
+   and `mutants`: `n+1` and `n-1` of the literal (a zero has only `n+1`), each with its `id`, the first 16 hex digits of
+   sha256 over `header-constant`, the header, the name, the literal and the replacement. `rigor mutants` checks its shape
+   and adds to the module's summary `header_constants`: `constants` and `recompiles` (the sum of `k`).
+5. `mutate_tool compile-header` compiles an object of a header mutant: the object's source, unchanged, with its own
+   argsfile and `-ivfsoverlay`. The overlay maps every path of the header (as absolute names) to a mutated copy in the
+   item's scratch directory, with `use-external-names` false, so the object names the header as before and an unchanged
+   copy gives the same bytes. The id `-` compiles without an overlay: the object's baseline, which must compile. A header
+   whose text at the span is not the literal, or a mutant without a path, fails the action; a mutant the compiler
+   rejects is `unviable`, as in `compile-batch`.
+6. `mutate_tool linkrun-batch` takes `--swap ORIGINAL REPLACEMENT` after an `--item`: that item links REPLACEMENT in place
+   of the test object ORIGINAL (a test object recompiled for a header mutant). The baseline and other items do not.
+7. The rule (`rules/mutate_header.bzl`) reads the merge in the first dynamic step. It compiles each mutant into every
+   object that uses its constant, plus the baseline of each of those objects, in `mutant_compile_header` actions of at
+   most 64 objects. A constant with no user fails the build. A mutant is `unviable` when any of its objects is; it is a
+   candidate when every object is identical to its baseline. A candidate is compiled again at `-O0`, objects and
+   baselines (`mutant_compile_header_o0`), as for the module's mutants. A mutant that differs at `-O2`, or a candidate
+   that differs at `-O0`, is run against every test in `mutant_run` batches. Each run links the module's objects (the
+   recompiled ones in place of their own), the recompiled objects of the libraries before the archives, and a `--swap`
+   for each recompiled test object. The other objects of the link stay as they are. Header mutants get no perf runs
+   (`perf = [...]`): a header mutant that only a perf target would kill survives (a missed kill, never a wrong one).
+8. `mutate_tool collect` adds the header mutants to the flat `mutants` list, with `operator` `header-constant`. `file`,
+   `function` and `line` are those of the source and function that read the constant. `compile` combines the records of
+   the mutant's objects: the first failed status, or a hash over all of their hashes, and the same at `-O0`. `header`
+   gives `file`, `name`, `k` and the combined hashes of the objects' baselines (`baseline`, and `baseline_o0` when the
+   mutant was compiled at `-O0`). A header mutant without an entry in the manifest, or without compiled objects, fails
+   the action, and so does an object entry without its compiled record (`info`) or its baseline, or with only one of
+   `o0` and `base_o0`.
+9. `rigor mutants` judges a header mutant like the module's mutants, but compares it with its own `baseline` instead of
+   the source's. Its `-O0` baseline counts as equivalent, as the sources' baselines do. A report with a header mutant
+   that is not among the constants' `mutants`, without one of their mutants, or with an `-O0` compile but no
+   `baseline_o0` is refused.
 
 ### Ids (B18, T058)
 `id` = first 16 hex digits of sha256 over `file`, `function`, `operator`, `original` (the mutated token's text),

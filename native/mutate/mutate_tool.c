@@ -3,6 +3,7 @@
 #include "collect.h"
 #include "collect_perf.h"
 #include "compile_commands.h"
+#include "compile_header.h"
 #include "header_merge.h"
 #include "json_files.h"
 #include "linkrun_batch.h"
@@ -98,7 +99,7 @@ static int run_linkrun_batch(struct work work, struct arguments arguments, const
 static const struct tool_command commands[] = {
     {"compile", true, compile_one_run}, {"compile-batch", true, compile_batch_run},   {"hash", false, run_hash},
     {"linkrun", true, run_linkrun},     {"linkrun-batch", true, run_linkrun_batch}, {"collect", false, run_collect},
-    {"collect-perf", false, run_collect_perf}, {"header-merge", true, header_merge_run},
+    {"collect-perf", false, run_collect_perf}, {"header-merge", true, header_merge_run}, {"compile-header", true, compile_header_run},
 };
 
 static bool prepare(struct work work, const struct tool_command *tool, struct arguments *arguments, struct list *command)

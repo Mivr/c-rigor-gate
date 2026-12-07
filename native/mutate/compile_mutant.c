@@ -191,6 +191,15 @@ static bool record_rejection(struct work work, const struct compilation *compila
            json_file_write(work, compilation->record, unviable(work.arena, compilation, finished->errors));
 }
 
+bool compile_finish(struct work work, const struct compilation *compilation, const struct finished_process *finished)
+{
+    if (finished->return_code != 0) {
+        return record_rejection(work, compilation, finished);
+    }
+    const struct json_value *record = json_file_hash(work, compilation->object);
+    return record != NULL && json_file_write(work, compilation->record, record);
+}
+
 bool compile_mutant(struct work work, const struct json_value *spec, const struct compilation *compilation)
 {
     struct replaced replaced;
@@ -199,9 +208,5 @@ bool compile_mutant(struct work work, const struct json_value *spec, const struc
         !run_compiler(work, compilation, &finished)) {
         return false;
     }
-    if (finished.return_code != 0) {
-        return record_rejection(work, compilation, &finished);
-    }
-    const struct json_value *record = json_file_hash(work, compilation->object);
-    return record != NULL && json_file_write(work, compilation->record, record);
+    return compile_finish(work, compilation, &finished);
 }

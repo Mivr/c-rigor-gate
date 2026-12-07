@@ -2,6 +2,7 @@
 #define RIGOR_COMPILE_MUTANT_H
 
 #include "json.h"
+#include "process.h"
 #include "work.h"
 
 struct compilation {
@@ -13,6 +14,7 @@ struct compilation {
     const char *record;
 };
 
+bool compile_finish(struct work work, const struct compilation *compilation, const struct finished_process *finished);
 bool compile_mutant(struct work work, const struct json_value *spec, const struct compilation *compilation);
 
 #endif
