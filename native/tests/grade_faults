@@ -686,6 +686,21 @@ case_declared_cell_name() { # #418: the product cell takes the name of the produ
   expect PASS
   [ -f "$w/work/tree/product/core/core.c" ] || fail "a product that names its root cell product is not graded under that name"
   [ "$(jq '[.findings[] | select(.rule == "product-cell-refused")] | length' "$w/work/results/assemble.json")" = 0 ] || fail "the name product is refused"
+  world ''
+  own_cell $'[cells]\n  root = .\n  prelude = prelude\n'
+  grade
+  expect PASS
+  [ -f "$w/work/tree/root/core/core.c" ] || fail "a product that names its root cell root, as buck2 init writes it, is not graded under that name"
+  world ''
+  own_cell $'[cells]\n  prelude = prelude\n\n[repositories]\n  annas = .\n'
+  grade
+  expect PASS
+  [ -f "$w/work/tree/annas/core/core.c" ] || fail "a root cell in [repositories] does not name the product cell"
+  world ''
+  own_cell $'[cells]\n  annas = ./\n'
+  grade
+  expect PASS
+  [ -f "$w/work/tree/annas/core/core.c" ] || fail "a root cell at ./ does not name the product cell"
 }
 
 refused_for() { # refused_for REASON: the last grade refused the product cell for REASON
@@ -694,7 +709,7 @@ refused_for() { # refused_for REASON: the last grade refused the product cell fo
 
 case_declared_cell_refused() { # #418: a name the grade may not give the product cell, and a .buckconfig the gate does not read, are a finding
   local name text long
-  for name in gate grade project toolchains prelude none config ovr_config fbcode fbsource fbcode_macros buck cache root Core 9a a-b \
+  for name in gate grade project toolchains prelude none config ovr_config fbcode fbsource fbcode_macros buck cache Core 9a a-b \
     a.b aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; do
     world ''
     own_cell "[cells]"$'\n'"  $name = ."$'\n'
@@ -708,7 +723,10 @@ case_declared_cell_refused() { # #418: a name the grade may not give the product
   done
   printf -v long '%01025d' 0
   for text in $'[cells]\r\n  annas = .\r\n' $'[cells]\n  ann\xc3\xa4s = .\n' $'[cells]\n  annas .\n' $'<file:other>\n[cells]\n  annas = .\n' \
-    $'[cells\n  annas = .\n' $'[cells]\n  annas = .\n  other = ./\n' $'[cells]\n  annas = \\\n    .\n' "# $long"$'\n'; do
+    $'[cells\n  annas = .\n' $'[cells]\n  annas = .\n  other = ./\n' $'[cells]\n  annas = \\\n    .\n' "# $long"$'\n' \
+    $'[cells]\n  annas = .\n[repositories]\n  other = .\n' $'[cells]\n  annas = sub/..\n' $'[cells]\n  annas = ./.\n' $'[cells]\n  annas =\n' \
+    $'[cells]\n  annas = $(config x.y)\n' $'[repositories]\n  annas = /abs\n' $'[cells]\n  annas = .\n  other = sub//x\n' \
+    $'[cells]\n  annas = .\n  other = sub/\n'; do
     world ''
     own_cell "$text"
     grade
@@ -728,6 +746,15 @@ case_declared_cell_refused() { # #418: a name the grade may not give the product
   grade
   expect FAIL
   refused_for "not a plain file"
+  for text in .buckconfig.local .buckconfig.d/extra; do
+    world ''
+    put "repo/$text" $'[cells]\n  annas = .\n'
+    head=$(commit repo)
+    grade
+    expect FAIL
+    refused_for "a .buckconfig.d or .buckconfig.local, which Buck2 reads too"
+    [ -f "$w/work/tree/product/core/core.c" ] || fail "$text: the refused product is not graded under the default name"
+  done
 }
 
 case_worker_images() { # the gate pins one image for the workers. Without it nothing says which image judged, so there is no PASS
