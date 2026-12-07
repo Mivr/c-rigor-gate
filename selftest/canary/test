@@ -227,6 +227,9 @@ check 'nothing is left of them' 0 '' test -z "$(ls -A "$TMPDIR")"
 uncached() { : > "$GRADES"; "$pack" "$@" > /dev/null; sed -n 's/ grade uncached=yes.*//p' "$GRADES"; }
 check 'weak-test is graded uncached' 0 weak-test uncached
 check 'another canary is graded uncached' 0 not-built uncached --uncached not-built
+started() { : > "$GRADES"; "$pack" --jobs 1 "$@" > /dev/null; cut -d ' ' -f 1 "$GRADES" | head -n 2 | tr '\n' ' '; }
+check 'the uncached canary starts first, then the controls' 0 'weak-test control ' started
+check '  and so does another one named with --uncached' 0 'not-built control ' started --uncached not-built
 rotation() {
   local day
   for day in 0 1 2 3 4 20423; do replace date "echo $((day * 86400 + 86399))" uncached --root tripwires; done | tr '\n' ' '

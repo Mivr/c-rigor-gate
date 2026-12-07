@@ -1,7 +1,7 @@
 # What canary/pack grades: the line `selection TEXT`, the line `uncached ID`, and `grade ID` for each canary in the order they start: the
-# controls, the uncached one, and the others, the ones that run the most gates first. The inputs are the expect.json files of the whole
-# pack, and `values` is how many values they hold. Refuses a pack or a selection that would leave something out, and an expect.json that
-# expects nothing or that `one` and judge.jq would not look at in full.
+# uncached one (the longest grade, which ended the pack's wall when it waited for the controls), the controls, and the others, the ones that
+# run the most gates first. The inputs are the expect.json files of the whole pack, and `values` is how many values they hold. Refuses a pack
+# or a selection that would leave something out, and an expect.json that expects nothing or that `one` and judge.jq would not look at in full.
 def refuse: "pack: \(.)\n" | halt_error(2);
 def keys_known: ["absent", "bypass", "contains", "control", "description", "exit", "fail", "not_run", "pending", "verify"];
 def text: type == "string" and test("\\S") and (test("\n") | not);
@@ -45,4 +45,4 @@ def wrong: # what is wrong with an expect.json
   | ($chosen | index($uncached) != null) as $cold
   | "selection grading \($chosen | length) of \($ids | length) canaries (\($source)), skipping \(($ids | length) - ($chosen | length)); uncached: \(if $cold then $uncached else "none (\($uncached) is not selected)" end)",
     "uncached \($uncached)",
-    ($chosen | sort_by($pack[.].control != true, . != $uncached, ($pack[.] | if .verify then 0 else .not_run // [] | length + 1 end), .)[] | "grade \(.)") )
+    ($chosen | sort_by(. != $uncached, $pack[.].control != true, ($pack[.] | if .verify then 0 else .not_run // [] | length + 1 end), .)[] | "grade \(.)") )
