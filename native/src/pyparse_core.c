@@ -6,7 +6,7 @@ enum { PY_STACK_LIMIT = 6000, PY_MEMO_CHUNK = 256, PY_MEMO_CHUNK_SLOTS_FIRST = 1
 
 const struct py_token *py_peek(const struct py_parser *parser)
 {
-    return &parser->tokens[parser->position];
+    return &parser->tokens.chunks[parser->position / PY_TOKEN_CHUNK][parser->position % PY_TOKEN_CHUNK];
 }
 
 bool py_stopped(const struct py_parser *parser)
@@ -240,8 +240,7 @@ static void parser_start(struct py_parser *parser, struct arena *arena, const st
 {
     memset(parser, 0, sizeof *parser);
     parser->arena = arena;
-    parser->tokens = tokens->items;
-    parser->count = tokens->count;
+    parser->tokens = *tokens;
 }
 
 enum py_parse_result py_parse(struct arena *arena, struct text bytes, size_t height_limit, struct py_node **module)

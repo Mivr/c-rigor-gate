@@ -13282,7 +13282,7 @@ data 587
 mv "$CASE/view/core/BUCK" "$WORK/BUCK.kept"
 awk 'BEGIN { print "load(\"@gate//rules:c.bzl\", \"c_library\", \"c_test\")"; for (test = 0; test < 50000; test++) printf "c_test(name = \"t%d\", srcs = [\"src/a.c\"], deps = [])\n", test }' > "$CASE/view/core/BUCK"
 (
-  [ ! -e "$BIN/opens.so" ] || ulimit -v 620000
+  [ ! -e "$BIN/opens.so" ] || ulimit -v 345000
   exec "$BIN/rigor" judge buckfiles --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 )
 echo "exit $?"

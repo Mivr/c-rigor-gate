@@ -62,7 +62,7 @@ static enum py_step emit_number(struct py_tokenizer *tokenizer, int character, e
 {
     py_back(tokenizer, character);
     py_emit(tokenizer, PY_TOKEN_NUMBER, tokenizer->start, tokenizer->cursor);
-    tokenizer->tokens[tokenizer->count - 1].number = kind;
+    py_last_token(tokenizer)->number = kind;
     return PY_STEP_TOKEN;
 }
 

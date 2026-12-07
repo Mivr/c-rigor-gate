@@ -37,18 +37,34 @@ bool py_inside_fstring(const struct py_tokenizer *tokenizer)
     return tokenizer->mode_index > 0;
 }
 
+static void add_chunk(struct py_tokenizer *tokenizer, size_t chunk)
+{
+    struct py_tokens *tokens = &tokenizer->tokens;
+    if (chunk == tokenizer->chunk_slots) {
+        size_t slots = tokenizer->chunk_slots * 2 + PY_TOKEN_CHUNK_SLOTS_FIRST;
+        struct py_token **grown = arena_allocate(tokenizer->arena, slots * sizeof *grown);
+        if (chunk > 0) {
+            memcpy(grown, tokens->chunks, chunk * sizeof *grown);
+        }
+        tokens->chunks = grown;
+        tokenizer->chunk_slots = slots;
+    }
+    tokens->chunks[chunk] = arena_allocate(tokenizer->arena, PY_TOKEN_CHUNK * sizeof **tokens->chunks);
+}
+
+struct py_token *py_last_token(struct py_tokenizer *tokenizer)
+{
+    size_t index = tokenizer->tokens.count - 1;
+    return &tokenizer->tokens.chunks[index / PY_TOKEN_CHUNK][index % PY_TOKEN_CHUNK];
+}
+
 bool py_emit(struct py_tokenizer *tokenizer, enum py_token_kind kind, size_t start, size_t end)
 {
-    if (tokenizer->count == tokenizer->capacity) {
-        size_t capacity = tokenizer->capacity * 2 + 64;
-        struct py_token *grown = arena_allocate(tokenizer->arena, capacity * sizeof *grown);
-        if (tokenizer->count > 0) {
-            memcpy(grown, tokenizer->tokens, tokenizer->count * sizeof *grown);
-        }
-        tokenizer->tokens = grown;
-        tokenizer->capacity = capacity;
+    if (tokenizer->tokens.count % PY_TOKEN_CHUNK == 0) {
+        add_chunk(tokenizer, tokenizer->tokens.count / PY_TOKEN_CHUNK);
     }
-    struct py_token *token = &tokenizer->tokens[tokenizer->count++];
+    tokenizer->tokens.count++;
+    struct py_token *token = py_last_token(tokenizer);
     memset(token, 0, sizeof *token);
     token->kind = kind;
     token->start = start;
@@ -296,13 +312,12 @@ bool py_tokenize(struct arena *arena, struct text source, struct py_tokens *toke
     tokenizer->source = source;
     tokenizer->line = 1;
     tokenizer->at_line_start = true;
-    while (tokenizer->count == 0 || tokenizer->tokens[tokenizer->count - 1].kind != PY_TOKEN_END) {
+    while (tokenizer->tokens.count == 0 || py_last_token(tokenizer)->kind != PY_TOKEN_END) {
         if (next_token(tokenizer) == PY_STEP_ERROR) {
             return false;
         }
     }
-    tokens->items = tokenizer->tokens;
-    tokens->count = tokenizer->count;
+    *tokens = tokenizer->tokens;
     return true;
 }
 
