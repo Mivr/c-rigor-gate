@@ -8,7 +8,7 @@
 #include "results_dir.h"
 #include "text_set.h"
 
-enum { FUZZ_FLOOR_RUNS = 10000, FUZZ_MAX_RUNS = 2000000, FUZZ_FRAME_LIMIT = 300 };
+enum { FUZZ_FLOOR_RUNS = 10000, FUZZ_MERGE_RUNS = 200000, FUZZ_NIGHTLY_RUNS = 2000000, FUZZ_MAX_RUNS = 2000000, FUZZ_FRAME_LIMIT = 300 };
 
 struct fuzz_patterns {
     struct regex label;
@@ -59,6 +59,7 @@ struct fuzz_run {
     struct facts_set facts;
     struct text cell;
     bool cell_is_root;
+    long long tier_budget;
     struct fuzz_results results;
     struct regressions regressions;
 };

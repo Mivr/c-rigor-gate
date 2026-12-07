@@ -36,7 +36,7 @@ def _fuzz(grade):
 
     def judge(found, facts):
         failed, results = _runs(grade, "fuzz", labels, lambda label: [(found[(FUZZ, label, sub)], suffix) for sub, suffix in FUZZ_OUTPUTS.items()])
-        plan = {"failed": failed, "product_cell": grade.product.cell, "query": "ok", "targets": labels}
+        plan = {"failed": failed, "product_cell": grade.product.cell, "query": "ok", "targets": labels, "tier": grade.plan["tier"]}
         grade.driver["fuzz"] = {"actions": [FUZZ] if labels else [], "exit_code": 3 if failed else 0} | stderr_tail(found, wanted)
         grade.judge(grade, "fuzz", {
             "applicability": given(grade, "applicability.json"),

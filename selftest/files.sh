@@ -161,9 +161,9 @@ done > "$out/drift/uses"
 printf 'refused\n%.0s' 1 2 3 4 > "$out/known"
 same "$out/drift/uses" "$out/known"
 
-begin "the budgets of rules/fuzz.bzl are those of the C: the floor of a declared runs, and the maximum"
-numbers rules/fuzz.bzl FUZZ_FLOOR_RUNS FUZZ_MAX_RUNS > "$out/rule"
-numbers native/src/fuzz.h FUZZ_FLOOR_RUNS FUZZ_MAX_RUNS > "$out/c"
+begin "the budgets of rules/fuzz.bzl are those of the C: the floor of a declared runs, those of the tiers, and the maximum"
+numbers rules/fuzz.bzl FUZZ_FLOOR_RUNS FUZZ_MERGE_RUNS FUZZ_NIGHTLY_RUNS FUZZ_MAX_RUNS > "$out/rule"
+numbers native/src/fuzz.h FUZZ_FLOOR_RUNS FUZZ_MERGE_RUNS FUZZ_NIGHTLY_RUNS FUZZ_MAX_RUNS > "$out/c"
 same "$out/rule" "$out/c"
 
 begin "each hang guard of rules/fuzz.bzl, with the time it leaves for the replay and the start, stays within the quiet limit of its tier"
