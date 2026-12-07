@@ -7,7 +7,7 @@ static const char *const hook_prefixes[] = {"LLVMFuzzer", "__"};
 static const char *const harness_allowed[] = {
     "abort", "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "memchr", "bcmp", "strlen",
     "strnlen", "strcmp", "strncmp", "strchr", "strrchr", "strstr", "strcat", "strncat", "strcpy", "strncpy", "strtol",
-    "strtoul", "strtoll", "strtoull", "snprintf",
+    "strtoul", "strtoll", "strtoull", "snprintf", "sscanf", "vsscanf",
 };
 static const char *const reserved_prefixes[] = {"__", "_IO_"};
 static const char *const header_names[] = {

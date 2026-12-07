@@ -348,8 +348,8 @@ data 331
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["qsort", "time"], "weak": []}]}
 
 M 100644 inline symbols-fuzz-allowlist/case/facts/001.json
-data 479
-{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["__ctype_b_loc", "__isoc23_strtol", "__muldc3", "__udivti3", "bcmp", "core_add", "getenv", "memcpy", "qsort", "snprintf", "strtod", "time"], "weak": []}]}
+data 530
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["__clear_cache", "__ctype_b_loc", "__gcc_personality_v0", "__isoc23_strtol", "__muldc3", "__udivti3", "bcmp", "core_add", "getenv", "memcpy", "qsort", "snprintf", "sscanf", "strtod", "time"], "weak": []}]}
 
 M 100644 inline symbols-fuzz-allowlist/case/libc.symbols
 data 51
@@ -362,7 +362,7 @@ pthread_create
 open
 
 M 100644 inline symbols-fuzz-allowlist/case/policy/policy.toml
-data 351
+data 402
 [global]
 deny = ["getenv"]
 trusted = ["gate//ctest:ctest"]
@@ -370,7 +370,7 @@ trusted = ["gate//ctest:ctest"]
 allow = ["qsort", "time"]
 exports = ["core_add"]
 [module."//core:fz"]
-allow = ["__ctype_b_loc", "__isoc23_strtol", "__udivti3", "__muldc3", "bcmp", "getenv", "memcpy", "qsort", "snprintf", "strtod", "time"]
+allow = ["__clear_cache", "__ctype_b_loc", "__gcc_personality_v0", "__isoc23_strtol", "__udivti3", "__muldc3", "bcmp", "getenv", "memcpy", "qsort", "snprintf", "sscanf", "strtod", "time"]
 deny_exempt = ["getenv"]
 exports = ["LLVMFuzzerTestOneInput"]
 
@@ -3922,11 +3922,11 @@ data 2
 
 M 100644 inline symbols-fuzz-allowlist/stdout
 data 26
-symbols FAIL (4 findings)
+symbols FAIL (6 findings)
 
 M 100644 inline symbols-fuzz-allowlist/work/out.json
-data 519
-{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"getenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"qsort","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"strtod","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"time","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+data 748
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"__clear_cache","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__gcc_personality_v0","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"getenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"qsort","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"strtod","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"time","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-default-exports/exit
 data 2
