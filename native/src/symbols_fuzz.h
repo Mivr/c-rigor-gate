@@ -9,5 +9,6 @@ bool symbols_fuzz_target(struct text kind);
 bool symbols_fuzz_entry(struct text symbol);
 bool symbols_fuzz_denied(struct text symbol);
 bool symbols_fuzz_hook(struct text symbol);
+bool symbols_fuzz_allowed(struct text symbol);
 
 #endif

@@ -1,8 +1,14 @@
 #include "symbols_fuzz.h"
+#include "symbols_runtime.h"
 
 static const char fuzz_kind[] = "c_fuzz";
 static const char entry_point[] = "LLVMFuzzerTestOneInput";
 static const char *const hook_prefixes[] = {"LLVMFuzzer", "__"};
+static const char *const harness_allowed[] = {
+    "abort", "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "memchr", "bcmp", "strlen",
+    "strnlen", "strcmp", "strncmp", "strchr", "strrchr", "strstr", "strcat", "strncat", "strcpy", "strncpy", "strtol",
+    "strtoul", "strtoll", "strtoull", "snprintf",
+};
 static const char *const reserved_prefixes[] = {"__", "_IO_"};
 static const char *const header_names[] = {
     "__assert_fail", "__errno_location", "__ctype_b_loc", "__ctype_tolower_loc", "__ctype_toupper_loc", "__isoc99_sscanf",
@@ -68,12 +74,19 @@ static bool reserved(struct text symbol)
     for (size_t index = 0; index < sizeof reserved_prefixes / sizeof reserved_prefixes[0]; index++) {
         found = found || text_starts_with(symbol, text_of(reserved_prefixes[index]));
     }
-    return found && !named(symbol, header_names, sizeof header_names / sizeof header_names[0]);
+    bool known = named(symbol, header_names, sizeof header_names / sizeof header_names[0]) || symbols_runtime_helper(symbol);
+    return found && !known;
 }
 
 bool symbols_fuzz_denied(struct text symbol)
 {
     return named(symbol, fixed_denied, sizeof fixed_denied / sizeof fixed_denied[0]) || reserved(symbol);
+}
+
+bool symbols_fuzz_allowed(struct text symbol)
+{
+    bool library = named(symbol, harness_allowed, sizeof harness_allowed / sizeof harness_allowed[0]);
+    return library || named(symbol, header_names, sizeof header_names / sizeof header_names[0]) || symbols_runtime_helper(symbol);
 }
 
 bool symbols_fuzz_hook(struct text symbol)

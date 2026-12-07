@@ -134,6 +134,16 @@ than its policy says (`native/src/symbols_fuzz.c`):
   failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` in
   `native/src/symbols_fuzz.c`; the reserved names are `reserved_prefixes` less `header_names` there.
 
+- **Only these calls of the C library.** Whatever `allow` says, a unit of the target references nothing but the exports of
+  its deps and these (`denied-symbol` for any other, #637): `abort`, `__assert_fail`, `__errno_location`, `malloc`, `calloc`,
+  `realloc`, `free`, `memcpy`, `memmove`, `memset`, `memcmp`, `memchr`, `bcmp`, `strlen`, `strnlen`, `strcmp`, `strncmp`,
+  `strchr`, `strrchr`, `strstr`, `strcat`, `strncat`, `strcpy`, `strncpy`, the `strto` integer functions and `snprintf`
+  (`harness_allowed` in `native/src/symbols_fuzz.c`); the names the C headers turn calls into (`__ctype_b_loc` and the
+  other `__ctype_*_loc`, the `__isoc99_` and `__isoc23_` redirects); and the compiler-runtime helpers the compiler emits
+  for arithmetic, such as `__udivti3` or `__muldc3` (`native/src/symbols_runtime.c`, the arithmetic functions of the
+  pinned clang's builtins library). Neither `allow` nor `deny_exempt` lifts this. A library linked into the target keeps its own
+  policy.
+
 ## The judge: `rigor fuzz`
 
 ```
