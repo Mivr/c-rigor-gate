@@ -36,7 +36,8 @@ static const char gate_keys[] = "\n\n"
                                 "  grade_root = project//grade\n"
                                 "  tools = project//grade/tools\n\n"
                                 "[buck2]\n"
-                                "  file_watcher = fs_hash_crawler\n\n"
+                                "  file_watcher = fs_hash_crawler\n"
+                                "  default_allow_cache_upload = false\n\n"
                                 "[parser]\n"
                                 "  target_platform_detector_spec = target:";
 

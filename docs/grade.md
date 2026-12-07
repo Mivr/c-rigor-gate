@@ -142,7 +142,8 @@ In `modes`, the tests of msan and tsan are built for their own gates, the struct
   does, and they are not always excluded (`.buckconfig*`, `.buckroot`, `*.bzl`, `tools/**`, `third_party/**`, `toolchains/**`, `prelude/**`, `gate/**`, `.git*`, `**/buck-out/**`).
 - `grade/`: the inputs of the plan, the tools of the rules (`grade/tools`, the programs that the gate built), and the generated packages.
 - a generated `.buckconfig`: the cells, the bundled prelude, `[buck2_re_client]`, `[http]` and the worker image of the gate's own `.buckconfig`, the platform `toolchains//:linux_release`, the key `[rigor]`
-  of the gate, and the file watcher `fs_hash_crawler` (the default one can miss a file in a directory that is made between two commands).
+  of the gate, the file watcher `fs_hash_crawler` (the default one can miss a file in a directory that is made between two commands), and the two keys that keep the client from running or uploading
+  an action (`[rbe] cache_only = false`, `[buck2] default_allow_cache_upload = false`; "`--uncached`" below).
 
 Buck2 is the gate's pinned wrapper, `tree/gate/tools/buck2`, which checks the binary's sha256. The product's `tools/` is never consulted. The metadata of `assemble` has the
 `manifest`: path and sha256 of every file of the tree.
@@ -276,7 +277,13 @@ Every command of `grade.bxl` gets `-c rigor.fuzz_tier=TIER`, which the fuzz rule
 
 ## `--uncached`: grades that decide a merge
 Results are outputs of the farm, and a cached grade trusts the shared action cache: whoever can write it could plant a forged result. `--uncached` passes `--no-remote-cache` to every build, so nothing is read from the cache and every action
-runs on a worker, the judges too. An action that came from the cache all the same ends the grade with exit 2. The verdict records the option. **A grade that decides a merge uses `--uncached`** until the grader has an action cache that nobody else can write.
+runs on a worker, the judges too. An action that came from the cache all the same ends the grade with exit 2. The verdict records the option. **A grade that decides a merge uses `--uncached`.**
+
+Who writes the action cache (#366): only the farm's workers, with the results of the actions they ran. The endpoint that grades read refuses a client's write, and clients that run actions
+themselves (`.buckconfig.cache-only`) write to a cache of their own that no grade reads. `selftest/cache_write.sh` checks the first part in every farm validation: it asks the gate's `action_cache_address`
+to store a result, with a request that names no action and so cannot store anything, and requires the answer PERMISSION_DENIED (gRPC status 7). Another answer fails it, and so does a run that cannot ask
+(no `curl`, or one without HTTP/2). A grade's own client runs no action itself and uploads nothing: the tree's `.buckconfig` sets `[rbe] cache_only = false` and `[buck2] default_allow_cache_upload = false`,
+and the project's configuration wins over what the user's or the host's configuration says for the same key. Merge grades still use `--uncached`: a cached grade trusts every result the farm ever stored.
 
 The toolchain trees are the exception, because unpacking them takes minutes. They may come from the cache, and every byte of them is compared, uncached and on a worker, with `toolchains/*.manifest` ([toolchain.md](toolchain.md)): once for each daemon that
 builds, before its first build. The `toolchain` gate is that check for the head's daemon. It compares llvm and sysroot, and the four Android and Java
