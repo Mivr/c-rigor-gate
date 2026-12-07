@@ -4,7 +4,7 @@ rigor_c_library(
     name = "mutate_lib",
     srcs = glob(["*.c"], exclude = ["*_main.c"]),
     headers = glob(["*.h"]),
-    deps = ["//native/generate:generate_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
+    deps = ["//native/generate:generate_lib", "//native/proctree:proctree_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
 )
 
 [

@@ -4,5 +4,5 @@ rigor_c_library(
     name = "grade_lib",
     srcs = glob(["*.c"]),
     headers = glob(["*.h"]),
-    deps = ["//native/command:command_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
+    deps = ["//native/command:command_lib", "//native/proctree:proctree_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
 )

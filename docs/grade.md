@@ -15,6 +15,15 @@ still running in either tree after that is exit 2 ("N process(es) still running 
 program or any file it holds open is in the tree, also one removed since (`/proc/PID/{cwd,root,exe,fd/*}`); the same count ends every
 grade. A grade runs as one user: the processes of other users, root's among them, cannot be read and are not counted.
 
+The driver (`rigor grade` and `rigor lane mutants`) ends every process it started, also one that left its session or came from a double fork
+(#613). Before its first Buck2 command it becomes the child subreaper of its processes (`PR_SET_CHILD_SUBREAPER`); if it cannot, that is
+exit 2. Once it holds the lock on `--work` it writes `grade.started` there, with the boot's id
+(`/proc/sys/kernel/random/boot_id`). At every end, after `buck2 kill`, it kills and reaps every process that is still its descendant
+until none is left, and only then writes `grade.ended`. A grade that was killed (SIGKILL, a crash) leaves `grade.started` without
+`grade.ended`; the next grade in that work directory then stops with exit 2 before it touches anything ("an earlier grade in ... started
+in this boot and has no clean end"), until its processes are ended and `grade.started` is removed by hand. A start mark of another boot
+ends nothing that could still run, and is no reason to stop.
+
 ## The programs
 `gate/rigor` is a shell script that starts the C program `rigor`. It builds the target `gate//native:programs` (`rigor` and the tools that the
 rules call) with the pinned Buck2, from the commit of its own checkout, in a clone of its own under `TMPDIR`. The result stays in `gate/programs`, with
@@ -71,7 +80,7 @@ loaded, a target analysed or an action started or ended is. A large product may 
 One action that runs alone for longer than the quiet limit of its tier is stopped too.
 
 **Signals.** SIGHUP, SIGINT, SIGQUIT and SIGTERM stop the running command and the daemons, then the grade ends with exit 2. After a SIGKILL the next grade in the
-same work directory stops the daemon that was left.
+same work directory stops with exit 2 until the processes of the killed grade are ended and its `grade.started` is removed (#613).
 
 ### The work directory
 `results/<gate>.json` (what the verdict is made of), `applicability.json`, `approvals.resolved.json`, `gitfacts/`, `inputs/` (the copies of the inputs), `src/` (the clone), `tree/` and

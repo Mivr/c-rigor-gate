@@ -1,6 +1,7 @@
 #include "lane_command.h"
 
 #include "gate_checkout.h"
+#include "grade_end.h"
 #include "interrupts.h"
 #include "lane.h"
 #include "lane_places.h"
@@ -137,7 +138,8 @@ static bool start(struct command *command, struct lane *lane)
     interrupts_catch();
     return standard_files_open_missing(grading->arena, grading->failure) && read_options(command, lane) && work_directory_seal(grading) &&
            (command_option(command, LANE_HEAD) != NULL || lane_places_require_committed(grading)) &&
-           read_product(command, lane) && gate_checkout_find(grading) && work_directory_open(grading) && work_directory_clear(grading);
+           read_product(command, lane) && gate_checkout_find(grading) && work_directory_open(grading) && grade_end_begin(grading) &&
+           work_directory_clear(grading);
 }
 
 static bool conclude(const struct lane *lane, size_t left, int *exit_code)
@@ -158,13 +160,14 @@ static bool run_lane(struct command *command, int *exit_code)
     grading->arena = arena;
     grading->failure = command_failure(command);
     lane->grade.grading = grading;
-    if (!start(command, lane)) {
-        return false;
+    if (!grade_end_adopt(grading) || !start(command, lane)) {
+        return grade_end_early(grading);
     }
     bool is_measured = lane_measure(lane) && lane_judge(lane);
     bool is_interrupted = interrupts_end() && is_measured;
     bool is_quiet = tree_daemon_stop(grading, "tree", &left);
-    return is_measured && is_quiet && (is_interrupted ? grading_refuse(grading, "interrupted", text_of("")) : conclude(lane, left, exit_code));
+    return grade_end_finish(grading) && is_measured && is_quiet &&
+           (is_interrupted ? grading_refuse(grading, "interrupted", text_of("")) : conclude(lane, left, exit_code));
 }
 
 const struct command_entry lane_command = {"lane-mutants", NULL, &lane_parser, NULL, run_lane};

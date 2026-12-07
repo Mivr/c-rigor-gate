@@ -24,7 +24,7 @@ compile() {
   export cc flags sealed here out prefix
   # shellcheck disable=SC2016 # the script of sh has its own variables
   printf '%s\n' "$@" | xargs -P "${JOBS:-6}" -I '{}' sh -c \
-    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -I"$here/isolate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
+    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -I"$here/isolate" -I"$here/proctree" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
     { echo "cc_build.sh: compilation failed" >&2; exit 1; }
 }
 compile "" "$here"/src/*.c
@@ -45,18 +45,20 @@ done
 library_objects="$(echo "$objects" | tr ' ' '\n' | grep -v '/main\.o$' | tr '\n' ' ')"
 scan_library_objects="$(echo "$scan_objects" | tr ' ' '\n' | grep -v '/scan-main\.o$' | tr '\n' ' ')"
 compile "grade-" "$here"/grade/*.c
+compile "proctree-" "$here"/proctree/process_tree.c
+tree_object="$out/obj/proctree-process_tree.o"
 grade_objects=""
 for source in "$here"/grade/*.c; do
   grade_objects="$grade_objects $out/obj/grade-$(basename "$source" .c).o"
 done
 # shellcheck disable=SC2086
-"$cc" $link -o "$out/rigor" $objects $grade_objects $command_objects $scan_library_objects -lm
+"$cc" $link -o "$out/rigor" $objects $grade_objects "$tree_object" $command_objects $scan_library_objects -lm
 # rigor-quick: the same program with the short limits of native/tests/grade/tree_limits_quick.c, for the fault tests of a command that hangs
 # shellcheck disable=SC2086
 "$cc" $flags $sealed -I"$here/grade" -c "$here/tests/grade/tree_limits_quick.c" -o "$out/obj/test-tree_limits_quick.o"
 quick_objects="$(echo "$grade_objects" | tr ' ' '\n' | grep -v '/grade-tree_limits\.o$' | tr '\n' ' ')"
 # shellcheck disable=SC2086
-"$cc" $link -o "$out/rigor-quick" $objects $quick_objects "$out/obj/test-tree_limits_quick.o" $command_objects $scan_library_objects -lm
+"$cc" $link -o "$out/rigor-quick" $objects $quick_objects "$out/obj/test-tree_limits_quick.o" "$tree_object" $command_objects $scan_library_objects -lm
 # shellcheck disable=SC2086
 "$cc" $flags $sealed $link -I"$here/src" -I"$here/command" -o "$out/command-probe" "$here/tests/command/probe.c" $command_objects $scan_library_objects \
   $library_objects -lm
@@ -76,11 +78,11 @@ done
 for main_object in $tool_mains; do
   name="$(basename "$main_object" _main.o)"
   # shellcheck disable=SC2086
-  "$cc" $link -o "$out/${name#*-}" "$main_object" $tool_objects $scan_library_objects $library_objects -lm
+  "$cc" $link -o "$out/${name#*-}" "$main_object" "$tree_object" $tool_objects $scan_library_objects $library_objects -lm
 done
 compile "isolate-" "$here"/isolate/*.c "$here"/isolate/test/*.c
 # shellcheck disable=SC2086
-"$cc" $link -o "$out/isolate_test" "$out"/obj/isolate-*.o
+"$cc" $link -o "$out/isolate_test" "$out"/obj/isolate-*.o "$tree_object"
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/rigor-scan" $scan_objects $library_objects -lm
 # shellcheck disable=SC2086

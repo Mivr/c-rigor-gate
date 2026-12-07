@@ -59,7 +59,7 @@ case_ignored() { # nohup: who ignores a signal wants the grade to go on
   expect PASS
 }
 
-case_killed() {
+case_killed() { # a grade killed mid-grade has no clean end: the next one stops before it touches anything, until the owner removes the start mark (#613)
   world 'daemon wait-first'
   grade_call
   start
@@ -67,7 +67,12 @@ case_killed() {
   kill -s KILL -- "-$pid"
   finish
   [ -n "$(left)" ] || fail "no daemon is left, so this tests nothing"
+  [ ! -e "$w/work/grade.ended" ] || fail "a killed grade marked a clean end"
   retwist daemon
+  grade
+  expect LATE "an earlier grade in $w/work started in this boot and has no clean end"
+  [ -n "$(left)" ] || fail "the refused grade ended the daemon of the earlier one"
+  rm "$w/work/grade.started"
   grade
   expect PASS
   no_process_left

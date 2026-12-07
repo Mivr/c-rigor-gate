@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "isolate_internal.h"
+#include "process_tree.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -58,7 +59,7 @@ static struct isolate_fate reap(struct isolate_child *child, enum isolate_kind k
         fate.kind = WIFEXITED(status) ? isolate_exited : isolate_signalled;
         fate.code = WIFEXITED(status) ? WEXITSTATUS(status) : WTERMSIG(status);
     }
-    isolate_tree_end(child->pid, &fate.usage);
+    process_tree_end(child->pid, &fate.usage);
     close_child(child);
     return fate;
 }
@@ -95,7 +96,7 @@ bool isolate_start(const struct isolate_plan *plan, struct isolate_child *child)
     int pair[2];
     pid_t parent = getpid();
     *child = (struct isolate_child){-1, -1, -1, -1, 0};
-    isolate_tree_adopt();
+    process_tree_adopt();
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0 || fcntl(pair[0], F_SETFD, FD_CLOEXEC) != 0 || fcntl(pair[1], F_SETFD, FD_CLOEXEC) != 0) {
         return abandon(child);
     }

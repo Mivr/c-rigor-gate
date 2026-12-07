@@ -53,6 +53,7 @@ struct grading {
     struct text_set given;
     struct witness_bundle witness;
     bool is_test_author;
+    bool marked;
 };
 
 const char *grading_path(const struct grading *grading, const char *name);

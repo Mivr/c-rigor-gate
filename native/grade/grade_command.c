@@ -3,6 +3,7 @@
 #include "cli.h"
 #include "files.h"
 #include "gate_files.h"
+#include "grade_end.h"
 #include "grade_run.h"
 #include "grade_start.h"
 #include "interrupts.h"
@@ -163,14 +164,15 @@ static bool run_grade(struct command *command, int *exit_code)
     grading->failure = command_failure(command);
     grade->grading = grading;
     interrupts_catch();
-    if (!standard_files_open_missing(arena, grading->failure) || !read_options(command, grading) || !grade_start(grade)) {
-        return false;
+    if (!grade_end_adopt(grading) || !standard_files_open_missing(arena, grading->failure) || !read_options(command, grading) || !grade_start(grade)) {
+        return grade_end_early(grading);
     }
     grade_run_prepare(grade);
     bool is_graded = grade_run_gates(grade);
     bool is_interrupted = interrupts_end() && grade->problem.gate == NULL;
     bool is_quiet = stop_daemons(grading, left);
-    return is_graded && is_quiet && (is_interrupted ? grading_refuse(grading, "interrupted", text_of("")) : conclude(grade, left, exit_code));
+    return grade_end_finish(grading) && is_graded && is_quiet &&
+           (is_interrupted ? grading_refuse(grading, "interrupted", text_of("")) : conclude(grade, left, exit_code));
 }
 
 const struct command_entry grade_command = {"grade", NULL, &grade_parser, &tier_choice, run_grade};
