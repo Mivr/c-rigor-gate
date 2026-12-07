@@ -78,7 +78,7 @@ tool() { bash selftest/tool.sh "$@"; }
 # ran <name>: every mutant_run action of that grading, to $work/<name>.ran
 ran() { tool ran "$work/$1/tree" > "$work/$1.ran" || fail "what ran in the grading $1?"; }
 
-salt=$((RANDOM * 32768 + RANDOM))
+salt=$((RANDOM * 32768 + RANDOM + 1))
 h_extra="$(head_of extra "sed -i 's/return a + a;/return (a - $salt) + a + $salt;/' core/extra.c")"
 git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra.c && fail "the edit changed nothing"
 git -C "$repo" checkout -q -f "$h_extra"
