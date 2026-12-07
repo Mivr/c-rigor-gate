@@ -31,7 +31,7 @@ must be a clone assembled by the gate driver; its own config is not a trusted in
 ## Subcommands
 ### The gate `contract`
 It is judged in `rigor grade` and by `rigor judge contract`. Contract keys: `id` (string), `allowed` (globs, required), `protected` (globs, wins over allowed),
-`max_files` (non-negative integer). Unknown keys, wrong types and bad globs are exit 2.
+`max_files` (non-negative integer), `role` (`implementer`, `test-author` or `audit`; [witness.md](witness.md)). Unknown keys, wrong types and bad globs are exit 2.
 Checked: every path in `git diff merge-base(B,H)..H` (renames are two paths: old and new).
 Rules: `outside-allowed`, `protected`, `symlink` (any symlink added, changed or removed),
 `submodule` (any gitlink), `unsupported-mode`, `bad-path` (`..`, empty or absolute),
@@ -41,7 +41,7 @@ Globs are relative POSIX paths. `*` matches within one segment. `**` must be a w
 front or in the middle it matches zero or more directories, at the end it matches one or more
 path segments. Every other character is literal (no `?`, no `[...]`). Matching is case sensitive.
 
-### `suppressions --repo R --base B --head H [--approvals DIR] [--allowed-signers F] [--out F]`
+### `suppressions --repo R --base B --head H [--approvals DIR] [--allowed-signers F] [--human-signers F] [--out F]`
 Scans every **added** line (zero-context patch, files forced to text so attributes cannot hide
 them) of every non-deleted changed path against the gate's one table of patterns (`native/src/patterns.c`). Rules: `forbidden-pattern` (path, line, pattern id),
 `binary-artifact` (added or changed `*.o *.a *.so *.profdata *.profraw`, anywhere in the repo),
@@ -102,7 +102,7 @@ Rules: `missing-test`, `duplicate-test`, `test-not-pass`, `no-assertions`,
 `expected`; covered by a `test-removal` approval whose scope is the test id), and the
 informational `unexpected-test`.
 
-### `ratchet --old O.toml --new N.toml --spec S.toml [--approvals DIR --repo R --head H]`
+### `ratchet --old O.toml --new N.toml --spec S.toml [--approvals DIR --repo R --head H] [--allowed-signers F] [--human-signers F] [--out F]`
 Old and new are flat TOML: a number or a list of strings per key. The spec has one table per key
 with `direction = "down" | "up" | "shrink"`. Rules: `ratchet-regressed`, `missing-key`,
 `unspecified-key` (key in new but not in spec), `bad-value`; `new-key` (no baseline yet) is
@@ -112,11 +112,12 @@ informational. An approval of kind `ratchet` and scope `<file name of --new>:<ke
 `rigor grade` ([baselines.md](baselines.md), #35). The kind is shared, so an approval counts for whichever command reads
 its exact scope text.
 
-### `baseline seed --product P/product.toml --check C --result R.json [--repo-sha SHA --key KEY --approvals DIR]`
+### `baseline seed --product P/product.toml --check C --result R.json [--repo-sha SHA --key KEY --approvals DIR] [--reason TEXT]`
 Writes the shrink-only baseline `P/baselines/C.toml` for a gate result `R.json` of check `C` (a grade's
 `<work>/results/C.json`), with the measure of every entry, and its copy `P/baselines/C.versions/<sha256>.toml`; prints
 the sha256 and the scope of the `ratchet` approval that signs it. With `--key` it writes that approval (signed by the
-agent role) and prints the `countersign` command the human runs ([baselines.md](baselines.md)).
+agent role, with `--reason` as its reason, by default "baseline seeded when the check landed (#35)") and prints the
+`countersign` command the human runs ([baselines.md](baselines.md)).
 
 ### `baseline digest --product P/product.toml`
 Prints the `baselines_sha256` a grade of the product binds (the files of `P/baselines/`), or `none` when there is no
@@ -137,12 +138,13 @@ recomputes what it can (seeds from the salt and the world hash, the budget from 
 invariant, fault, screen and counter must show from the spec) and trusts nothing the runner says about itself. Findings,
 fields and the malformed-input rules (exit 2) are in [sim.md](sim.md) "The judge: `rigor sim`".
 
-### `oracle --bundle DIR --results DIR [--policy P.toml] [--normalise N.toml] [--excluded E.toml] [--out F]`
+### `oracle [--bundle DIR] --results DIR [--policy P.toml] [--normalise N.toml] [--excluded E.toml] [--out F]`
 The verdict on the byte-identical replay of the hidden Rust traces (T2G7, P330 §3.4; run by `rigor grade` as the gate `oracle`).
 `--bundle` is the oracle bundle (`oracle.toml` + `files/`, the witness bundle's format family), `--results` the replayer's output,
 one `<trace id>.trace` per replayed trace. It parses the output itself and finds the first difference itself (`trace_first_diff`):
 `oracle-divergence` (trace, step, line, byte), `oracle-no-settle`, `oracle-bundle-missing`, `oracle-count-short`,
-`oracle-excluded-grew`. Findings carry ids and positions only, never trace text. A malformed bundle, trace, table or result is
+`oracle-excluded-grew`. Without `--bundle` only the policy is judged: `oracle-bundle-missing` when it has
+`required = true`, else no finding (the gate in a grade says `no-oracle`). Findings carry ids and positions only, never trace text. A malformed bundle, trace, table or result is
 exit 2; keys, formats and the exact semantics are in [oracle.md](oracle.md).
 
 ### `gitfacts --repo R --base B --head H [--product P/product.toml] --dir D`
@@ -235,8 +237,9 @@ signature.
 
 ## Known limits
 - Pattern scanning is a line regex. Line splices (a backslash-newline inside a token) and macro
-  token-pasting still evade it. A semantic scan over the preprocessed source and the object
-  symbols is planned for a later task; do not try to solve that with more regexes.
+  token-pasting evade it. The gate `semantic-suppressions` reads the preprocessed source and the object
+  symbols instead ([product-checks.md](product-checks.md); canaries `line-splice`, `pragma-splice`,
+  `attribute-paste`); do not try to solve that with more regexes.
 - `symlink` and `submodule` changes are refused outright rather than judged by target.
 - Scope strings for `suppression` approvals pin a line number, so they go stale when lines move.
 

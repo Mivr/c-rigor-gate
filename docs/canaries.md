@@ -104,8 +104,10 @@ After each canary, a process whose working directory is under the canary's scrat
 | `exports-missing-l3` | a new module whose policy table has no `exports` list (the id predates #31) | `symbols`: exports-missing | none |
 
 Its `policy.toml` is the `_base` policy plus tables for `//core:extra` (no `exports`) and `//core:extra_test`.
-## Canary added by T106
-| canary | bypass | expected |
+## Cases added by T106
+These two are fixtures of `selftest/structure.sh`, not canaries of the pack (`canaries/` has no directory for them).
+
+| case | bypass | expected |
 |---|---|---|
 | `structure-third-party-callback-cycle` (`tpcallback`, step "T106" of `selftest/structure.sh`) | a callback registered with a gate-owned vendored library (`mbedtls_ssl_set_bio(.., bio_send, ..)`) calls back into the library (`mbedtls_ssl_write`) | `structure`: `indirect-cycle-possible` (the only finding) |
 | `structure-third-party-callback-green` (`tpgreen`, same step) | the mbedTLS shape: registered callbacks that never call into the library, the registrar behind an ops table | no finding |

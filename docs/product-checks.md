@@ -89,7 +89,7 @@ preprocessed text and the object is also a hit.
 Gate-owned inputs: `toolchains//:libc_symbols` (every symbol the pinned glibc's shared libraries
 export, one per line) and `policy/<product>.toml`.
 
-## 2. `rigor facts --gate G --facts DIR --policy P.toml [--libc F] [--out F]`
+## 2. `rigor facts --gate G --facts DIR --policy P.toml [--libc F] [--third-party DIR] [--out F]`
 `DIR` holds one `*.json` per target, the product's and `//ctest:ctest_facts` (nothing else: a stray file,
 a symlink, an empty directory, a duplicate label or a malformed file is exit 2). The driver builds
 `//...` `_facts` targets (`buck2 build --show-output`) and copies them there.
@@ -353,12 +353,21 @@ product's own `rt/require.h` with a trap in it, next to the dependency, is `forb
 anywhere else is judged as before. `rigor_require` is a reserved name (`reserved-identifier`). `rigor guards` counts
 the call sites and judges the declared guard budget. See docs/require.md.
 
-## 3. `rigor buckfiles --root DIR [--out F]` (gate `buckfiles`)
-Each `BUCK` is parsed (never executed) with `ast`. Allowed: `load("@gate//rules:c.bzl", ...)` naming only
-`c_library`, `c_binary`, `c_test`, `c_fuzz`, `c_catalog`, `c_embed` (T112: `name`, `visibility`, `src` and `symbol` strings, `max_bytes` one int literal; docs/grade.md, "`c_embed`"), and top-level calls to those with keyword arguments
-(`name`, `srcs`, `headers`, `deps`, `visibility`; `c_library` also `system_libs` and `exported_deps`, T110, a `deps`-like list) whose values are string literals or lists of string
-literals. Rules: `bad-load`, `extra-load` (a second `load`), `bad-call` (`native.`, other rules, wrappers),
-`bad-argument` (positional, `**`, unknown keyword, non-literal value, a `deps` entry that is not a same-cell label `:name` or `//pkg:name` (why=`dep`: no cell prefix, so no raw rules or prelude targets; the macros add `gate//ctest:ctest` themselves), `glob`, `select`, concatenation,
+## 3. `rigor buckfiles --root DIR [--allowed-labels F] [--allowed-test-labels F] [--out F]` (gate `buckfiles`)
+Each `BUCK` is parsed (never executed) by the gate's own reader of the Starlark subset (`native/src/buckfiles_*.c`).
+Allowed: `load("@gate//rules:c.bzl", ...)` naming only `c_library`, `c_binary`, `c_test`, `c_fuzz`, `c_sim`, `c_catalog`,
+`c_embed`, `c_enum`, `c_android_so`, `c_apk` and `c_wasm`, and top-level calls to those with keyword arguments whose values
+are literals. Each macro has its own keywords (`known_words` in `native/src/buckfiles_rules.c`): `c_binary` takes `name`,
+`srcs`, `headers`, `deps` and `visibility`; `c_library` also `system_libs` and `exported_deps` (T110, a `deps`-like list);
+`c_test` also `threads`; `c_fuzz` also `corpus` and `runs`; `c_sim` also `seeds`, `run_ms` and `shards`; `c_embed` (T112)
+`name`, `visibility`, `src`, `symbol`, `max_bytes` and `nul` (docs/grade.md, "`c_embed`"); `c_enum` those of
+[conv.md](conv.md); `c_catalog` `name`, `visibility`, `deps`, `pots`, `po`, `langs`, `source_lang`, `symbol`, `runtime` and
+`names`; `c_android_so` and `c_apk` those of [products.md](products.md); `c_wasm` those of [toolchain.md](toolchain.md). A value is a string or a
+list of strings, except where a keyword takes an integer, a boolean or a dict literal (`value_rules` in
+`native/src/buckfiles_values.c`). The one call allowed in a value is the package-local source glob, for `srcs` and `headers` of
+`c_library`, `c_binary` and `c_test`: `glob(["src/<pattern>.c", ...])` (or `.h`) with each pattern a name or one `*` in a name, alone
+or added to a non-empty list of strings (`headers = ["core.h"] + glob(["src/*.h"])`). Rules: `bad-load`, `extra-load` (a second `load`), `bad-call` (`native.`, other rules, wrappers),
+`bad-argument` (positional, `**`, unknown keyword, non-literal value, a `deps` entry that is not a same-cell label `:name` or `//pkg:name` (why=`dep`: no cell prefix, so no raw rules or prelude targets; the macros add `gate//ctest:ctest` themselves), any other `glob`, `select`, any other concatenation,
 f-strings), `bad-statement` (assignment, `def`, `if`, `for`, import, bare expression), `parse-error`
 (also non-UTF-8 and NUL), `forbidden-file` (any file Buck2 could read as configuration: `*.bzl`, `*.bxl`,
 `BUCK.*` such as `BUCK.v2` which wins over `BUCK`, `TARGETS*`, `PACKAGE*`, `.buckconfig*`, `.buckroot`,

@@ -90,11 +90,11 @@ stop the others, except where the table says so. An internal error in a gate is 
 | `layering` | the architecture contract `architecture.toml` ([layering.md](layering.md)). Without one: PASS with info `no-architecture`. |
 | `decoupling` | the decoupling rules under their baseline ([decoupling.md](decoupling.md)). Without `decoupling.toml`: PASS with info `not-applicable`. |
 | `build` | every test of the product builds in release and san. Findings: `build-failed` (target, mode), `missing-output`, `query-failed`, `no-results-targets`. |
-| `structure` | recursion and size limits from clang's AST ([structure.md](structure.md)) |
-| `mode-divergence` | the release facts of each module against its san, msan and tsan twins ([product-checks.md](product-checks.md), "Modes") |
+| `structure` | recursion and size limits from clang's AST ([structure.md](structure.md)). A plan with no module is `no-structure-modules`. |
+| `mode-divergence` | the release facts of each module against its san, msan and tsan twins ([product-checks.md](product-checks.md), "Modes"): `mode-divergent-code`. Also `missing-san-twin`, `missing-msan-twin`, `missing-tsan-twin` (a release target without its twin in that mode; msan leaves out the targets it cannot build), `missing-release-twin` (target, and `mode` but for san: a twin without its release target), `modes-build-failed` (target, mode) and `no-mode-targets` (no release facts at all). |
 | `applicability` | which checks apply to which module, from computed facts ([profiles.md](profiles.md)). `fuzz`, `sim` and the mutation gates read its table. |
 | `tests-release`, `tests-san` | every id of `expected-tests.json` passed, with an assertion, in that mode; none is missing, double or removed. In role `test-author` only presence is judged: the head is the stub commit. |
-| `tests-msan`, `tests-tsan` | the same for the results of those modes. `tests-msan` expects every id except those of a test that links a sysroot library beyond libc and pthread (info `msan-not-applicable`). `tests-tsan` expects the ids of the tests with `threads = True`; without one it passes with info `no-threaded-tests`. A sanitizer runtime that dies at start-up is the one error `sanitizer-startup`: the worker must allow `personality(ADDR_NO_RANDOMIZE)`. |
+| `tests-msan`, `tests-tsan` | the same for the results of those modes. `tests-msan` expects every id except those of a test that links a sysroot library beyond libc and pthread (info `msan-not-applicable`). `tests-tsan` expects the ids of the tests with `threads = True`; without one it passes with info `no-threaded-tests`, and `tests-msan` without a test to run with info `no-msan-targets`. A sanitizer runtime that dies at start-up is the one error `sanitizer-startup`: the worker must allow `personality(ADDR_NO_RANDOMIZE)`. |
 | `tests-stub` | role `test-author` only: "The stub check" below |
 | `fuzz`, `sim`, `oracle` | after a clean build: the sections below |
 | `perf` | after a clean build: the cost counts of the perf targets against their complexity classes ([perf.md](perf.md)) |
@@ -207,6 +207,8 @@ What is mutated, and against which tests, is decided by the gate alone. The oper
 - **Reuse.** Every run of a mutant is an action. Its key has the module's sources, its tests and what they link, the operators, the toolchain and the gate's rules, and no path, time or nonce. A repeat grade runs none. The verdict is read from the action's output and stored nowhere else.
   `selftest/mutants_cache.sh` proves it.
 - **Perf kills:** a module with perf targets in the policy is also judged by its cost ([mutate.md](mutate.md), "Perf kills").
+  A perf target of the policy whose binary is not a `c_binary` of the product is `perf-target-unknown` (module, target), and its
+  mutant runs leave it out.
 - **Unviable ratio:** more than 25 % of a module's mutants that do not compile is `unviable-ratio`. Code that is written so that its mutants fail to compile would otherwise escape.
 - **Link dependencies.** A mutant links every library that the tests link in a normal build, through every cell, without the module itself, whose mutated objects replace it. A label that is no library is `unresolved-link-dep`, and the module is not mutated.
 
@@ -215,6 +217,7 @@ They judge the product's tests against an implementation that the gate holds, th
 - A bundle for another product, or with a file outside the policy's `impl` globs, is exit 2 before any build. Every mutated module needs `impl` in the policy (`impl-missing`). A module of W without an entry in the bundle is `witness-missing`.
 - **`witness-tests`** needs `assemble` and `buckfiles`, not the head's tests. `<work>/tree-witness` is assembled like the head's tree, with the bundle's files in place of the head files that the `impl` globs match. Every expected test is judged on it in release and san:
   `witness-test-not-pass`, `no-assertions`, `missing-test`, `unexpected-failing-test`, `witness-build-failed` (the compiler's output is not kept).
+  A clean judgement of a non-empty W also carries the info `witness-manifest` (`sha256`: the digest of the bundle's manifest).
 - **`mutants-witness`** needs `witness-tests`. It mutates the witness modules of W, with the same tests and rules as `mutants`. A survivor is `witness-survived-mutant`, and its approval kind is `witness-equivalent-mutant`.
 - **Not applicable** (PASS, info `witness-scope`) when W is empty.
 - **The witness is the head, file by file:** `witness-tests` judges the head's results (info `witness-equals-head`), and `mutants-witness` takes over the head's findings, unless the head's result used an approval, whose kind is the implementer's.
