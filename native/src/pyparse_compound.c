@@ -219,3 +219,13 @@ bool py_statements(struct py_parser *parser, struct py_list *list)
     }
     return list->count > count;
 }
+
+bool py_module_statements(struct py_parser *parser, struct py_list *list)
+{
+    size_t count = list->count;
+    py_memo_restart(parser);
+    while (statement(parser, list)) {
+        py_memo_restart(parser);
+    }
+    return list->count > count;
+}

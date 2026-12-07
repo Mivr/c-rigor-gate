@@ -13256,6 +13256,23 @@ _ = match
 M 100644 inline buckfiles-parse-match-soft/case/view/core/core.h
 data 0
 
+M 100644 inline buckfiles-parse-memory/cpu
+data 87
+10 a BUCK of 50,000 tests is made and judged in 0.4 s; the case is about memory (#627)
+
+M 100644 inline buckfiles-parse-memory/run
+data 587
+mv "$CASE/view/core/BUCK" "$WORK/BUCK.kept"
+awk 'BEGIN { print "load(\"@gate//rules:c.bzl\", \"c_library\", \"c_test\")"; for (test = 0; test < 50000; test++) printf "c_test(name = \"t%d\", srcs = [\"src/a.c\"], deps = [])\n", test }' > "$CASE/view/core/BUCK"
+(
+  [ ! -e "$BIN/opens.so" ] || ulimit -v 620000
+  exec "$BIN/rigor" judge buckfiles --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+)
+echo "exit $?"
+grep -o '"rule":"[a-z-]*","severity":"[a-z]*"' "$WORK/out.json" | sort -T "$WORK" | uniq -c
+mv "$WORK/BUCK.kept" "$CASE/view/core/BUCK"
+rm "$WORK/out.json"
+
 M 100644 inline buckfiles-parse-mixed-bytes/case/product.toml
 data 55
 name = "demo"
@@ -14631,6 +14648,8 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-parse-match-soft/case/th
 C "buckfiles-apk/case/view/core/src" buckfiles-parse-match-soft/case/view/core/src
 C "buckfiles-apk-other-file/run" buckfiles-parse-match-soft/run
 C "buckfiles-apk-other-file/work" buckfiles-parse-match-soft/work
+C "buckfiles-deps/case" buckfiles-parse-memory/case
+C "buckfiles-apk-other-file/work" buckfiles-parse-memory/work
 C "buckfiles-apk/case/gitfacts" buckfiles-parse-mixed-bytes/case/gitfacts
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-parse-mixed-bytes/case/manifest.json
 C "buckfiles-apk/case/plan.json" buckfiles-parse-mixed-bytes/case/plan.json
@@ -16063,6 +16082,16 @@ M 100644 inline buckfiles-parse-match-soft/work/out.json
 data 545
 {"findings":[{"kind":"Assign","line":1,"path":"core/BUCK","rule":"bad-statement","severity":"error"},{"kind":"Assign","line":2,"path":"core/BUCK","rule":"bad-statement","severity":"error"},{"kind":"Assign","line":3,"path":"core/BUCK","rule":"bad-statement","severity":"error"},{"kind":"Assign","line":4,"path":"core/BUCK","rule":"bad-statement","severity":"error"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
+M 100644 inline buckfiles-parse-memory/exit
+data 2
+0
+
+M 100644 inline buckfiles-parse-memory/stdout
+data 85
+buckfiles FAIL (1 findings)
+exit 1
+      1 "rule":"stale-include","severity":"error"
+
 M 100644 inline buckfiles-parse-mixed-bytes/exit
 data 2
 1
@@ -17003,4 +17032,5 @@ M 100644 inline buckfiles-view-is-file/work/out.json
 data 314
 {"findings":[{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"},{"path":"core/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":0},"status":"FAIL"}
 
+D buckfiles-parse-memory/work/out.json
 done
