@@ -159,6 +159,7 @@ struct events_reader {
 
 void *events_zeroed(struct arena *arena, size_t count, size_t size);
 bool events_refuse(struct judge_context *context, const char *what, const char *why);
+bool events_shape(struct events_reader reader, const struct json_value *object, size_t keys);
 bool events_list(struct events_reader reader, const struct json_value *object, const char *key, const struct json_value **list);
 bool events_name(struct events_reader reader, const struct json_value *object, const char *key, struct text *name);
 bool events_count(struct events_reader reader, const struct json_value *object, const char *key, unsigned long long *number);

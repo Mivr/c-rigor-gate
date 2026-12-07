@@ -1,1 +1,1 @@
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"events","metadata":{"error":"InternalError: events: a module reads is not a list"},"status":"FAIL"}
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"events","metadata":{"error":"InternalError: events: a module is not an object of exactly the keys its shape names"},"status":"FAIL"}

@@ -43,6 +43,14 @@ static bool refuse_key(struct events_reader reader, const char *key, const char 
     return events_refuse(reader.context, reader.what, buffer_text(&message).bytes);
 }
 
+bool events_shape(struct events_reader reader, const struct json_value *object, size_t keys)
+{
+    if (object == NULL || object->kind != JSON_OBJECT || object->count != keys) {
+        return events_refuse(reader.context, reader.what, "is not an object of exactly the keys its shape names");
+    }
+    return true;
+}
+
 bool events_list(struct events_reader reader, const struct json_value *object, const char *key, const struct json_value **list)
 {
     *list = member(object, key);
@@ -84,13 +92,13 @@ bool events_kind(struct events_reader reader, const struct json_value *object, c
 
 static bool read_emit(struct events_reader reader, const struct json_value *row, struct events_emit *emit)
 {
-    return events_kind(reader, row, "kind", &emit->kind) && events_count(reader, row, "most", &emit->most);
+    return events_shape(reader, row, 2) && events_kind(reader, row, "kind", &emit->kind) && events_count(reader, row, "most", &emit->most);
 }
 
 static bool read_handler(struct events_reader reader, const struct json_value *row, struct events_handler *handler)
 {
     const struct json_value *emits = NULL;
-    if (!events_kind(reader, row, "kind", &handler->kind) || !events_list(reader, row, "emits", &emits)) {
+    if (!events_shape(reader, row, 2) || !events_kind(reader, row, "kind", &handler->kind) || !events_list(reader, row, "emits", &emits)) {
         return false;
     }
     handler->emit_count = emits->count;
@@ -104,13 +112,13 @@ static bool read_handler(struct events_reader reader, const struct json_value *r
 
 static bool read_fold(struct events_reader reader, const struct json_value *row, size_t *kind)
 {
-    return events_kind(reader, row, "kind", kind);
+    return events_shape(reader, row, 1) && events_kind(reader, row, "kind", kind);
 }
 
 static bool read_selector(struct events_reader reader, const struct json_value *row, struct events_selector *selector)
 {
     const struct json_value *folds = NULL;
-    if (!events_name(reader, row, "name", &selector->name) || !events_list(reader, row, "folds", &folds)) {
+    if (!events_shape(reader, row, 2) || !events_name(reader, row, "name", &selector->name) || !events_list(reader, row, "folds", &folds)) {
         return false;
     }
     selector->fold_count = folds->count;
@@ -138,7 +146,7 @@ static bool read_slot(struct events_reader reader, const struct json_value *valu
 
 static bool read_read(struct events_reader reader, const struct json_value *row, struct text *selector)
 {
-    return events_name(reader, row, "selector", selector);
+    return events_shape(reader, row, 1) && events_name(reader, row, "selector", selector);
 }
 
 static bool read_handlers(struct events_reader reader, const struct json_value *object, struct events_module *module)
@@ -192,7 +200,8 @@ static bool read_slots(struct events_reader reader, const struct json_value *obj
 static bool read_module(struct judge_context *context, const struct json_value *object, struct events_module *module)
 {
     struct events_reader reader = {context, "a module"};
-    return events_name(reader, object, "object", &module->object) && events_name(reader, object, "name", &module->name) &&
+    return events_shape(reader, object, 6) && events_name(reader, object, "object", &module->object) &&
+           events_name(reader, object, "name", &module->name) &&
            read_handlers(reader, object, module) && read_selectors(reader, object, module) && read_reads(reader, object, module) &&
            read_slots(reader, object, module);
 }

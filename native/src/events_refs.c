@@ -82,9 +82,23 @@ static void add_consumer(struct ref_builder *builder, enum events_form form, siz
     }
 }
 
+static bool most_shaped(struct ref_builder *builder, const struct events_emit *emit)
+{
+    if (emit->most > 0 && emit->most < EVENTS_KIND_LIMIT) {
+        return true;
+    }
+    struct text module = builder->system->instances[builder->instance].module->name;
+    events_unreadable(builder->place, "emit-most", events_kind_detail(builder->place->world->context->arena, module, emit->kind));
+    builder->place->unreadable = true;
+    return false;
+}
+
 static void add_emit(struct ref_builder *builder, const struct events_emit *emit, size_t row)
 {
     size_t kind = emit->kind;
+    if (!most_shaped(builder, emit)) {
+        return;
+    }
     if (events_scope_of(kind) == EVENTS_SCOPE_SLOT) {
         size_t slot = slot_of(builder, kind, NULL);
         kind = slot == EVENTS_KIND_LIMIT ? EVENTS_KIND_LIMIT : builder->system->instances[builder->instance].primary[slot];

@@ -6,7 +6,7 @@ static bool read_kinds(struct events_reader reader, const struct json_value *lis
     *count = good ? list->count : 0;
     *kinds = events_zeroed(reader.context->arena, *count, sizeof **kinds);
     for (size_t index = 0; good && index < *count; index++) {
-        good = events_kind(reader, list->items[index], "kind", &(*kinds)[index]);
+        good = events_shape(reader, list->items[index], 1) && events_kind(reader, list->items[index], "kind", &(*kinds)[index]);
     }
     return good;
 }
@@ -23,7 +23,7 @@ static bool read_ends(struct events_reader reader, const struct json_value *obje
 static bool read_bind(struct events_reader reader, const struct json_value *row, struct events_bind *bind)
 {
     unsigned long long slot = 0;
-    bool good = events_count(reader, row, "slot", &slot) && events_kind(reader, row, "kind", &bind->kind);
+    bool good = events_shape(reader, row, 2) && events_count(reader, row, "slot", &slot) && events_kind(reader, row, "kind", &bind->kind);
     bind->slot = (size_t)slot;
     return good;
 }
@@ -32,7 +32,8 @@ static bool read_instance(struct events_reader reader, const struct json_value *
 {
     const struct json_value *binds = NULL;
     instance->subsystem = subsystem;
-    if (!events_name(reader, object, "module", &instance->module_object) || !events_list(reader, object, "binds", &binds)) {
+    if (!events_shape(reader, object, 2) || !events_name(reader, object, "module", &instance->module_object) ||
+        !events_list(reader, object, "binds", &binds)) {
         return false;
     }
     instance->bind_count = binds->count;
@@ -59,8 +60,8 @@ static bool read_subsystem(struct events_reader reader, const struct json_value 
 {
     const struct json_value *instances = NULL;
     struct events_subsystem *read = &system->subsystems[subsystem];
-    bool good = events_name(reader, object, "name", &read->name) && events_name(reader, object, "catalog", &read->catalog_name) &&
-                events_list(reader, object, "instances", &instances);
+    bool good = events_shape(reader, object, 3) && events_name(reader, object, "name", &read->name) &&
+                events_name(reader, object, "catalog", &read->catalog_name) && events_list(reader, object, "instances", &instances);
     for (size_t index = 0; good && index < instances->count; index++) {
         good = read_instance(reader, instances->items[index], &system->instances[system->instance_count++], subsystem);
     }
@@ -96,15 +97,16 @@ static bool read_parts(struct events_reader reader, const struct json_value *obj
 static bool read_system(struct judge_context *context, const struct json_value *object, struct events_system *system)
 {
     struct events_reader reader = {context, "a system"};
-    return events_name(reader, object, "name", &system->name) && events_count(reader, object, "step_bytes", &system->step_bytes) &&
-           read_foreign(reader, object, system) && read_parts(reader, object, system) && read_ends(reader, object, system);
+    return events_shape(reader, object, 7) && events_name(reader, object, "name", &system->name) &&
+           events_count(reader, object, "step_bytes", &system->step_bytes) && read_foreign(reader, object, system) &&
+           read_parts(reader, object, system) && read_ends(reader, object, system);
 }
 
 static bool read_route(struct events_reader reader, const struct json_value *object, struct events_route *route)
 {
     unsigned long long from = 0;
     unsigned long long into = 0;
-    bool good = events_count(reader, object, "from", &from) && events_kind(reader, object, "from_kind", &route->from_kind) &&
+    bool good = events_shape(reader, object, 4) && events_count(reader, object, "from", &from) && events_kind(reader, object, "from_kind", &route->from_kind) &&
                 events_count(reader, object, "into", &into) && events_kind(reader, object, "into_kind", &route->into_kind);
     route->from = (size_t)from;
     route->into = (size_t)into;
@@ -115,7 +117,8 @@ static bool read_systems(struct judge_context *context, const struct json_value 
 {
     struct events_reader reader = {context, "an application"};
     const struct json_value *systems = NULL;
-    bool good = events_name(reader, object, "name", &application->name) && events_list(reader, object, "systems", &systems);
+    bool good = events_shape(reader, object, 3) && events_name(reader, object, "name", &application->name) &&
+                events_list(reader, object, "systems", &systems);
     application->system_count = good ? systems->count : 0;
     application->systems = events_zeroed(context->arena, application->system_count, sizeof *application->systems);
     for (size_t index = 0; good && index < application->system_count; index++) {

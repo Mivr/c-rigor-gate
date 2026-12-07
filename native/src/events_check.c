@@ -54,6 +54,15 @@ static void judge_application(struct events_place *place)
     events_check_routes(place);
 }
 
+static bool finding_row(struct events_reader reader, const struct json_value *row, struct text *rule, struct text *object)
+{
+    if (!events_shape(reader, row, 3) || !events_name(reader, row, "rule", rule) || !events_name(reader, row, "object", object)) {
+        return false;
+    }
+    const struct json_value *detail = json_get_literal(row, "detail");
+    return (detail != NULL && detail->kind == JSON_STRING) || events_refuse(reader.context, reader.what, "has no detail text");
+}
+
 static bool scanner_findings(struct events_place *place, const struct json_value *findings)
 {
     struct events_reader reader = {place->world->context, "a finding of the wiring scan"};
@@ -61,7 +70,7 @@ static bool scanner_findings(struct events_place *place, const struct json_value
     for (size_t index = 0; good && index < findings->count; index++) {
         struct text rule = {NULL, 0};
         struct text object = {NULL, 0};
-        good = events_name(reader, findings->items[index], "rule", &rule) && events_name(reader, findings->items[index], "object", &object);
+        good = finding_row(reader, findings->items[index], &rule, &object);
         if (good) {
             struct json_value *finding = events_finding(place, "wiring-unreadable");
             json_put_text(place->world->context->arena, finding, "form", rule);
@@ -80,7 +89,7 @@ static bool read_document(struct judge_context *context, const struct json_value
     if (schema == NULL || !json_number_equals(schema, wiring_schema)) {
         return events_refuse(context, reader.what, "is not of schema 1");
     }
-    return events_list(reader, wiring, "applications", &applications) && events_list(reader, wiring, "modules", &modules) &&
+    return events_shape(reader, wiring, 4) && events_list(reader, wiring, "applications", &applications) && events_list(reader, wiring, "modules", &modules) &&
            events_list(reader, wiring, "findings", &document->findings) && events_read_modules(context, modules, document) &&
            events_read_applications(context, applications, document);
 }
