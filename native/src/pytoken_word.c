@@ -119,7 +119,7 @@ enum py_step py_word_token(struct py_tokenizer *tokenizer, int character)
     }
     py_back(tokenizer, character);
     py_emit(tokenizer, PY_TOKEN_NAME, tokenizer->start, tokenizer->cursor);
-    return py_identifier_name(tokenizer, &tokenizer->tokens[tokenizer->count - 1]) ? PY_STEP_TOKEN : PY_STEP_ERROR;
+    return py_identifier_name(tokenizer, py_last_token(tokenizer)) ? PY_STEP_TOKEN : PY_STEP_ERROR;
 }
 
 static int quote_size(struct py_tokenizer *tokenizer, int quote, int *end_size)
@@ -185,7 +185,7 @@ static enum py_step push_fstring(struct py_tokenizer *tokenizer, int quote, int 
     mode->quote = quote;
     mode->quote_size = size;
     mode->expression_depth = -1;
-    tokenizer->tokens[tokenizer->count - 1].raw_fstring = mode->raw;
+    py_last_token(tokenizer)->raw_fstring = mode->raw;
     return PY_STEP_TOKEN;
 }
 

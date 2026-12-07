@@ -33,8 +33,10 @@ struct py_token {
     size_t line;
 };
 
+enum { PY_TOKEN_CHUNK = 512 };
+
 struct py_tokens {
-    struct py_token *items;
+    struct py_token **chunks;
     size_t count;
 };
 

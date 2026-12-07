@@ -3,7 +3,7 @@
 
 #include "pytoken.h"
 
-enum { PY_MAX_LEVEL = 200, PY_MAX_INDENT = 100, PY_MAX_FSTRING_LEVEL = 150, PY_MAX_EXPR_NESTING = 3, PY_TAB_SIZE = 8 };
+enum { PY_MAX_LEVEL = 200, PY_MAX_INDENT = 100, PY_MAX_FSTRING_LEVEL = 150, PY_MAX_EXPR_NESTING = 3, PY_TAB_SIZE = 8, PY_TOKEN_CHUNK_SLOTS_FIRST = 16 };
 
 enum py_step { PY_STEP_TOKEN, PY_STEP_AGAIN, PY_STEP_ERROR };
 
@@ -36,9 +36,8 @@ struct py_tokenizer {
     bool continued;
     int mode_index;
     struct py_mode modes[PY_MAX_FSTRING_LEVEL + 1];
-    struct py_token *tokens;
-    size_t count;
-    size_t capacity;
+    struct py_tokens tokens;
+    size_t chunk_slots;
 };
 
 int py_next_char(struct py_tokenizer *tokenizer);
@@ -46,6 +45,7 @@ void py_back(struct py_tokenizer *tokenizer, int character);
 struct py_mode *py_mode(struct py_tokenizer *tokenizer);
 bool py_inside_fstring(const struct py_tokenizer *tokenizer);
 bool py_emit(struct py_tokenizer *tokenizer, enum py_token_kind kind, size_t start, size_t end);
+struct py_token *py_last_token(struct py_tokenizer *tokenizer);
 bool py_is_identifier_start(int character);
 bool py_is_identifier_char(int character);
 

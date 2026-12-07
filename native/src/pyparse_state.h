@@ -30,8 +30,7 @@ struct py_memo {
 
 struct py_parser {
     struct arena *arena;
-    const struct py_token *tokens;
-    size_t count;
+    struct py_tokens tokens;
     size_t position;
     bool failed;
     bool undecided;
