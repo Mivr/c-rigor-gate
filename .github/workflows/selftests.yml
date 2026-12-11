@@ -1,0 +1,82 @@
+# The selftests of tools/validate.sh on GitHub-hosted runners, with no farm. Every Buck2 action runs on a NativeLink node on the runner
+# (tools/buck2-auto --node, mode local), with its declared inputs only (docs/toolchain.md, "Where actions run"). The runner maps the host
+# name of the gate's [buck2_re_client] to 127.0.0.1 and the node listens on its port, so this project, a second worktree and the clones
+# that grades make all reach the node with the committed .buckconfig. Each job runs a shard: tools/validate.sh --only NAME,...
+# The perf selftest stays on the farm only: GitHub's runners are virtual machines without a hardware instruction counter
+# (perf_event_open fails with ENOENT whatever the permissions, perf_event_paranoid 1 included), so the perf gate cannot count there.
+# The canaries stay on the farm too: their grades run the perf gate. sim runs as two parts (selftest/sim.sh --part), each under
+# 15 min here.
+name: selftests
+on:
+  push:
+    branches: [main, "check/**"]
+permissions:
+  contents: read
+concurrency:
+  group: selftests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        only: [product_checks, profiles, require, ctest, toolchain, android, fuzz, sanmodes, structure, mutate, third_party,
+               files, grade, tripwires, no_py_image]
+        part: [""]
+        include:
+          - { only: sim, part: "1" }
+          - { only: sim, part: "2" }
+    name: ${{ matrix.only }}${{ matrix.part && format(' {0}', matrix.part) || '' }}
+    env:
+      BUCK2_AUTO_MODE: local
+      BUCK2_AUTO_IMAGE: pinned
+      VALIDATE_TRIPWIRE_JOBS: 4
+      VALIDATE_SIM_PART: ${{ matrix.part }}
+    steps:
+      - name: Check out the pushed commit with its history, and main for the image pins (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q "https://github.com/${GITHUB_REPOSITORY}" "+${GITHUB_SHA}:refs/heads/validate"
+          git fetch -q "https://github.com/${GITHUB_REPOSITORY}" main:refs/remotes/origin/main
+          git checkout -q validate
+      - name: The pinned Buck2 client, bubblewrap, and the farm's name mapped to this runner
+        run: |
+          start=$SECONDS
+          tools/buck2-install "$RUNNER_TEMP/buck2"
+          sudo install -m 755 "$RUNNER_TEMP/buck2" /usr/local/bin/buck2
+          command -v bwrap > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bubblewrap; }
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          address="$(awk '/^\[buck2_re_client\]/ { on = 1; next } /^\[/ { on = 0 } on && $1 == "engine_address" { print $3 }' .buckconfig)"
+          host="${address#*://}" port="${host##*:}" host="${host%:*}"
+          echo "127.0.0.1 $host" | sudo tee -a /etc/hosts > /dev/null
+          echo "BUCK2_AUTO_PORT=$port" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "set up in $((SECONDS - start)) s"
+      - name: The node
+        run: BUCK2_AUTO_STATE="$RUNNER_TEMP/buck2-auto" tools/buck2-auto --node
+      - name: tools/validate.sh --only ${{ matrix.only }}
+        env:
+          ONLY: ${{ matrix.only }}
+        run: |
+          start=$SECONDS
+          code=0
+          tools/validate.sh --only "$ONLY" validate || code=$?
+          echo "validate exit $code in $((SECONDS - start)) s"
+          for log in "$RUNNER_TEMP"/validate/*.log; do
+            [ -e "$log" ] || continue
+            echo "::group::$(basename "$log")"
+            tail -n 150 "$log"
+            echo "::endgroup::"
+          done
+          exit "$code"
+      - name: Disk and peak memory of the job
+        if: always()
+        run: |
+          df -h / | sed 1d
+          du -sh "$RUNNER_TEMP/buck2-auto" 2> /dev/null || true
+          group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          while [ "$group" != /sys/fs/cgroup ] && [ ! -r "$group/memory.peak" ]; do group="$(dirname "$group")"; done
+          echo "memory.peak of the job: $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB (page cache included)"
