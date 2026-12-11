@@ -1,0 +1,58 @@
+#!/bin/sh
+# native/tools/modules: what native/modules says about the modules of the C gate (docs/modules.md).
+#   modules check                    the file against the tree: owners, deps, cycles, includes, BUCK deps. Exit 1 and one line per problem
+#   modules owner PATH...            "PATH<tab>OWNER" for each path: a module, "all" (the whole tree's) or "-" (an inert path)
+#   modules deps MODULE...           the modules these need, themselves included, in the order of the file
+#   modules users [--direct] MODULE...  the modules that need these, themselves included; --direct: one step, to read the graph only
+#   modules affected PATH...         the modules whose tests a change of these paths reaches (the test selection), or the line "all"
+#   modules tests MODULE...|all      the tests of these modules, one per line, as native/tools/test.sh --only takes them
+#   modules scope MODULE|all PATH... the paths a change for MODULE may not touch, "PATH<tab>OWNER" each; exit 1 when there is one
+# A PATH argument "-" reads the paths from standard input, one per line. Exit 2: a wrong call or a file that cannot be read.
+# MODULES names another file than native/modules (the tests of this script use it).
+set -eu
+here="$(cd "$(dirname "$0")/.." && pwd)"
+file="${MODULES:-$here/modules}"
+[ -r "$file" ] || { echo "native/tools/modules: cannot read $file" >&2; exit 2; }
+[ $# -gt 0 ] || { sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+query="$1"
+shift
+direct=0
+case "$query" in
+  check) [ $# = 0 ] || { echo "native/tools/modules: check takes no argument" >&2; exit 2; } ;;
+  owner | deps | tests | scope) [ $# -gt 0 ] || { echo "native/tools/modules: $query needs an argument" >&2; exit 2; } ;;
+  users)
+    [ "${1:-}" != --direct ] || { direct=1; shift; }
+    [ $# -gt 0 ] || { echo "native/tools/modules: $query needs an argument" >&2; exit 2; }
+    ;;
+  affected)
+    [ "${1:-}" != --direct ] || { echo "native/tools/modules: affected has no --direct: its answer is the test selection; read the graph with users --direct" >&2; exit 2; }
+    [ $# -gt 0 ] || { echo "native/tools/modules: $query needs an argument" >&2; exit 2; }
+    ;;
+  *) echo "native/tools/modules: no question $query (check, owner, deps, users, affected, tests, scope)" >&2; exit 2 ;;
+esac
+
+arguments() {
+  for argument in "$@"; do
+    if [ "$argument" = - ]; then cat; else printf '%s\n' "$argument"; fi
+  done
+}
+
+facts() { # the files of native/ that git knows, the #include "..." lines, and the deps labels of each module's BUCK
+  root="$(cd "$here/.." && pwd)"
+  git -C "$root" ls-files -- native/ | while IFS= read -r path; do
+    echo "file $path"
+    case "$path" in *.c | *.h) ;; *) continue ;; esac
+    sed -n 's/^[[:space:]]*#[[:space:]]*include[[:space:]]*"\([^"]*\)".*/include \1/p' "$root/$path"
+  done
+  git -C "$root" ls-files -- 'native/tests/cases/*/*.cases' | sed 's/^/case /'
+  awk '$1 == "module" { print $2 }' "$file" | while IFS= read -r module; do
+    [ -f "$root/$module/BUCK" ] || continue
+    tr '\n' ' ' < "$root/$module/BUCK" | grep -o 'deps = \[[^]]*\]' | grep -o '"//[^":]*' | sed "s|^\"//|buck $module |"
+  done
+}
+
+if [ "$query" = check ]; then
+  facts | awk -v query=check -f "$here/tools/modules.awk" "$file" -
+else
+  arguments "$@" | awk -v query="$query" -v direct="$direct" -f "$here/tools/modules.awk" "$file" -
+fi

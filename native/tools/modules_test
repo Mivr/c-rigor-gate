@@ -1,0 +1,164 @@
+#!/bin/bash
+# shellcheck disable=SC2016 # the scripts in single quotes have their own $
+# native/tools/modules_test: the red and green cases of native/tools/modules, each on a small tree of its own (a git repository with a
+# native/modules, two or three modules, their BUCK files and C files). Prints TAP; exit 1 when a case fails.
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C
+here=$(dirname "$(realpath "$0")")
+box=$(mktemp -d)
+trap 'rm -rf -- "${box:?}"' EXIT
+count=0 failed=0
+
+tree() { # tree: a fresh repository in $box/tree with the tool, modules a and b (b uses a), and nothing wrong
+  rm -rf "$box/tree"
+  mkdir -p "$box/tree/native/tools" "$box/tree/native/a" "$box/tree/native/b" "$box/tree/native/tests/cases/x"
+  cp "$here/modules" "$here/modules.awk" "$box/tree/native/tools/"
+  cd "$box/tree"
+  printf '%s\n' 'whole native/tools/' 'whole native/modules' 'fixture native/a/fixture/' 'inert ^docs/.*\.md$' '' 'module native/a' 'kind library' 'test unit:a_test' \
+    'own native/tests/a_test.c' '' 'module native/b' 'kind program' 'dep native/a' 'test cases:x/b' 'own native/tests/cases/x/b.cases' \
+    > native/modules
+  printf '%s\n' '#include "a_deep.h"' > native/a/a.h
+  printf '%s\n' 'int a_deep;' > native/a/a_deep.h
+  printf '%s\n' '#include "a.h"' 'int a_value;' > native/a/a.c
+  printf '%s\n' 'rigor_c_library(name = "a", srcs = glob(["*.c"]))' > native/a/BUCK
+  printf '%s\n' '#include "a.h"' 'int b_value;' > native/b/b.c
+  printf '%s\n' 'rigor_c_binary(name = "b", srcs = ["b.c"], deps = ["//native/a:a"])' > native/b/BUCK
+  printf '%s\n' '#include "a.h"' > native/tests/a_test.c
+  printf '%s\n' 'feature done' > native/tests/cases/x/b.cases
+  git init -q . && git add -A
+}
+add() { # add PATH LINE...: write a file and let git know it
+  mkdir -p "$(dirname "$1")"
+  printf '%s\n' "${@:2}" > "$1"
+  git add -A
+}
+expect() { # expect NAME CODE TEXT COMMAND...: COMMAND exits CODE, and its output (stdout and stderr) has TEXT
+  local name=$1 code=$2 text=$3 said status=0
+  shift 3
+  said=$("$@" 2>&1) || status=$?
+  count=$((count + 1))
+  if [ "$status" = "$code" ] && [[ "$said" == *"$text"* ]]; then
+    echo "ok $count - $name"
+  else
+    failed=$((failed + 1))
+    echo "not ok $count - $name: exit $status, expected $code with \"$text\""
+    printf '%s\n' "$said" | sed 's/^/#   /'
+  fi
+}
+modules() { native/tools/modules "$@"; }
+
+tree
+expect "a tree with nothing wrong" 0 "" modules check
+add native/a/fixture/f.c '#include "b_only.h"'
+expect "a fixture needs no owner and its includes are not checked" 0 "" modules check
+
+tree
+printf '%s\n' 'module native/c' 'colour red' >> native/modules
+expect "an unknown key" 2 "unknown key colour" modules check
+tree
+printf '%s\n' 'module native/a' >> native/modules
+expect "a module twice" 2 "module native/a twice" modules check
+tree
+printf '%s\n' 'dep native/nowhere' >> native/modules
+expect "a dep that is no module" 1 "dep native/nowhere is no other module" modules check
+tree
+sed -i 's/^kind library$/kind library\ndep native\/b/' native/modules
+add native/a/BUCK 'rigor_c_library(name = "a", deps = ["//native/b:b"])'
+expect "a cycle of deps" 1 "in a cycle of deps" modules check
+tree
+sed -i 's/^kind library$/kind lib/' native/modules
+expect "a kind that is none of the four" 1 "kind is lib" modules check
+tree
+add native/c/c.c 'int c_value;'
+expect "a C file that no module owns" 1 "native/c/c.c: belongs to no module and is no whole path" modules check
+tree
+add native/c/notes.txt 'a new directory'
+expect "any file that no module owns, not only C" 1 "native/c/notes.txt: belongs to no module and is no whole path" modules check
+tree
+add native/tools/x 'shared'
+expect "a file of a whole path needs no module" 0 "" modules check
+tree
+printf '%s\n' 'uses native/nowhere' >> native/modules
+expect "a uses that is no module" 1 "uses native/nowhere, which is no other module" modules check
+tree
+add native/a/a2.c '#include "b.h"'
+add native/b/b.h 'int b_header;'
+expect "an include of a header of a module that is no dep" 1 "native/a/a2.c: includes native/b/b.h of native/b" modules check
+tree
+add native/a/a2.h 'int a_two;'
+add native/b/b.h '#include "c.h"'
+add native/c/c.h 'int c_header;'
+printf '%s\n' '' 'module native/c' 'kind library' >> native/modules
+expect "a header reached through another header" 1 "native/b/b.c: includes native/c/c.h of native/c" \
+  sh -c 'printf "%s\n" "#include \"b.h\"" > native/b/b.c && git add -A && native/tools/modules check'
+tree
+add native/b/BUCK 'rigor_c_binary(name = "b", deps = ["//native/a:a", "//native/tests:x"])'
+printf '%s\n' '' 'module native/tests' 'kind library' >> native/modules
+expect "a BUCK dep that native/modules does not declare" 1 "native/b/BUCK: depends on native/tests" modules check
+tree
+add native/b/BUCK 'rigor_c_binary(name = "b", srcs = ["b.c"])'
+expect "a declared dep that the BUCK file lacks" 1 "native/b: dep native/a is not in the deps of native/b/BUCK" modules check
+tree
+add native/b/a.h 'int other;'
+expect "two headers of one name" 1 "a second header named a.h" modules check
+
+tree
+add native/tests/cases/x/c.cases 'feature done'
+expect "a recorded case that no module owns" 1 "native/tests/cases/x/c.cases: no test of its owner all runs it" modules check
+tree
+sed -i 's/^test cases:x\/b$/test unit:b/' native/modules
+expect "a recorded case that its owner does not run" 1 "x/b.cases: no test of its owner native/b runs it" modules check
+sed -i 's/^test unit:b$/test cases:x\/*/' native/modules
+expect "a recorded case that a collection of its owner runs" 0 "" modules check
+
+tree
+expect "owner: an own path before the directory" 0 "native/tests/a_test.c	native/a" modules owner native/tests/a_test.c
+expect "owner: a path of the whole tree" 0 "native/tools/x	all" modules owner native/tools/x
+expect "owner: an unowned path under native/ is the whole tree's" 0 "native/zz	all" modules owner native/zz
+expect "owner: an inert path outside native/" 0 "docs/x/a.md	-" modules owner docs/x/a.md
+expect "owner: any other path outside native/ is the whole tree's" 0 "rules/x.bzl	all" modules owner rules/x.bzl
+expect "users --direct is one step" 0 "native/b" modules users --direct native/a
+expect "deps are transitive and in the order of the file" 0 "native/a
+native/b" modules deps native/b
+expect "affected: a test file reaches its module and the users" 0 "native/a
+native/b" modules affected native/tests/a_test.c
+expect "affected: a path of the whole tree is all" 0 "all" modules affected native/b/b.c native/tools/cc_build.sh
+expect "affected: paths from standard input" 0 "native/b" sh -c 'printf "%s\n" native/b/b.c | native/tools/modules affected -'
+expect "affected: nothing for an inert path" 0 "" sh -c '[ -z "$(native/tools/modules affected docs/a.md)" ]'
+expect "affected: a path outside native/ that is not inert is all" 0 "all" modules affected docs/a.md rules/x.bzl
+expect "affected: a path outside native/ without any inert line is all" 0 "all" \
+  sh -c 'grep -v "^inert" native/modules > other && MODULES=other native/tools/modules affected docs/a.md'
+expect "affected has no --direct" 2 "affected has no --direct" modules affected --direct native/a/a.c
+printf '%s\n' '' 'module native/tests' 'kind tests' 'test script:replay_test' >> native/modules
+add native/tests/vectors.c 'int vectors;'
+expect "affected: a file of the test harness is all" 0 "all" modules affected native/tests/vectors.c
+expect "affected: a test of a module stays with the module" 0 "native/a" modules affected native/tests/a_test.c
+tree
+printf '%s\n' '' 'module native/c' 'kind program' 'uses native/b' 'test cases:x/c' '' 'module native/d' 'kind program' 'dep native/c' \
+  >> native/modules
+expect "affected: a module whose tests run the program of a changed one" 0 "native/a
+native/b
+native/c" modules affected native/a/a.c
+expect "affected: uses is one step, not passed on to the users of the module that runs the program" 0 "native/b
+native/c" modules affected native/b/b.c
+expect "affected: the module that runs a program, changed alone" 0 "native/c
+native/d" modules affected native/c/c.c
+tree
+expect "tests: in the order of the file, each once" 0 "unit:a_test
+cases:x/b" modules tests native/b native/a native/a
+expect "tests: all" 0 "cases:x/b" modules tests all
+expect "tests: a module that is not there" 2 "no module native/c" modules tests native/c
+expect "scope: the module's own files, its tests and a document" 0 "" \
+  modules scope native/b native/b/b.c native/b/new.c native/tests/cases/x/b.cases docs/b.md
+expect "scope: a file of another module" 1 "native/a/a.c	native/a" modules scope native/b native/b/b.c native/a/a.c
+expect "scope: a test of another module" 1 "native/tests/a_test.c	native/a" modules scope native/b native/tests/a_test.c
+expect "scope: a file outside native/ that is not inert" 1 "rules/x.bzl	all" modules scope native/b rules/x.bzl
+expect "scope: native/modules itself" 1 "native/modules	all" modules scope native/b native/modules
+expect "scope: a file moved out of the module (both paths given)" 1 "native/a/b.c	native/a" modules scope native/b native/b/b.c native/a/b.c
+expect "scope: all lets everything through" 0 "" modules scope all native/modules rules/x.bzl
+expect "scope: a module that is not there" 2 "no module native/c" modules scope native/c native/c/c.c
+expect "a question that is not there" 2 "no question" modules colour
+
+echo "1..$count"
+[ "$failed" = 0 ]

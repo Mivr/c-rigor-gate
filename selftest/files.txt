@@ -37,3 +37,4 @@ native/tests/grade/	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGN
 native/tests/grade_faults	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the same
 native/tests/grade_runs	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the same
 native/tests/lane_faults	gate/tools/REPORT-(core|lib)	the same
+native/tools/modules_test	(native/(a|b|c|d|nowhere|zz)(/[A-Za-z0-9_./]*)?|native/tests/(a_test\.c|cases/x/[bc]\.cases)|native/tools/x|docs/(x/)?[ab]\.md|rules/x\.bzl)	the made-up tree of the cases of native/tools/modules
