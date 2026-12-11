@@ -118,6 +118,10 @@ aslr_moved() {
   local p=$(( (b[0] + 256 * b[1] + $2) & 65535 )) l=$(( (b[2] + 256 * b[3] + $3) & 65535 )) w=$(( (b[4] + $4) & 255 ))
   { printf "$(printf '\\%03o\\%03o\\%03o\\%03o\\%03o' $((p & 255)) $((p >> 8)) $((l & 255)) $((l >> 8)) "$w")"; tail -c +6 "$1"; } > "$5"
 }
+# aslr_named <report> <crash>: the report names its reproducer by the sha1 of the crash input's bytes
+aslr_named() { grep -qxF "reproducer: crash-$(sha1sum < "$2" | cut -d ' ' -f 1) (the crash output; feed it to the fuzz binary to replay)" "$1"; }
+# aslr_body <report>: the report without the lines that name and print its reproducer, which differ when the layout does
+aslr_body() { grep -v -E '^(reproducer: crash-[0-9a-f]{40} |0x[0-9a-f]{1,2},|Base64: )' "$1"; }
 # aslr_differs <file> <what>: fails unless the file's signature differs from the found input's
 aslr_differs() { [ "$(aslr_signature "$1")" != "$sig1" ] || fail "$CUR: the signature misses $2"; }
 
@@ -143,12 +147,16 @@ sig2="$(aslr_signature "$aslr_crash2")" || fail "$CUR: the second reproducer is 
 raw="$(od -An -tx1 -N16 "$out/aslrc.1") against $(od -An -tx1 -N16 "$aslr_crash2")"
 if [ "$(aslr_base "$out/aslrc.1")" = "$(aslr_base "$aslr_crash2")" ]; then
   cmp -s "$out/aslrc.1" "$aslr_crash2" || fail "$CUR: the reproducer differs between cold runs on the same layout: $raw"
+  cmp -s "$out/aslr.1" "$aslr_report2" || fail "$CUR: the report differs between cold runs: $(diff "$out/aslr.1" "$aslr_report2" | head -5)"
   how="byte for byte, on the same layout"
 else
   [ "$sig1" = "$sig2" ] || fail "$CUR: the reproducer differs between cold runs relative to the C library: $sig1 against $sig2 (raw $raw)"
-  how="relative to the C library, on two layouts"
+  aslr_named "$out/aslr.1" "$out/aslrc.1" || fail "$CUR: the first report does not name its own reproducer" "$out/aslr.1"
+  aslr_named "$aslr_report2" "$aslr_crash2" || fail "$CUR: the second report does not name its own reproducer" "$aslr_report2"
+  [ "$(aslr_body "$out/aslr.1")" = "$(aslr_body "$aslr_report2")" ] ||
+    fail "$CUR: the report differs between cold runs beyond its reproducer: $(diff <(aslr_body "$out/aslr.1") <(aslr_body "$aslr_report2") | head -5)"
+  how="relative to the C library, on two layouts; the reports differ only where they name and print it"
 fi
-cmp -s "$out/aslr.1" "$aslr_report2" || fail "$CUR: the report differs between cold runs: $(diff "$out/aslr.1" "$aslr_report2" | head -5)"
 echo "  cold/cold: the same reproducer $how, $sig2 (raw $raw)"
 
 begin "a warm rebuild executes 0 actions"
