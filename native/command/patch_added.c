@@ -2,19 +2,11 @@
 
 #include "buffer.h"
 
-#include <stdlib.h>
 #include <string.h>
-
-struct placed {
-    struct text path;
-    size_t index;
-};
 
 struct patch {
     struct arena *arena;
     struct patch_sections sections;
-    struct placed *order;
-    size_t count;
 };
 
 struct hunk_reader {
@@ -95,69 +87,10 @@ static const char *read_line(struct hunk_reader *reader, struct text line)
     return NULL;
 }
 
-static int compare_placed(const void *left, const void *right)
+static const char *read_section(const struct patch *patch, struct hunk_reader *reader, size_t section, bool last)
 {
-    const struct placed *first = left;
-    const struct placed *second = right;
-    int order = text_compare(first->path, second->path);
-    return order != 0 ? order : (first->index > second->index) - (first->index < second->index);
-}
-
-static int compare_index(const void *left, const void *right)
-{
-    const struct placed *first = left;
-    const struct placed *second = right;
-    return (first->index > second->index) - (first->index < second->index);
-}
-
-static void sort_paths(struct patch *patch, const struct git_changes *changes)
-{
-    patch->count = changes->count;
-    patch->order = arena_allocate(patch->arena, (changes->count + 1) * sizeof *patch->order);
-    for (size_t i = 0; i < changes->count; i++) {
-        patch->order[i] = (struct placed){changes->items[i].path, i};
-    }
-    qsort(patch->order, patch->count, sizeof *patch->order, compare_placed);
-}
-
-static size_t first_from(const struct patch *patch, struct text wanted)
-{
-    size_t low = 0;
-    size_t high = patch->count;
-    while (low < high) {
-        size_t middle = low + (high - low) / 2;
-        if (text_compare(patch->order[middle].path, wanted) < 0) {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    return low;
-}
-
-static struct placed *matching(const struct patch *patch, struct placed own, size_t *count)
-{
-    struct text prefix = text_concat(patch->arena, own.path, text_of("/"));
-    size_t first = first_from(patch, prefix);
-    size_t end = first;
-    while (end < patch->count && text_starts_with(patch->order[end].path, prefix)) {
-        end++;
-    }
-    *count = 1 + end - first;
-    struct placed *found = arena_allocate(patch->arena, *count * sizeof *found);
-    found[0] = own;
-    for (size_t i = first; i < end; i++) {
-        found[1 + i - first] = patch->order[i];
-    }
-    qsort(found, *count, sizeof *found, compare_index);
-    return found;
-}
-
-static const char *read_sections(const struct patch *patch, struct hunk_reader *reader, size_t index, bool last)
-{
-    const struct patch_owner *owner = &patch->sections.owners[index];
-    size_t start = patch->sections.items[owner->first].start;
-    size_t end = patch->sections.items[owner->first + owner->count - 1].end;
+    size_t start = patch->sections.items[section].start;
+    size_t end = patch->sections.items[section].end;
     const char *error = NULL;
     if (last && list_text(&patch->sections.lines, end - 1).length == 0) {
         end--;
@@ -168,15 +101,15 @@ static const char *read_sections(const struct patch *patch, struct hunk_reader *
     return error;
 }
 
-static struct patch_added read_added(const struct patch *patch, struct placed own)
+static struct patch_added read_added(const struct patch *patch, size_t index, bool type_change)
 {
     struct arena *arena = patch->arena;
     struct hunk_reader reader = {arena, json_new(arena, JSON_ARRAY), false, 0};
-    size_t count = 0;
-    const struct placed *found = matching(patch, own, &count);
+    const struct patch_owner *owner = &patch->sections.owners[index];
     const char *error = NULL;
-    for (size_t i = 0; i < count && error == NULL; i++) {
-        error = read_sections(patch, &reader, found[i].index, i + 1 == count);
+    for (size_t i = 0; i < owner->count && error == NULL; i++) {
+        reader.in_hunk = reader.in_hunk && !type_change;
+        error = read_section(patch, &reader, owner->first + i, i + 1 == owner->count);
     }
     if (error != NULL) {
         return (struct patch_added){json_new(arena, JSON_ARRAY), json_literal(arena, error)};
@@ -186,16 +119,15 @@ static struct patch_added read_added(const struct patch *patch, struct placed ow
 
 bool patch_added_read(const struct git *git, struct text patch, const struct git_changes *changes, struct patch_added **added)
 {
-    struct patch state = {git->arena, {{NULL, 0, 0}, NULL, 0, NULL}, NULL, 0};
+    struct patch state = {git->arena, {{NULL, 0, 0}, NULL, 0, NULL}};
     if (!patch_sections_find(git, patch, changes, &state.sections)) {
         return false;
     }
-    sort_paths(&state, changes);
     *added = arena_allocate(git->arena, (changes->count + 1) * sizeof **added);
     for (size_t i = 0; i < changes->count; i++) {
         bool deleted = text_is(changes->items[i].status, "D");
         (*added)[i] = deleted ? (struct patch_added){json_new(git->arena, JSON_ARRAY), json_new(git->arena, JSON_NULL)}
-                              : read_added(&state, (struct placed){changes->items[i].path, i});
+                              : read_added(&state, i, text_is(changes->items[i].status, "T"));
     }
     return true;
 }

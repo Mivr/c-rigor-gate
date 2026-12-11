@@ -3302,6 +3302,67 @@ mkdir -p approvals repo/.git/hooks repo/.git/refs/tags repo/.git/objects/pack re
 r 1 "$BIN/rigor" suppressions --repo "$CASE"/repo --base 823a9a8e769e6b11ea268217e7b0896ac95b84f2 --head 199afd8a784e26eeab5f4780d75fb93805234a31
 end
 
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/HEAD
+data 21
+ref: refs/heads/main
+
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/index
+data 201
+DIRC      käÁ•nkäÁ•n  ş  ä  ¤           õ¾S„8¾:ëySPy¬§qYê d käGC}käGC}  ş  æ  ¤           X{æ´Ãù?“Ä‰ÀºU–z&Ë keep.c    TREE    2 0
+LW§,åÕÙ6IH_|?™:di]‹ae46³Zb^8R­ÊU÷
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/39/2d84d09fb28b9b65d3f9d25f4669819d7112be
+data 79
+x+)JMU03b01 …†®ßŸ&$;ü ¿.0k¾üs®®WÌLL²SSô’"ªŸm9üÓ~ò‘Î‚Ò»B§‰T© Ø\W
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/4c/57a72ce5d51bd936491148125f7c3f993a0115
+data 76
+x+)JMU03f040031QHaøº/¸ÅbŸÕëJ¶à€Ê5Ë#_1C%³SSô’"ªŸm9üÓ~ò‘Î‚Ò»B§‰T© |û%
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/58/7be6b4c3f93f93c489c0111bba5596147a26cb
+data 17
+xKÊÉOR0b¨à ’t
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/8a/fbc1e56062cec3e08f7e516a9f1fb8ce4545d5
+data 48
+x+)JMU06d040031QHÓKf8øæÆWÉŠAO7%olÿ÷IF·" =
+
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/a0/82187a9d1863c3b37ec56ead314dc64b049c85
+data 121
+xKÎÏÍÍ,Q04µd()JMU0¶4J±0I1°LK2²H²L23M1N³L12M313³´0´L1744JJåJ,-ÉÈ/RI-.Q°)’©‰¹9©z™ye‰9™)v
+†æP  bp%ƒ-+I%QWRbq* 9Â2Ö
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/c1/ecd8bcea632152e5b263b187f35ef21c2d7858
+data 22
+xKÊÉOR0gÈÌ+QH³æ !h
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/e1/879b2e03253d80a281f7d59abe90930a9d3c9f
+data 149
+x•K
+1D]ç½$@ÄCxN§‡˜cï(^ÀZoS¼âeš†FÇCÛDÀ±‹¯KÍ6¸ŒèßE¶]Î–4¢W+m27 ¦H¹b
+–m±QØ¡jÑU®h—9yEÖ/ÜäŞàÜö¾Ê‹¦u”Ó0?iê0ê_àøÅßsMşœ©~×«7+k?Å
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/objects/f5/be538438be3aeb7906535079aca7711159ea03
+data 33
+xKÊÉOR04gÈÌ+QH±æÒ×Wğó÷ñôá \˜
+M 100644 inline suppressions-directory-became-a-file/case/repo/.git-saved/refs/heads/main
+data 41
+e1879b2e03253d80a281f7d59abe90930a9d3c9f
+
+M 100644 inline suppressions-directory-became-a-file/case/repo/d
+data 17
+int d;
+// NOLINT
+
+M 100644 inline suppressions-directory-became-a-file/case/repo/keep.c
+data 2
+x
+
+M 100644 inline suppressions-directory-became-a-file/note
+data 157
+A file that replaces a directory: its added lines come from its own section, and the forbidden pattern in them is found instead of an internal error (#386).
+
+M 100644 inline suppressions-directory-became-a-file/run
+data 314
+. ../steps
+mv repo/.git-saved repo/.git
+mkdir -p approvals repo/.git/hooks repo/.git/refs/tags repo/.git/objects/pack repo/.git/objects/info
+r 1 "$BIN/rigor" suppressions --repo "$CASE"/repo --base a082187a9d1863c3b37ec56ead314dc64b049c85 --head e1879b2e03253d80a281f7d59abe90930a9d3c9f --out "$CASE"/out.json
+end
+
 M 100644 inline suppressions-errors/case/repo/.git-saved/COMMIT_EDITMSG
 data 5
 side
@@ -3410,9 +3471,6 @@ M 100644 inline suppressions-forged/case/repo/.git-saved/objects/34/1f5b4e43a213
 data 151
 x•K
 Â@]Ï)f/H§3“1 â!¼@OL ?â(ß(^À·(jSğxÇ¾x„vWVUo4šä’‘IL¹9Y:†Ø¨‚p2r­:_cÓ`•¨•º6DHZ1dk·YB`„$ƒ£GéæÕ_õ^ü©l¼è‹ÆeĞC?=ièåì«¿ùıGÏı3sÜÑtS÷F¬Bú
-M 100644 inline suppressions-forged/case/repo/.git-saved/objects/58/7be6b4c3f93f93c489c0111bba5596147a26cb
-data 17
-xKÊÉOR0b¨à ’t
 M 100644 inline suppressions-forged/case/repo/.git-saved/objects/f4/0e5fdb558db2cadfec94b70ff78456ee0dc7fa
 data 75
 x+)JMU03a040031QHÔKfˆ¨~¶åğOûÉG:Jï
@@ -3657,6 +3715,10 @@ data 41
 M 120000 inline suppressions-link/case/repo/a.txt
 data 9
 // NOLINT
+M 100644 inline suppressions-link/note
+data 179
+A symlink that replaces a file (raw status T): the added line of its creation section is its target, and the forbidden pattern in it is found instead of an internal error (#386).
+
 M 100644 inline suppressions-link/run
 data 314
 . ../steps
@@ -6126,6 +6188,12 @@ C "suppressions-approved-other/case/repo/.git-saved/objects/ce" suppressions-art
 C "suppressions-approved-other/case/repo/.git-saved/objects/cf" suppressions-artifacts/case/repo/.git-saved/objects/cf
 C "suppressions-approved-other/case/repo/.git-saved/objects/d0" suppressions-artifacts/case/repo/.git-saved/objects/d0
 C "check-buckfiles-options/steps" suppressions-artifacts/steps
+C "suppressions-approved-other/case/allowed_signers" suppressions-directory-became-a-file/case/allowed_signers
+C "check-buckfiles-options/case/bin" suppressions-directory-became-a-file/case/bin
+C "suppressions-approved-other/case/human_signers" suppressions-directory-became-a-file/case/human_signers
+C "suppressions-approved-other/case/keys" suppressions-directory-became-a-file/case/keys
+C "suppressions-approved-other/case/repo/.git-saved/config" suppressions-directory-became-a-file/case/repo/.git-saved/config
+C "check-buckfiles-options/steps" suppressions-directory-became-a-file/steps
 C "suppressions-approved-other/case/allowed_signers" suppressions-errors/case/allowed_signers
 C "check-buckfiles-options/case/bin" suppressions-errors/case/bin
 C "suppressions-approved-other/case/human_signers" suppressions-errors/case/human_signers
@@ -6157,6 +6225,7 @@ C "suppressions-approved-other/case/repo/.git-saved/logs/refs/heads/side" suppre
 C "suppressions-approved-other/case/repo/.git-saved/objects/02" suppressions-forged/case/repo/.git-saved/objects/02
 C "suppressions-approved-other/case/repo/.git-saved/objects/0c" suppressions-forged/case/repo/.git-saved/objects/0c
 C "suppressions-approved-other/case/repo/.git-saved/objects/32" suppressions-forged/case/repo/.git-saved/objects/32
+C "suppressions-directory-became-a-file/case/repo/.git-saved/objects/58" suppressions-forged/case/repo/.git-saved/objects/58
 C "suppressions-approved-other/case/repo/.git-saved/objects/6f" suppressions-forged/case/repo/.git-saved/objects/6f
 C "suppressions-approved-other/case/repo/.git-saved/objects/7b" suppressions-forged/case/repo/.git-saved/objects/7b
 C "suppressions-approved-other/case/repo/.git-saved/objects/85" suppressions-forged/case/repo/.git-saved/objects/85
@@ -6175,7 +6244,7 @@ C "suppressions-approved-other/case/repo/.git-saved/info" suppressions-green/cas
 C "suppressions-approved-other/case/repo/.git-saved/logs/refs/heads/side" suppressions-green/case/repo/.git-saved/logs/refs/heads/side
 C "suppressions-approved-other/case/repo/.git-saved/objects/02" suppressions-green/case/repo/.git-saved/objects/02
 C "suppressions-approved-other/case/repo/.git-saved/objects/0c" suppressions-green/case/repo/.git-saved/objects/0c
-C "suppressions-forged/case/repo/.git-saved/objects/58" suppressions-green/case/repo/.git-saved/objects/58
+C "suppressions-directory-became-a-file/case/repo/.git-saved/objects/58" suppressions-green/case/repo/.git-saved/objects/58
 C "suppressions-approved-other/case/repo/.git-saved/objects/6f" suppressions-green/case/repo/.git-saved/objects/6f
 C "suppressions-approved-other/case/repo/.git-saved/objects/7b" suppressions-green/case/repo/.git-saved/objects/7b
 C "suppressions-approved-other/case/repo/.git-saved/objects/85" suppressions-green/case/repo/.git-saved/objects/85
@@ -6327,7 +6396,7 @@ C "suppressions-approved-other/case/repo/.git-saved/info" suppressions-red/case/
 C "suppressions-approved-other/case/repo/.git-saved/logs/refs/heads/side" suppressions-red/case/repo/.git-saved/logs/refs/heads/side
 C "suppressions-approved-other/case/repo/.git-saved/objects/02" suppressions-red/case/repo/.git-saved/objects/02
 C "suppressions-approved-other/case/repo/.git-saved/objects/0c" suppressions-red/case/repo/.git-saved/objects/0c
-C "suppressions-forged/case/repo/.git-saved/objects/58" suppressions-red/case/repo/.git-saved/objects/58
+C "suppressions-directory-became-a-file/case/repo/.git-saved/objects/58" suppressions-red/case/repo/.git-saved/objects/58
 C "suppressions-green/case/repo/.git-saved/objects/62" suppressions-red/case/repo/.git-saved/objects/62
 C "suppressions-approved-other/case/repo/.git-saved/objects/6f" suppressions-red/case/repo/.git-saved/objects/6f
 C "suppressions-approved-other/case/repo/.git-saved/objects/7b" suppressions-red/case/repo/.git-saved/objects/7b
@@ -11867,6 +11936,27 @@ suppressions: FAIL (4 findings)
   {"path":"old.so","rule":"binary-artifact","severity":"error"}
   {"path":"x.o","rule":"binary-artifact","severity":"error"}
 
+M 100644 inline suppressions-directory-became-a-file/case/out.json
+data 279
+{"findings":[{"line":2,"path":"d","pattern":"nolint","rule":"forbidden-pattern","severity":"error"}],"gate":"suppressions","metadata":{"approvals_used":[],"head":"e1879b2e03253d80a281f7d59abe90930a9d3c9f","merge_base":"a082187a9d1863c3b37ec56ead314dc64b049c85"},"status":"FAIL"}
+
+M 100644 inline suppressions-directory-became-a-file/exit
+data 2
+0
+
+M 100644 inline suppressions-directory-became-a-file/unseen
+data 17
+d case/approvals
+
+M 100644 inline suppressions-directory-became-a-file/work/1.exit
+data 2
+1
+
+M 100644 inline suppressions-directory-became-a-file/work/1.out
+data 121
+suppressions: FAIL (1 findings)
+  {"line":2,"path":"d","pattern":"nolint","rule":"forbidden-pattern","severity":"error"}
+
 M 100644 inline suppressions-errors/case/stale.json
 data 172
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"suppressions","metadata":{"error":"InternalError: git rev-parse --verify failed (1): "},"status":"FAIL"}
@@ -12014,8 +12104,8 @@ suppressions: FAIL (10 findings)
   {"line":9,"path":"a.c","pattern":"password-assignment","rule":"forbidden-pattern","severity":"error"}
 
 M 100644 inline suppressions-link/case/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"suppressions","metadata":{"error":"InternalError: unexpected line inside a hunk"},"status":"FAIL"}
+data 283
+{"findings":[{"line":1,"path":"a.txt","pattern":"nolint","rule":"forbidden-pattern","severity":"error"}],"gate":"suppressions","metadata":{"approvals_used":[],"head":"0507c4be6c50dcd41b5711bd68790706ca705127","merge_base":"ce88175e8f25a5a46cbc48b2e4dc6b1e502668d8"},"status":"FAIL"}
 
 M 100644 inline suppressions-link/exit
 data 2
@@ -12025,13 +12115,14 @@ M 100644 inline suppressions-link/unseen
 data 17
 d case/approvals
 
-M 100644 inline suppressions-link/work/1.err
-data 68
-rigor: internal error: InternalError: unexpected line inside a hunk
-
 M 100644 inline suppressions-link/work/1.exit
 data 2
-2
+1
+
+M 100644 inline suppressions-link/work/1.out
+data 125
+suppressions: FAIL (1 findings)
+  {"line":1,"path":"a.txt","pattern":"nolint","rule":"forbidden-pattern","severity":"error"}
 
 M 100644 inline suppressions-link/work/unreadable
 data 15
@@ -12606,6 +12697,18 @@ D suppressions-artifacts/case/repo/.git-saved/objects/d7/a8a238b394b31371a615d03
 D suppressions-artifacts/case/repo/.git-saved/objects/e6/9de29bb2d1d6434b8b29ae775ad8c2e48c5391
 D suppressions-artifacts/case/repo/.git-saved/refs/heads/main
 D suppressions-artifacts/case/repo/.git-saved/refs/heads/side
+D suppressions-directory-became-a-file/case/repo/.git-saved/HEAD
+D suppressions-directory-became-a-file/case/repo/.git-saved/config
+D suppressions-directory-became-a-file/case/repo/.git-saved/index
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/39/2d84d09fb28b9b65d3f9d25f4669819d7112be
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/4c/57a72ce5d51bd936491148125f7c3f993a0115
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/58/7be6b4c3f93f93c489c0111bba5596147a26cb
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/8a/fbc1e56062cec3e08f7e516a9f1fb8ce4545d5
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/a0/82187a9d1863c3b37ec56ead314dc64b049c85
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/c1/ecd8bcea632152e5b263b187f35ef21c2d7858
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/e1/879b2e03253d80a281f7d59abe90930a9d3c9f
+D suppressions-directory-became-a-file/case/repo/.git-saved/objects/f5/be538438be3aeb7906535079aca7711159ea03
+D suppressions-directory-became-a-file/case/repo/.git-saved/refs/heads/main
 D suppressions-errors/case/repo/.git-saved/COMMIT_EDITMSG
 D suppressions-errors/case/repo/.git-saved/HEAD
 D suppressions-errors/case/repo/.git-saved/config
