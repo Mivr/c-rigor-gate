@@ -350,11 +350,14 @@ The node is upstream NativeLink (pinned release and sha256 in the script) with o
 each action in a directory that holds only the action's declared inputs, and it advertises the same platform properties. So
 the action keys are the farm's, and no action runs in the project tree, where it could read undeclared inputs. On the
 farm and on the node, tools and test binaries load the C library and the libraries of the host that runs them (see
-"Known limits"). The node uses the runner's or the session's Ubuntu 24.04, or the image named by `BUCK2_AUTO_IMAGE`.
-Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts, so buck2-auto writes
-`.buckconfig.local` (with a marker line) and moves the user's own file to `.buckconfig.local.orig` while the node is in use.
-`tools/buck2-auto --prepare` does the same and runs nothing, so later `tools/buck2` commands of the project use the
-mode. The script's header lists its variables (mode, endpoint, jobs, state directory, image).
+"Known limits"). Only a node in the farm's worker image is hermetic: `BUCK2_AUTO_IMAGE` names it, and buck2-auto checks its
+image Id against `[rbe] worker_image_digest`. Without it, actions run as processes of the host and can read its absolute
+paths, so buck2-auto prints "not hermetic: result is not evidence", and in a CI job (`CI` set) it fails.
+Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
+buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
+`.buckconfig.local.orig`. Then it runs `tools/buck2`. On every exit, signals included, it stops the daemon again and puts the
+user's file back. `tools/buck2-auto --stop` stops the node and does the same if a file of buck2-auto is left. `selftest/buck2_auto_test`
+holds these rules. The script's header lists its variables (mode, endpoint, jobs, state directory, image).
 
 The pinned client comes from this repository's pre-release `tools-buck2-400f5fde` (`tools/buck2-release.sh` made it).
 `tools/buck2-install DEST` downloads it and refuses any other sha256 than `tools/buck2.version`.
