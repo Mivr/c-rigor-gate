@@ -9,6 +9,10 @@
 # action's declared inputs only, as a farm worker does, so local and cache results are the farm's results: no action of Buck2 runs in
 # the project tree. Only a node in the farm's worker image (BUCK2_AUTO_IMAGE, checked against [rbe] worker_image_digest) is hermetic;
 # without it buck2-auto says the result is no evidence, and in a CI job (CI set) it fails.
+# In an image the node is two containers, as on the farm: the store (CAS, AC and the scheduler, state/store, the invoking user) and the
+# worker (state/worker only, BUCK2_AUTO_ACTION_UID). The worker never sees the store's files and reaches it over 127.0.0.1; Buck2's
+# port takes no action result; and each run gets a new worker in an emptied state/worker, so no file or process of an action outlives
+# its run. The store is reused while its settings are the same.
 # Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so for each command
 # buck2-auto stops the daemon, writes .buckconfig.local (first line: the marker below; a file of the user's own is renamed to
 # .buckconfig.local.orig), runs tools/buck2, and on every exit, signals included, stops the daemon again and puts the user's file back.
@@ -24,6 +28,7 @@
 #   BUCK2_AUTO_FARM      the farm's endpoint, grpc://HOST:PORT or http://127.0.0.1:PORT (the near end of a tunnel); default: the
 #                        engine_address of the project's .buckconfig.local or .buckconfig
 #   BUCK2_AUTO_STATE     the node's directory: its configuration, cache, work and log (default: $TMPDIR/buck2-auto)
+#   BUCK2_AUTO_ACTION_UID the uid of the worker and its actions in an image, never the invoking user's (default: 64000)
 #   BUCK2_AUTO_JOBS      actions the node runs at once (default: the number of processors)
 #   BUCK2_AUTO_PORT      the port of the node on 127.0.0.1 (default: a free one); a fixed one lets a name in a .buckconfig that the
 #                        host maps to 127.0.0.1 reach the node, as a grading tree's copy of the gate's [buck2_re_client] does
@@ -141,11 +146,11 @@ upstream_store() {
   fi
 }
 
-# action_cache_store: the node's own action cache; in mode cache the farm's is asked when the node's has no entry, and never written. NativeLink
+# action_cache_store DIR: the node's own action cache; in mode cache the farm's is asked when the node's has no entry, and never written. NativeLink
 # 1.9.4 cannot copy an action result from a slow store into a fast one ("Slow store ended before the cache fill was complete"), so the
 # fast side takes updates only (fast_direction update): it is still read first, and a farm entry is streamed through, not copied.
 action_cache_store() {
-  local own="filesystem: { content_path: \"$state/node/ac\", temp_path: \"$state/node/ac.tmp\", eviction_policy: { max_bytes: 2000000000 } }"
+  local own="filesystem: { content_path: \"$1/ac\", temp_path: \"$1/ac.tmp\", eviction_policy: { max_bytes: 2000000000 } }"
   if [ "$mode" = cache ]; then
     printf 'fast_slow: { fast: { %s }, fast_direction: "update", slow: %s, slow_direction: "read_only" }' "$own" "$(upstream_store ac)"
   else
@@ -160,40 +165,100 @@ open_files() {
   if [ "$hard" = unlimited ] || [ "$hard" -gt 25600 ]; then echo 24576; else echo $(( hard > 2048 ? hard - 1024 : 1024 )); fi
 }
 
-write_node_config() {
-  local public="$1" workers="$2" jobs="$3" image_property="" image
-  image="${image_digest:-}"
-  [ -n "$image" ] && image_property="\"sb.worker_image\": { values: [\"$image\"] },"
-  cat > "$state/node.json5" << END
-{
-  stores: [
-    { name: "AC", $(action_cache_store) },
-    { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/node/cas", temp_path: "$state/node/cas.tmp",
-        max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: $(upstream_store cas), slow_direction: "read_only" } },
-  ],
+# platform_properties JOBS: the worker's platform properties, the farm's (sb.worker_image from [rbe] worker_image_digest)
+platform_properties() {
+  local image_property=""
+  [ -n "${image_digest:-}" ] && image_property="\"sb.worker_image\": { values: [\"$image_digest\"] },"
+  printf 'cpu_count: { values: ["%s"] }, cpu_arch: { values: ["x86_64"] }, OSFamily: { values: ["linux"] },\n' "$1"
+  printf '      "container-image": { values: [""] }, "sb-gate": { values: ["1"] }, %s' "$image_property"
+}
+
+# scheduler_and_servers PUBLIC WORKERS [WRITABLE_AC]: the scheduler and the two listeners of a node. Buck2 reaches PUBLIC, where the
+# action cache only reads; the worker reaches WORKERS, which also takes the worker's uploads to CAS and, with WRITABLE_AC, to AC.
+scheduler_and_servers() {
+  local worker_stores="" read_only=false
+  [ -n "${3:-}" ] && worker_stores='cas: [{ instance_name: "", cas_store: "CAS" }], ac: [{ instance_name: "", ac_store: "AC" }],
+      bytestream: [{ instance_name: "", cas_store: "CAS" }],'
+  [ -n "${3:-}" ] && read_only=true
+  cat << END
   schedulers: [{ name: "NODE", simple: { supported_platform_properties: {
     cpu_count: "minimum", cpu_arch: "exact", OSFamily: "priority", "container-image": "priority", "sb-gate": "exact", "sb.worker_image": "exact" } } }],
-  workers: [{ local: {
-    name: "buck2-auto",
-    worker_api_endpoint: { uri: "grpc://127.0.0.1:$workers" },
-    cas_fast_slow_store: "CAS",
-    upload_action_result: { ac_store: "AC" },
-    work_directory: "$state/node/work",
-    max_inflight_tasks: $jobs,
-    platform_properties: {
-      cpu_count: { values: ["$jobs"] }, cpu_arch: { values: ["x86_64"] }, OSFamily: { values: ["linux"] },
-      "container-image": { values: [""] }, "sb-gate": { values: ["1"] }, $image_property
-    } } }],
   servers: [
-    { name: "public", listener: { http: { socket_address: "127.0.0.1:$public" } }, services: {
+    { name: "public", listener: { http: { socket_address: "127.0.0.1:$1" } }, services: {
       cas: [{ instance_name: "", cas_store: "CAS" }],
-      ac: [{ instance_name: "", ac_store: "AC" }],
+      ac: [{ instance_name: "", ac_store: "AC", read_only: $read_only }],
       execution: [{ instance_name: "", cas_store: "CAS", scheduler: "NODE" }],
       capabilities: [{ instance_name: "", remote_execution: { scheduler: "NODE" } }],
       bytestream: [{ instance_name: "", cas_store: "CAS" }],
       health: {} } },
-    { name: "workers", listener: { http: { socket_address: "127.0.0.1:$workers" } }, services: { worker_api: { scheduler: "NODE" } } },
+    { name: "workers", listener: { http: { socket_address: "127.0.0.1:$2" } }, services: { $worker_stores worker_api: { scheduler: "NODE" } } },
   ],
+END
+}
+
+# write_node_config PUBLIC WORKERS JOBS: without an image, one NativeLink process holds the stores, the scheduler and the worker
+# (state/node.json5). In an image (write_store_config, write_worker_config) they are two containers.
+write_node_config() {
+  cat > "$state/node.json5" << END
+{
+  stores: [
+    { name: "AC", $(action_cache_store "$state/node") },
+    { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/node/cas", temp_path: "$state/node/cas.tmp",
+        max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: $(upstream_store cas), slow_direction: "read_only" } },
+  ],
+$(scheduler_and_servers "$1" "$2")
+  workers: [{ local: {
+    name: "buck2-auto",
+    worker_api_endpoint: { uri: "grpc://127.0.0.1:$2" },
+    cas_fast_slow_store: "CAS",
+    upload_action_result: { ac_store: "AC" },
+    work_directory: "$state/node/work",
+    max_inflight_tasks: $3,
+    platform_properties: { $(platform_properties "$3") } } }],
+  global: { max_open_files: $(open_files) },
+}
+END
+}
+
+# write_store_config PUBLIC WORKERS: the store container (state/store.json5): CAS, AC and the scheduler, under state/store, which no
+# worker sees. Its AC takes writes only on WORKERS, from the worker, and its CAS keeps a blob only when the blob has its digest.
+write_store_config() {
+  cat > "$state/store.json5" << END
+{
+  stores: [
+    { name: "AC", $(action_cache_store "$state/store") },
+    { name: "CAS", verify: { verify_size: true, verify_hash: true, backend: { fast_slow: {
+      fast: { filesystem: { content_path: "$state/store/cas", temp_path: "$state/store/cas.tmp",
+        max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } },
+      slow: $(upstream_store cas), slow_direction: "read_only" } } } },
+  ],
+$(scheduler_and_servers "$1" "$2" writable)
+  global: { max_open_files: $(open_files) },
+}
+END
+}
+
+# write_worker_config WORKERS JOBS: the worker container (state/worker.json5): its own copy of the inputs it needs and its work
+# directory under state/worker, the store reached over WORKERS only
+write_worker_config() {
+  local remote="endpoints: [{ address: \"grpc://127.0.0.1:$1\" }], retry: { max_retries: 2, delay: 0.2 }"
+  cat > "$state/worker.json5" << END
+{
+  stores: [
+    { name: "STORE_CAS", grpc: { instance_name: "", $remote, store_type: "cas" } },
+    { name: "STORE_AC", grpc: { instance_name: "", $remote, store_type: "ac" } },
+    { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/worker/cas", temp_path: "$state/worker/cas.tmp",
+        max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: { ref_store: { name: "STORE_CAS" } } } },
+  ],
+  workers: [{ local: {
+    name: "buck2-auto",
+    worker_api_endpoint: { uri: "grpc://127.0.0.1:$1" },
+    cas_fast_slow_store: "CAS",
+    upload_action_result: { ac_store: "STORE_AC" },
+    work_directory: "$state/worker/work",
+    max_inflight_tasks: $2,
+    platform_properties: { $(platform_properties "$2") } } }],
+  servers: [],
   global: { max_open_files: $(open_files) },
 }
 END
@@ -207,26 +272,55 @@ node_pid() {
   done
   return 1
 }
-
-container_name() { echo "buck2-auto-$(printf '%s' "$state" | sha256sum | cut -c1-12)"; }
-
+container_name() { echo "buck2-auto-$(printf '%s' "$state" | sha256sum | cut -c1-12)${1:+-$1}"; }
 node_answers() {
   [ -r "$state/node.port" ] || return 1
   [ "$(grpc_call "http://127.0.0.1:$(cat "$state/node.port")" Capabilities/GetCapabilities "" "$state/health" 2)" = 0 ]
 }
 
+# action_user: the uid the worker container and its actions run as, never that of the store (the invoking user's), with the invoking
+# user's group, which owns state/worker
+action_user() {
+  local uid
+  uid="${BUCK2_AUTO_ACTION_UID:-64000}"
+  [ "$uid" != "$(id -u)" ] || uid=$(( uid + 1 ))
+  echo "$uid:$(id -g)"
+}
+
+# docker_node NAME USER WIPE CONFIG MOUNTS...: a detached container of the node image running nativelink CONFIG, with the farm's
+# seccomp profile, no new privileges, the host's network and the nativelink binary read only; WIPE, if set, is emptied first
+docker_node() {
+  local name="$1" user="$2" wipe="$3" config="$4"
+  shift 4
+  # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
+  docker run -d --name "$name" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges --security-opt "seccomp=$state/seccomp.json" \
+    --network host --user "$user" -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /bin/sh "$@" "$node_image" \
+    -c '[ -z "$1" ] || find "$1" -mindepth 1 -delete || exit 1; exec /usr/local/bin/buck2-auto-nativelink "$2"' node "$wipe" "$config"
+}
+
+# clear_worker: the worker container gone, with every process an action left in it. A new worker empties state/worker itself; when no
+# worker follows, a container of the action user empties it, as the files there are the action user's.
+clear_worker() {
+  docker rm -f "$(container_name worker)" > /dev/null 2>&1
+  [ -n "${1:-}" ] || [ ! -d "$state/worker" ] || [ -z "$(ls -A "$state/worker")" ] || [ ! -s "$state/node.image" ] \
+    || docker run --rm --network none --security-opt no-new-privileges --user "$(action_user)" -v "$state/worker:$state/worker" \
+      --entrypoint /usr/bin/find "$(cat "$state/node.image")" "$state/worker" -mindepth 1 -delete > /dev/null 2>&1
+  return 0
+}
+
 stop_node() {
   local pid
   if [ -n "${BUCK2_AUTO_IMAGE:-}" ] || [ -e "$state/node.container" ]; then
-    docker rm -f "$(container_name)" > /dev/null 2>&1
-    rm -f "$state/node.container"
+    clear_worker
+    docker rm -f "$(container_name store)" > /dev/null 2>&1
+    rm -f "$state/node.container" "$state/node.image"
   fi
   if pid="$(node_pid)"; then
     kill "$pid" 2> /dev/null
     for _ in 1 2 3 4 5 6 7 8 9 10; do [ -d "/proc/$pid" ] || break; sleep 0.5; done
     [ -d "/proc/$pid" ] && kill -9 "$pid" 2> /dev/null
   fi
-  rm -f "$state/node.port" "$state/node.key"
+  rm -f "$state/node.port" "$state/node.workers" "$state/node.key"
 }
 
 # close_inherited: the node passes every descriptor it inherits to the actions it runs, as a farm worker never does (selftest/ctest.sh
@@ -238,7 +332,6 @@ close_inherited() {
   done
   return 0
 }
-
 # seccomp_profile: the worker's seccomp profile, as the farm runs its actions (docs/validation.md): docker's default profile, byte for byte
 # that of docker-v29.10.1 (selftest/no_py_image.seccomp.json, checked by its sha256), and one rule that lets personality(2) and
 # perf_event_open(2) through with any argument. MSan and mutate_tool fix the address layout with the first; the perf gate counts with
@@ -250,39 +343,64 @@ seccomp_profile() {
     || fail "cannot write $state/seccomp.json"
 }
 
+# start_node: the node, reused while its key is the same and it answers. Without an image it is one process. In an image the store
+# container (state/store, the invoking user) is reused the same way, and every run gets a new worker container (start_worker).
 start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
-  key="node-v7 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
-  if [ "$(cat "$state/node.key" 2> /dev/null)" = "$key" ] && node_answers; then return 0; fi
-  stop_node
-  public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
-  [ "$public" != "$workers" ] || workers=$(( public + 1 ))
-  write_node_config "$public" "$workers" "$jobs"
-  mkdir -p "$state/node/work" || fail "cannot make $state/node/work"
-  if [ -n "${node_image:-}" ]; then
-    seccomp_profile
-    # state/node (the stores and the work directory) read and write, the configuration read only, and nothing else of the state, so
-    # that no action can change what buck2-auto keeps there (the node's key, port and container, the seccomp profile, the nativelink
-    # binary)
-    local -a mounts=(-v "$state/node:$state/node" -v "$state/node.json5:$state/node.json5:ro")
-    # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
-    docker run -d --name "$(container_name)" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges --security-opt "seccomp=$state/seccomp.json" \
-      --network host --user "$(id -u):$(id -g)" "${mounts[@]}" \
-      -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /usr/local/bin/buck2-auto-nativelink \
-      "$node_image" "$state/node.json5" > "$state/node.container" 2> "$state/node.log" || fail "docker run failed: $(tail -c 300 "$state/node.log")"
-  else
-    (close_inherited; exec setsid "$nativelink" "$state/node.json5" > "$state/node.log" 2>&1 < /dev/null) &
+  case "${BUCK2_AUTO_ACTION_UID:-64000}" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_ACTION_UID must be a uid other than 0" ;; esac
+  key="node-v8 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
+  [ -n "${node_image:-}" ] || key="$key $jobs"
+  if [ "$(cat "$state/node.key" 2> /dev/null)" != "$key" ] || ! node_answers; then
+    stop_node
+    public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
+    [ "$public" != "$workers" ] || workers=$(( public + 1 ))
+    if [ -n "${node_image:-}" ]; then
+      seccomp_profile
+      echo "$node_image" > "$state/node.image"
+      write_store_config "$public" "$workers"
+      mkdir -p "$state/store" || fail "cannot make $state/store"
+      docker_node "$(container_name store)" "$(id -u):$(id -g)" "" "$state/store.json5" \
+        -v "$state/store:$state/store" -v "$state/store.json5:$state/store.json5:ro" > "$state/node.container" 2> "$state/node.log" \
+        || fail "docker run failed: $(tail -c 300 "$state/node.log")"
+    else
+      write_node_config "$public" "$workers" "$jobs"
+      mkdir -p "$state/node/work" || fail "cannot make $state/node/work"
+      (close_inherited; exec setsid "$nativelink" "$state/node.json5" > "$state/node.log" 2>&1 < /dev/null) &
+    fi
+    echo "$public" > "$state/node.port"
+    echo "$workers" > "$state/node.workers"
+    for tries in $(seq 1 30); do
+      node_answers && break
+      sleep 0.5
+      : "$tries"
+    done
+    node_answers || { stop_node; fail "the node did not answer within 15 s; its log: $state/node.log"; }
+    echo "$key" > "$state/node.key"
   fi
-  echo "$public" > "$state/node.port"
-  for tries in $(seq 1 30); do
-    node_answers && { echo "$key" > "$state/node.key"; return 0; }
-    sleep 0.5
+  [ -z "${node_image:-}" ] || start_worker "$jobs"
+}
+
+# start_worker JOBS: a new worker container, after the last one and every process its actions left are gone (clear_worker). It runs
+# as the action user, sees state/worker and its configuration only, and reaches the store over the workers port.
+start_worker() {
+  local tries
+  clear_worker next
+  write_worker_config "$(cat "$state/node.workers")" "$1"
+  if ! mkdir -p "$state/worker" || ! chmod 0770 "$state/worker"; then fail "cannot make $state/worker"; fi
+  docker_node "$(container_name worker)" "$(action_user)" "$state/worker" "$state/worker.json5" \
+    -v "$state/worker:$state/worker" -v "$state/worker.json5:$state/worker.json5:ro" > /dev/null 2> "$state/worker.log" \
+    || fail "docker run of the worker failed: $(tail -c 300 "$state/worker.log")"
+  for tries in $(seq 1 150); do
+    grep -q "Worker registered with scheduler" < <(docker logs "$(container_name worker)" 2>&1) && return 0
+    [ "$(docker inspect -f '{{.State.Running}}' "$(container_name worker)" 2> /dev/null)" = true ] || break
+    sleep 0.1
     : "$tries"
   done
-  stop_node
-  fail "the node did not answer within 15 s; its log: $state/node.log"
+  docker logs "$(container_name worker)" > "$state/worker.log" 2>&1
+  clear_worker
+  fail "the worker did not reach the store within 15 s; its log: $state/worker.log"
 }
 
 # restart_buck2: a running Buck2 daemon of the project keeps the address it started with, even when .buckconfig.local changes (measured), so
