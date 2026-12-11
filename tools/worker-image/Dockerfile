@@ -1,5 +1,6 @@
 # The worker image of the gate's remote execution: what an action needs besides the pinned toolchain trees, and nothing else.
-# - The shell and basic tools of the action scripts: bash, coreutils, sed, mawk, grep, find, diff, tar, xz, gzip, unzip and zipinfo, zip.
+# - The shell and basic tools of the action scripts: bash, coreutils, sed, mawk, grep, find, diff, tar, xz, gzip, lbzip2 (the
+#   bzip2 program of this tar), unzip and zipinfo, zip.
 # - The run-time libraries of the pinned LLVM: glibc, libstdc++, libgcc, zlib, zstd (in the base) and libxml2.
 # - Those of system_libs = ["X11"] (rules/c.bzl): libX11, libxcb, libXau, libXdmcp.
 # No file keeps a setuid or setgid bit: nothing in an action needs one.
@@ -14,6 +15,7 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends ca-certif
  && mkdir /debs && cd /debs \
  && apt-get download --snapshot "$SNAPSHOT" \
       xz-utils=5.6.1+really5.4.5-1ubuntu0.4 \
+      lbzip2=2.5-2.3 \
       unzip=6.0-28ubuntu4.1 \
       zip=3.0-13ubuntu0.3 \
       libxml2=2.9.14+dfsg-1.3ubuntu3.10 \
