@@ -5,6 +5,7 @@
 #include "process.h"
 #include "pyrepr.h"
 #include "pytext.h"
+#include "unicode_normal.h"
 #include "utf8.h"
 
 #include <stdlib.h>
@@ -194,10 +195,13 @@ enum sysv_line { SYSV_OTHER, SYSV_SYMBOL, SYSV_REFUSED };
 
 static bool has_blank(struct text name)
 {
-    for (size_t i = 0; i < name.length; i++) {
-        if (name.bytes[i] == ' ' || name.bytes[i] == '\t' || name.bytes[i] == '\v' || name.bytes[i] == '\f') {
+    size_t offset = 0;
+    while (offset < name.length) {
+        size_t length = 0;
+        if (unicode_is_space(utf8_decode(name, offset, &length))) {
             return true;
         }
+        offset += length;
     }
     return false;
 }
