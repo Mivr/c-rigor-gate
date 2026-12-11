@@ -143,11 +143,12 @@ flag_uses() {
   { grep -E 'flags[[:space:]]*=|flags"' "$1" | sed 's|^|native/c.bzl: |'; xargs grep -HE 'flags[[:space:]]*=|flags"' < "$out/build_files"; } || true
 }
 flag_uses native/c.bzl > "$out/uses"
-printf 'native/c.bzl:         %s\n' 'compiler_flags = _compile_flags(),' 'compiler_flags = _compile_flags(),' 'linker_flags = select(_LINK_BY_MODE),' > "$out/known"
+{ printf 'native/c.bzl:     %s\n' '"compiler_flags": attrs.list(attrs.arg(), default = []),' '"linker_flags": attrs.list(attrs.arg(), default = []),'
+  printf 'native/c.bzl:         %s\n' 'compiler_flags = _compile_flags(),' 'compiler_flags = _compile_flags(),' 'linker_flags = select(_LINK_BY_MODE),'; } > "$out/known"
 same "$out/uses" "$out/known"
 for plant in 's/compiler_flags = _compile_flags\(\),/compiler_flags = _compile_flags() + ["-Wundef"],/' \
   's/linker_flags = select\(_LINK_BY_MODE\),/linker_flags = select(_LINK_BY_MODE) + ["-Wl,-z,defs"],/' \
-  's/(        header_namespace = "",\n)/$1        preprocessor_flags = ["-DNDEBUG"],\n/' 's/(        header_namespace = "",\n)/$1        exported_linker_flags = ["-lpthread"],\n/'; do
+  's/(        headers = headers,\n)/$1        preprocessor_flags = ["-DNDEBUG"],\n/' 's/(        headers = headers,\n)/$1        exported_linker_flags = ["-lpthread"],\n/'; do
   perl -0pe "$plant" native/c.bzl > "$out/drift/uses.bzl"
   if cmp -s native/c.bzl "$out/drift/uses.bzl"; then
     echo "not planted: $plant"
