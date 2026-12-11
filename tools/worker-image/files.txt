@@ -339,6 +339,9 @@ lrwxrwxrwx 0/0 0 - usr/bin/infotocap -> tic
 -rwxr-xr-x 0/0 35200 00990f7138c7de00e19104c325c6a30227d7921e0f6f85fb84ec751d21d84d05 usr/bin/last
 lrwxrwxrwx 0/0 0 - usr/bin/lastb -> last
 -rwxr-xr-x 0/0 28456 43fedab5ff553697d233a7644466eeb89a519ae9d824f4849c57841e30bb74b6 usr/bin/lastlog
+lrwxrwxrwx 0/0 0 - usr/bin/lbunzip2 -> lbzip2
+lrwxrwxrwx 0/0 0 - usr/bin/lbzcat -> lbzip2
+-rwxr-xr-x 0/0 133352 356800c26c23b5f389ce7edb292260661cfdbd6215bb8f95c1becadb31e7a973 usr/bin/lbzip2
 lrwxrwxrwx 0/0 0 - usr/bin/ld.so -> ../lib64/ld-linux-x86-64.so.2
 -rwxr-xr-x 0/0 5383 e47db1b5348bb415b14b43217d2843d87e92798bb191efab2159c3f959174e83 usr/bin/ldd
 -rwxr-xr-x 0/0 35336 174d4bc47bb152ed8ae0f10398488ccd9293660e70bf677323061cbf93b63722 usr/bin/link
@@ -2424,6 +2427,9 @@ drwxr-xr-x 0/0 0 - usr/share/doc/hostname/
 drwxr-xr-x 0/0 0 - usr/share/doc/init-system-helpers/
 -rw-r--r-- 0/0 3310 86f1fea1fa9768456f3bd85d6f6de9fee8cc85b19d1c44599246481ddad7b186 usr/share/doc/init-system-helpers/changelog.gz
 -rw-r--r-- 0/0 3133 7534601cc4fa513804d16490359f5831e7b6a1212da3bbf948bebdd4c8799783 usr/share/doc/init-system-helpers/copyright
+drwxr-xr-x 0/0 0 - usr/share/doc/lbzip2/
+-rw-r--r-- 0/0 1466 ac2729d621ade3536c4582f11ee02f5492ce66aaa68c2eea74e2243884868c28 usr/share/doc/lbzip2/changelog.Debian.gz
+-rw-r--r-- 0/0 2333 c85ef5fee4d2045e7107df5fc28ac07bf5b0609375d7b55fffc1a245fdf9a438 usr/share/doc/lbzip2/copyright
 drwxr-xr-x 0/0 0 - usr/share/doc/libacl1/
 -rw-r--r-- 0/0 1162 28e01ec96a4fe925342f3d2768fbecebbc9203b9c461857602838b87856af9eb usr/share/doc/libacl1/changelog.Debian.gz
 -rw-r--r-- 0/0 2048 9a2dfb4a5abc7e84be2cc41f1089be665519c9409549296f6c19de57ab1d37c2 usr/share/doc/libacl1/copyright
@@ -3373,6 +3379,8 @@ drwxr-xr-x 0/0 0 - var/lib/dpkg/info/
 -rw-r--r-- 0/0 255 9f3f2106f09dff5d4f88c134b67362384a0b211d073977c82cd3d35bd5a96bbf var/lib/dpkg/info/hostname.md5sums
 -rw-r--r-- 0/0 933 926e429d57e7567e6ed087e0015b8c2e1d7bb89fef1b296f53feeb55416b52c2 var/lib/dpkg/info/init-system-helpers.list
 -rw-r--r-- 0/0 1060 7785d2ee33a9aead5c3ed709c6d569f6c70b75be3ee28f39f1e03a7fc83ab71e var/lib/dpkg/info/init-system-helpers.md5sums
+-rw-r--r-- 0/0 322 a7f6f788ae6b7727638a29dd84f275ae7aac118edb2ffa6b5c15a4598ef6ade7 var/lib/dpkg/info/lbzip2.list
+-rw-r--r-- 0/0 254 d84af5e3911d9689b9f3dc4f884b2b7d3446cf6b0f9a06d4b87dff02937cc936 var/lib/dpkg/info/lbzip2.md5sums
 -rw-r--r-- 0/0 336 966e35e7c3bfd21740867b276873e8d06fb1286446ae7dbde7ce4769cc02fe23 var/lib/dpkg/info/libacl1:amd64.list
 -rw-r--r-- 0/0 290 465c82d996aab18c5dd786108793f6bb377c6fd52b767e56980ca7a841df5825 var/lib/dpkg/info/libacl1:amd64.md5sums
 -rw-r--r-- 0/0 67 461dd6407cab0bfc63639f28160e3d8234eaf6ebb50ca3898d7cdc268096fd80 var/lib/dpkg/info/libacl1:amd64.shlibs
@@ -3777,7 +3785,7 @@ drwxr-xr-x 0/0 0 - var/lib/dpkg/info/
 -rw-r----- 0/0 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 var/lib/dpkg/lock
 -rw-r----- 0/0 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 var/lib/dpkg/lock-frontend
 drwxr-xr-x 0/0 0 - var/lib/dpkg/parts/
--rw-r--r-- 0/0 96323 3b8e4856c25dfe9d240108ed9bbbd15ef6a2b0cc87212acf6e98cb2f6ad2913c var/lib/dpkg/status
+-rw-r--r-- 0/0 96886 7b429f61fa6a381ed28c5d44d9f5fd1e356382f3202c8438d2b3c03e5879291e var/lib/dpkg/status
 drwxr-xr-x 0/0 0 - var/lib/dpkg/triggers/
 -rw-r--r-- 0/0 52 d1f9498d380096d178b7018f059a93d861121f0ea079c200573e2cc3604d0eb3 var/lib/dpkg/triggers/File
 -rw------- 0/0 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 var/lib/dpkg/triggers/Lock
