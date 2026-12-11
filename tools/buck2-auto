@@ -11,7 +11,8 @@
 # without it buck2-auto says the result is no evidence, and in a CI job (CI set) it fails.
 # In an image the node is two containers, as on the farm: the store (CAS, AC and the scheduler, state/store, the invoking user) and the
 # worker (state/worker only). The worker never sees the store's files. Its NativeLink runs as the invoking user and starts each action
-# as BUCK2_AUTO_ACTION_UID with no capability. Its only network is an internal one with no address of the host, where it reaches the
+# through a statically linked entrypoint (tools/buck2-auto-action.c) as a uid and gid of its own, from BUCK2_AUTO_ACTION_UID on, with no
+# capability. Its only network is an internal one with no address of the host, where it reaches the
 # store's workers port with a key issued for the run, which it holds only until it registers. Each run gets a new worker in an emptied
 # state/worker, so no file or process of an action outlives its run; the store is reused while its settings are the same and its
 # scheduler holds no action. The node keeps no action result: its worker uploads none and no port takes one.
@@ -31,7 +32,8 @@
 #   BUCK2_AUTO_FARM      the farm's endpoint, grpc://HOST:PORT or http://127.0.0.1:PORT (the near end of a tunnel); default: the
 #                        engine_address of the project's .buckconfig.local or .buckconfig
 #   BUCK2_AUTO_STATE     the node's directory: its configuration, cache, work and log (default: $TMPDIR/buck2-auto)
-#   BUCK2_AUTO_ACTION_UID the uid of the actions in an image, never the invoking user's (default: 64000)
+#   BUCK2_AUTO_ACTION_UID the first uid of the actions in an image, each its own, from it to a million above, none of them the
+#                        invoking user's uid or gid (default: 64000)
 #   BUCK2_AUTO_JOBS      actions the node runs at once (default: the number of processors)
 #   BUCK2_AUTO_PORT      the port of the node on 127.0.0.1 (default: a free one); a fixed one lets a name in a .buckconfig that the
 #                        host maps to 127.0.0.1 reach the node, as a grading tree's copy of the gate's [buck2_re_client] does
@@ -48,7 +50,8 @@
 #   BUCK2_AUTO_DOCKER_ARGS more arguments of docker run, split at spaces (e.g. --memory 3g --cpus 3)
 #   BUCK2_AUTO_NATIVELINK  a nativelink binary to use instead of the pinned release below (fetched once and checked)
 #
-# Needs bash, curl with HTTP/2, od, sha256sum, tar, gzip, git and flock; docker, jq, openssl and zstd with BUCK2_AUTO_IMAGE.
+# Needs bash, curl with HTTP/2, od, sha256sum, tar, gzip, git and flock; docker, jq, openssl, zstd and a C compiler that links
+# statically (cc -static) with BUCK2_AUTO_IMAGE.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -244,13 +247,12 @@ END
 
 # write_worker_config STORE WORKERS JOBS: the worker container (state/worker.json5): its own copy of the inputs it needs and its work
 # directory under state/worker, the store reached over WORKERS only (by the name STORE on the internal network), with the client key
-# of state/worker-tls. NativeLink runs as the invoking user; each action runs through state/action.sh (setpriv) as the action user, with
-# no capability, an empty bounding set and no new privileges, so it cannot read the worker's key or memory.
+# of state/worker-tls. NativeLink runs as the invoking user and starts each action through its entrypoint (action_entrypoint), which
+# runs it as a uid of its own with no capability, an empty bounding set and no new privileges.
 write_worker_config() {
   local keys="tls_config: { ca_file: \"$state/worker-tls/ca.pem\", cert_file: \"$state/worker-tls/client.pem\", key_file: \"$state/worker-tls/client.key\" }"
   local remote="endpoints: [{ address: \"grpcs://$1:$2\", $keys }], retry: { max_retries: 2, delay: 0.2 }"
-  printf '#!/bin/sh\nexec /usr/bin/setpriv --reuid=%s --regid=%s --clear-groups --no-new-privs --bounding-set=-all --inh-caps=-all "$@"\n' \
-    "$(action_user | cut -d: -f1)" "$(id -g)" > "$state/action.sh.tmp" && chmod 0555 "$state/action.sh.tmp" && mv -f "$state/action.sh.tmp" "$state/action.sh" || fail "cannot write $state/action.sh"
+  write_action_configuration
   cat > "$state/worker.json5" << END
 {
   stores: [
@@ -287,13 +289,51 @@ node_answers() {
   [ "$(grpc_call "http://127.0.0.1:$(cat "$state/node.port")" Capabilities/GetCapabilities "" "$state/health" 2)" = 0 ]
 }
 
-# action_user: the uid and gid actions run as, never the invoking user's, which runs the store and the worker's NativeLink. Actions
-# keep the invoking user's group, so they write the directories NativeLink makes for them, and NativeLink removes what they write.
-action_user() {
-  local uid
-  uid="${BUCK2_AUTO_ACTION_UID:-64000}"
-  [ "$uid" != "$(id -u)" ] || uid=$(( uid + 1 ))
-  echo "$uid:$(id -g)"
+# write_action_configuration: state/action.conf, read by the worker's entrypoint (tools/buck2-auto-action.c) at a fixed path, never from
+# the environment, which is the action's: where the actions' directories and the uid ledger are, the first uid of the actions' range
+# and the worker user it gives each action's directory back to
+write_action_configuration() {
+  printf 'work_root %s\nuid_ledger %s\nfirst_uid %s\nworker_uid %s\nworker_gid %s\n' "$state/worker/work" "$state/worker/uids" \
+    "$(action_uids)" "$(id -u)" "$(id -g)" > "$state/action.conf.tmp" && chmod 0444 "$state/action.conf.tmp" \
+    && mv -f "$state/action.conf.tmp" "$state/action.conf" || fail "cannot write $state/action.conf"
+}
+
+# action_entrypoint: the worker's entrypoint, tools/buck2-auto-action.c built with cc -static once per source under state/entrypoint,
+# printed as a path. NativeLink starts it with the action's environment and its own uid and capabilities, so it is linked statically:
+# no dynamic loader runs before it has made the action its own uid with no capability.
+action_entrypoint() {
+  local source="$here/buck2-auto-action.c" digest binary
+  digest="$(sha256sum < "$source" | cut -c1-16)" || return 1
+  binary="$state/entrypoint/buck2-auto-action-$digest"
+  if [ ! -x "$binary" ]; then
+    mkdir -p "$state/entrypoint" && cc -std=c17 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -static -o "$binary.tmp" "$source" \
+      && chmod 0555 "$binary.tmp" && mv -f "$binary.tmp" "$binary" || { rm -f "$binary.tmp"; return 1; }
+  fi
+  elf_has_interpreter "$binary" && return 1
+  echo "$binary"
+}
+
+# elf_has_interpreter FILE: whether the 64-bit ELF FILE asks for a dynamic loader (a PT_INTERP program header); true when it is not ELF
+elf_has_interpreter() {
+  local offset count size index
+  [ "$(od -An -tx1 -N5 "$1" | tr -d ' \n')" = 7f454c4602 ] || return 0
+  offset="$(od -An -tu8 -j32 -N8 "$1" | tr -d ' ')" size="$(od -An -tu2 -j54 -N2 "$1" | tr -d ' ')"
+  count="$(od -An -tu2 -j56 -N2 "$1" | tr -d ' ')"
+  for (( index = 0; index < count; index++ )); do
+    [ "$(od -An -tu4 -j$(( offset + index * size )) -N4 "$1" | tr -d ' ')" = 3 ] && return 0
+  done
+  return 1
+}
+
+# action_uids: the first uid (and gid) of the actions' range of a million, BUCK2_AUTO_ACTION_UID, which holds neither the invoking
+# user's uid nor its gid
+action_uids() {
+  local base="${BUCK2_AUTO_ACTION_UID:-64000}"
+  case "$base" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_ACTION_UID must be a uid other than 0" ;; esac
+  if [ "$(id -u)" -ge "$base" ] && [ "$(id -u)" -lt $(( base + 1000000 )) ] || [ "$(id -g)" -ge "$base" ] && [ "$(id -g)" -lt $(( base + 1000000 )) ]; then
+    fail "BUCK2_AUTO_ACTION_UID=$base: the actions' uids, $base and the next million, must not hold the invoking user's uid or gid"
+  fi
+  echo "$base"
 }
 
 # node_tls: the node's CA, made once per store under state/tls (never mounted), the store's server certificate (state/store-tls, mounted
@@ -336,20 +376,22 @@ docker_node() {
     -c 'exec /usr/local/bin/buck2-auto-nativelink "$1"' node "$config"
 }
 
-# docker_worker: the worker container, with SETUID, SETGID, SETPCAP and DAC_OVERRIDE only. It starts as root, empties state/worker
-# whatever modes and owners an action left there, and setpriv runs NativeLink as the invoking user with those four (its bounding set
-# too): it starts each action as the action user with none (write_worker_config), and removes what an action left in its directory.
-# The worker's own CAS is 0700, the invoking user's: actions read their inputs, not the worker's other blobs.
+# docker_worker: the worker container, with CHOWN, SETUID, SETGID, SETPCAP and DAC_OVERRIDE only, and FOWNER for its first step. It
+# starts as root, empties state/worker whatever modes and owners an action left there, and setpriv runs NativeLink as the invoking
+# user with those five (its bounding set too) and umask 0077: it gives each action its directories and starts it as a uid of its own
+# with none (action_entrypoint), and removes what an action left. Its CAS (cas, cas.exec, cas.tmp) and the uids it gave are 0700, its work
+# directory 0711: an action reads its inputs, read only, and reaches nothing else of the worker or of another action.
 docker_worker() {
-  local caps="-all,+setuid,+setgid,+setpcap,+dac_override"
+  local entrypoint="$1" caps="-all,+chown,+dac_override,+setgid,+setuid,+setpcap"
   # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
   docker create --name "$(container_name worker)" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges \
     --security-opt "seccomp=$state/seccomp.json" --network "$(container_name internal)" --user 0:0 --cap-drop ALL \
-    --cap-add SETUID --cap-add SETGID --cap-add SETPCAP --cap-add DAC_OVERRIDE -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" \
-    -v "$state/worker:$state/worker" -v "$state/worker.json5:$state/worker.json5:ro" -v "$state/worker-tls:$state/worker-tls:ro" \
-    -v "$state/action.sh:/usr/local/bin/buck2-auto-action:ro" --entrypoint /bin/sh "$node_image" -c 'find "$1" -mindepth 1 -delete || exit 1
+    --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETGID --cap-add SETUID --cap-add SETPCAP \
+    -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" -v "$state/worker:$state/worker" -v "$state/worker.json5:$state/worker.json5:ro" \
+    -v "$state/worker-tls:$state/worker-tls:ro" -v "$entrypoint:/usr/local/bin/buck2-auto-action:ro" \
+    -v "$state/action.conf:/usr/local/etc/buck2-auto-action.conf:ro" --entrypoint /bin/sh "$node_image" -c 'find "$1" -mindepth 1 -delete || exit 1
       exec /usr/bin/setpriv --reuid="$3" --regid="$4" --clear-groups --inh-caps="$5" --ambient-caps="$5" --bounding-set="$5" \
-        /bin/sh -c '\''umask 0002; mkdir -m 0700 "$1/cas" "$1/cas.tmp" && exec /usr/local/bin/buck2-auto-nativelink "$2"'\'' worker "$1" "$2"' \
+        /bin/sh -c '\''umask 0077; mkdir -m 0700 "$1/cas" "$1/cas.exec" "$1/cas.tmp" "$1/uids" && mkdir -m 0711 "$1/work" && exec /usr/local/bin/buck2-auto-nativelink "$2"'\'' worker "$1" "$2"' \
     worker "$state/worker" "$state/worker.json5" "$(id -u)" "$(id -g)" "$caps"
 }
 
@@ -368,13 +410,14 @@ node_networks() {
 }
 
 # clear_worker [next]: the worker container gone, with every process an action left in it, and its key. A new worker (next) empties
-# state/worker itself; when none follows, a root container with DAC_OVERRIDE only empties it, as files there are the action user's too.
+# state/worker itself; when none follows, a root container with DAC_OVERRIDE and FOWNER only empties it, as files there are the action user's too.
 clear_worker() {
   docker rm -f "$(container_name worker)" > /dev/null 2>&1
   rm -rf "$state/worker-tls"
   [ -n "${1:-}" ] || [ ! -d "$state/worker" ] || [ -z "$(ls -A "$state/worker")" ] || [ ! -s "$state/node.image" ] \
     || docker run --rm --network none --security-opt no-new-privileges --user 0:0 --cap-drop ALL --cap-add DAC_OVERRIDE \
-      -v "$state/worker:$state/worker" --entrypoint /bin/sh "$(cat "$state/node.image")" -c 'find "$1" -mindepth 1 -delete' clear "$state/worker" > /dev/null 2>&1
+      --cap-add FOWNER -v "$state/worker:$state/worker" --entrypoint /bin/sh "$(cat "$state/node.image")" \
+      -c 'find "$1" -mindepth 1 -delete' clear "$state/worker" > /dev/null 2>&1
   return 0
 }
 
@@ -480,16 +523,17 @@ start_node() {
 # reads it. NativeLink reads the key when it starts; once it has registered, and before any action of this run exists (the store
 # holds none: store_idle), the key is deleted, so nothing NativeLink reads for an action later can be the key.
 start_worker() {
-  local tries
+  local tries entrypoint
+  entrypoint="$(action_entrypoint)" || fail "cannot build the worker's entrypoint ($here/buck2-auto-action.c) with cc -static, or it is not static"
   write_worker_config "$(container_name store)" "$(cat "$state/node.workers")" "$1"
   issue_certificate client buck2-auto-worker clientAuth 2
-  if ! mkdir -p "$state/worker" || ! chmod 0770 "$state/worker" || ! mkdir -m 0700 "$state/worker-tls" \
+  if ! mkdir -p "$state/worker" || ! chmod 0711 "$state/worker" || ! mkdir -m 0700 "$state/worker-tls" \
     || ! install -m 0444 "$state/tls/ca.pem" "$state/tls/client.pem" "$state/worker-tls/" \
     || ! install -m 0400 "$state/tls/client.key" "$state/worker-tls/"; then
     fail "cannot make $state/worker and $state/worker-tls"
   fi
   rm -f "$state/tls/client.key"
-  docker_worker > /dev/null 2> "$state/worker.log" || fail "docker create of the worker failed: $(tail -c 300 "$state/worker.log")"
+  docker_worker "$entrypoint" > /dev/null 2> "$state/worker.log" || fail "docker create of the worker failed: $(tail -c 300 "$state/worker.log")"
   docker start "$(container_name worker)" > /dev/null 2> "$state/worker.log" \
     || fail "docker start of the worker failed: $(tail -c 300 "$state/worker.log")"
   for tries in $(seq 1 150); do

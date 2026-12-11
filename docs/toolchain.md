@@ -359,9 +359,13 @@ from the pre-release `tools-worker-image-<12 hex>` when docker lacks it. One buc
 the farm's image, the node reads nothing of the farm (mode `cache` becomes `local`). Without it, actions run as processes of the host and can read its absolute
 paths, so buck2-auto prints "not hermetic: result is not evidence", and in a CI job (`CI` set) it fails.
 In an image the node is two containers, split as on the farm. The store holds CAS, AC and the scheduler and runs as the invoking user.
-The worker sees only its own directory. Its NativeLink runs as the invoking user with four capabilities (SETUID, SETGID, SETPCAP,
-DAC_OVERRIDE), and starts each action through setpriv as another uid (`BUCK2_AUTO_ACTION_UID`) with no capability, an empty bounding
-set and no new privileges; the host must have `fs.protected_hardlinks` set. Its only network is an internal docker network of the node
+The worker sees only its own directory. Its NativeLink runs as the invoking user with five capabilities (CHOWN, DAC_OVERRIDE, SETGID,
+SETUID, SETPCAP) and umask 0077, its CAS directories at 0700. It starts each action through `tools/buck2-auto-action.c`, which
+buck2-auto builds with `cc -static` (so no dynamic loader runs with the action's environment) and which reads its settings from a
+fixed file, never from the environment. The entrypoint gives the action's directories to a uid and gid of the action's own
+(`BUCK2_AUTO_ACTION_UID` and up, never reused within a run), runs it with no supplementary group, no capability, an empty bounding set
+and no new privileges, then stops every process of that uid and gives what the action left back to the worker. The host must have
+`fs.protected_hardlinks` set, and buck2-auto needs a C compiler that links statically. Its only network is an internal docker network of the node
 with no address of the host on it (no gateway, no IPv6): it reaches the store's workers port with a client key issued for that run
 alone, valid 2 hours, which it holds only until it registers. The store publishes Buck2's port on the host's 127.0.0.1 and alone
 talks to the farm (a farm endpoint on the host's 127.0.0.1, such as a tunnel, makes mode `cache` mode `local`). The store keeps a blob only when the blob has its digest. Each run gets a new

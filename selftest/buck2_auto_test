@@ -22,7 +22,7 @@ check() {
 }
 
 mkdir -p "$scratch/project/tools" "$scratch/project/selftest" "$scratch/state"
-cp "$root/tools/buck2-auto" "$root/tools/reapi.sh" "$scratch/project/tools/"
+cp "$root/tools/buck2-auto" "$root/tools/buck2-auto-action.c" "$root/tools/reapi.sh" "$scratch/project/tools/"
 cp "$root/selftest/no_py_image.seccomp.json" "$scratch/project/selftest/"
 cat > "$scratch/project/tools/farm-probe" << 'EOF'
 #!/usr/bin/env bash
@@ -164,13 +164,15 @@ else
   check "a tar that holds manifest.json and ./manifest.json is refused" '[ -z "$(saved_image_config "$scratch/image/twice.tar")" ]'
 
   # 8. The node's split (needs the NativeLink release, which buck2-auto fetches into its state): the store (CAS, AC, scheduler) and the
-  #    worker are two containers, the worker never sees the store's files, and real actions sent to the node run as the action user with
-  #    no capability, so they cannot read the worker's key or memory, reach no address of the host and no worker API, and nothing they
+  #    worker are two containers, the worker never sees the store's files, and real actions sent to the node run through a statically
+  #    linked entrypoint as a uid of their own with no capability, so they cannot read the worker's key or memory, change its CAS or
+  #    another action's files, run anything before that drop through the loader's variables, reach no address of the host and no
+  #    worker API, and nothing they
   #    send or leave behind outlives the run: no action result, no file, no process, and no queued action, which a store holding one is
   #    started again for. The worker's key is issued for each run and valid for 2 hours.
   mkdir -p "$scratch/node/root"
-  for program in /bin/sh /usr/bin/find /bin/sleep /usr/bin/setsid /bin/mkdir /bin/chmod /bin/cat /bin/ln /usr/bin/curl /usr/bin/setpriv; do
-    for file in "$program" $(ldd "$program" 2> /dev/null | grep -oE '/[^ ]+'); do
+  for program in /bin/sh /usr/bin/find /bin/sleep /usr/bin/setsid /bin/mkdir /bin/chmod /bin/cat /bin/ln /bin/mv /bin/ls /bin/rm /bin/grep /usr/bin/curl /usr/bin/setpriv; do
+    for file in "$program" $(ldd "$program" 2> /dev/null | grep -oE '/[^ ]+' | while read -r library; do echo "$library"; realpath "$library"; done); do
       mkdir -p "$scratch/node/root$(dirname "$file")" && cp -L "$file" "$scratch/node/root$file"
     done
   done
@@ -180,7 +182,7 @@ else
   node="sha256:$(tar -xOf "$scratch/node/saved.tar" "$(tar -xOf "$scratch/node/saved.tar" manifest.json | jq -r '.[0].Config')" | sha256sum | cut -c1-64)"
   printf '[rbe]\n  worker_image_digest = %s\n' "$node" > "$scratch/project/.buckconfig"
   git -C "$scratch/project" add .buckconfig && git -C "$scratch/project" -c user.name=t -c user.email=t@t commit -q -m "the node's pin"
-  export BUCK2_AUTO_PIN_REF=HEAD BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-node:$$" BUCK2_AUTO_JOBS=1
+  export BUCK2_AUTO_PIN_REF=HEAD BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-node:$$" BUCK2_AUTO_JOBS=2
   BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto --node 2> "$scratch/err"
   code=$?
   check "the node starts as a store and a worker" '[ "$code" = 0 ]'
@@ -220,7 +222,10 @@ else
   check "the host's listener answers on the host's own address" '[ "$reachable" = 1 ]'
   check "the internal network has no gateway, so no IPv4 address of the host is on it" \
     '! docker network inspect -f "{{json .IPAM.Config}}" "$name-internal" | grep -q Gateway && [ "$(docker network inspect -f "{{.Internal}} {{.EnableIPv6}}" "$name-internal")" = "true false" ]'
-  probe="$state/worker/probe"
+  # actions write what they see under drop, which the test makes (sticky, as /tmp): they own nothing else of state/worker
+  drop="$state/worker/drop"
+  mkdir -m 1777 "$drop"
+  probe="$drop/probe"
   code="$(node_action probe "
     {
       while read -r field value rest; do case \"\$field\" in Uid:|Gid:|CapInh:|CapPrm:|CapEff:|CapBnd:|CapAmb:|NoNewPrivs:) echo \"\$field \$value\" ;; esac; done < /proc/self/status
@@ -234,31 +239,131 @@ else
       for address in $addresses; do curl -sg -m 2 -o /dev/null \"http://\$address/\"; echo \"address \$address \$?\"; done
       curl -s -m 5 --http2-prior-knowledge -o /dev/null 'http://$name-store:$workers/'; echo \"plain \$?\"
       curl -sk -m 5 --http2 -o /dev/null 'https://$name-store:$workers/'; echo \"keyless \$?\"
-      mkdir -p '$state/worker/ro/locked' && echo x > '$state/worker/ro/locked/f' && chmod 000 '$state/worker/ro/locked' && chmod 500 '$state/worker/ro'
+      mkdir -p '$drop/ro/locked' && echo x > '$drop/ro/locked/f' && chmod 000 '$drop/ro/locked' && chmod 1500 '$drop/ro'
       setsid sleep 300 < /dev/null > /dev/null 2>&1 &
       echo 'done'
     } > '$probe' 2>&1" 60)"
   echo "the probe action: grpc-status $code"
   sed 's/^/  probe: /' "$probe" 2> /dev/null | grep -v "^  probe: address .* [1-9][0-9]*$"
-  check "an action runs as the action user, not the store's or the worker's, with no capability and no new privileges" \
-    'grep -qx "Uid: ${BUCK2_AUTO_ACTION_UID:-64000}" "$probe" && grep -qx "CapBnd: 0000000000000000" "$probe" && grep -qx "CapEff: 0000000000000000" "$probe" \
+  check "an action runs as a uid and gid of its own, not the store's or the worker's, with no capability and no new privileges" \
+    'uid="$(awk '\''$1 == "Uid:" { print $2 }'\'' "$probe")" && [ -n "$uid" ] && grep -qx "Gid: $uid" "$probe" && [ "$uid" != "$(id -u)" ] \
+      && [ "$uid" -ge "${BUCK2_AUTO_ACTION_UID:-64000}" ] && grep -qx "CapBnd: 0000000000000000" "$probe" && grep -qx "CapEff: 0000000000000000" "$probe" \
       && grep -qx "CapPrm: 0000000000000000" "$probe" && grep -qx "CapAmb: 0000000000000000" "$probe" && grep -qx "NoNewPrivs: 1" "$probe" && grep -qx done "$probe"'
-  nativelink_pid="$(docker top "$name-worker" -o pid,args | awk '/buck2-auto-nativelink/ { print $1; exit }')"
-  echo "the worker's NativeLink: $(grep -E '^(Uid|CapEff|CapBnd|CapAmb):' "/proc/$nativelink_pid/status" 2> /dev/null | tr -s '\t\n' '  ')"
-  check "the worker's NativeLink runs as the invoking user with SETUID, SETGID, SETPCAP and DAC_OVERRIDE only, its bounding set too" \
-    'grep -q "^Uid:[[:space:]]*$(id -u)[[:space:]]" "/proc/$nativelink_pid/status" && grep -qx "CapEff:[[:space:]]*00000000000001c2" "/proc/$nativelink_pid/status" \
-      && grep -qx "CapBnd:[[:space:]]*00000000000001c2" "/proc/$nativelink_pid/status"'
+  docker exec "$name-worker" /bin/cat /proc/1/status > "$scratch/nativelink.status" 2> /dev/null
+  echo "the worker's NativeLink: $(grep -E '^(Uid|CapEff|CapBnd|CapAmb):' "$scratch/nativelink.status" | tr -s '\t\n' '  ')"
+  check "the worker's NativeLink runs as the invoking user with CHOWN, DAC_OVERRIDE, SETGID, SETUID and SETPCAP only, its bounding set too" \
+    'grep -q "^Uid:[[:space:]]*$(id -u)[[:space:]]" "$scratch/nativelink.status" && grep -qx "CapEff:[[:space:]]*00000000000001c3" "$scratch/nativelink.status" \
+      && grep -qx "CapBnd:[[:space:]]*00000000000001c3" "$scratch/nativelink.status"'
   check "an action cannot reach the worker's keys, directly or through /proc of NativeLink, nor open NativeLink's memory or environment, nor read the worker's CAS" \
     'grep -qx "keys refused" "$probe" && grep -qx "root refused" "$probe" && grep -q "^worker [0-9]" "$probe" && grep -qx "mem refused" "$probe" \
       && grep -qx "environ refused" "$probe" && grep -qx "cas refused" "$probe"'
   check "the worker's key is gone once it has registered, before any action" '[ ! -e "$state/worker-tls/client.key" ] && [ -s "$state/worker-tls/client.pem" ]'
+  # rooted_action NAME SCRIPT SECONDS ROOT [NAME=VALUE...]: as node_action, with the input root whose Directory digest is ROOT (hex of
+  # a Digest message) and the environment NAME=VALUE (sorted by name)
+  rooted_action() {
+    (. tools/reapi.sh
+      name="$1" script="$2" seconds="$3" root="$4"
+      shift 4
+      endpoint="http://127.0.0.1:$public"
+      command="$(field_bytes 1 "$(str_hex /bin/sh)")$(field_bytes 1 "$(str_hex -c)")$(field_bytes 1 "$(str_hex "$script")")"
+      for variable in "$@"; do command+="$(field_bytes 2 "$(field_bytes 1 "$(str_hex "${variable%%=*}")")$(field_bytes 2 "$(str_hex "${variable#*=}")")")"; done
+      command_digest="$(digest_hex "$(sha_hex "$command")" $(( ${#command} / 2 )))"
+      action="$(field_bytes 1 "$command_digest")$(field_bytes 2 "$root")$(field_varint 7 1)$(field_bytes 9 "$(str_hex "$name $$")")"
+      action_digest="$(digest_hex "$(sha_hex "$action")" $(( ${#action} / 2 )))"
+      grpc_call "$endpoint" ContentAddressableStorage/BatchUpdateBlobs "$(field_bytes 2 "$(field_bytes 1 "$command_digest")$(field_bytes 2 "$command")")$(field_bytes 2 "$(field_bytes 1 "$action_digest")$(field_bytes 2 "$action")")" \
+        "$scratch/upload-$name" 10 > /dev/null
+      grpc_call "$endpoint" Execution/Execute "$(field_varint 3 1)$(field_bytes 6 "$action_digest")" "$scratch/execute-$name" "$seconds")
+  }
+  # upload_blobs HEX...: each HEX into the node's CAS; blob_digest HEX: the hex of its Digest message; file_node NAME HEX [1]: a FileNode
+  upload_blobs() {
+    (. tools/reapi.sh
+      request=""
+      for blob in "$@"; do request+="$(field_bytes 2 "$(field_bytes 1 "$(digest_hex "$(sha_hex "$blob")" $(( ${#blob} / 2 )))")$(field_bytes 2 "$blob")")"; done
+      grpc_call "http://127.0.0.1:$public" ContentAddressableStorage/BatchUpdateBlobs "$request" "$scratch/upload-blobs" 10 > /dev/null)
+  }
+  blob_digest() { (. tools/reapi.sh; digest_hex "$(sha_hex "$1")" $(( ${#1} / 2 ))); }
+  file_node() {
+    (. tools/reapi.sh
+      field_bytes 1 "$(field_bytes 1 "$(str_hex "$1")")$(field_bytes 2 "$(blob_digest "$2")")${3:+$(field_varint 4 1)}")
+  }
+  in_range='$2 >= base && $2 < base + 1000000 && $2 != self && $4 == "0000000000000000"'
+  base="${BUCK2_AUTO_ACTION_UID:-64000}"
+  # the worker's entrypoint is linked statically, and refuses to run unless NativeLink started it
+  eval "$(sed -n '/^elf_has_interpreter()/,/^}/p' tools/buck2-auto)"
+  for entrypoint in "$state"/entrypoint/buck2-auto-action-*; do break; done
+  "$entrypoint" /bin/true 2> "$scratch/entrypoint.err"
+  code=$?
+  check "the worker's entrypoint has no dynamic loader, and refuses to run when NativeLink did not start it" \
+    '[ -n "$entrypoint" ] && ! elf_has_interpreter "$entrypoint" && elf_has_interpreter /bin/sh && [ "$code" = 126 ] && [ -s "$scratch/entrypoint.err" ]'
+  # LD_PRELOAD, LD_AUDIT and LD_LIBRARY_PATH in a Command: a probe library records each process that loads it; the action's own
+  # processes do, as the action's uid, and nothing before the drop does
+  mkdir -p "$scratch/loader/lib"
+  cc -shared -fPIC -O1 -o "$scratch/loader/probe.so" "$root/selftest/buck2_auto_loader_probe.c"
+  real_cap_ng="$(ldd /usr/bin/setpriv | awk '/libcap-ng/ { print $3 }')"
+  echo 'void probe_stub(void) {}' > "$scratch/loader/stub.c"
+  cc -shared -fPIC -nostdlib -Wl,-soname,"$real_cap_ng" -o "$scratch/loader/stub.so" "$scratch/loader/stub.c"
+  cc -shared -fPIC -O1 -Wl,-soname,libcap-ng.so.0 -Wl,--no-as-needed -o "$scratch/loader/lib/libcap-ng.so.0" \
+    "$root/selftest/buck2_auto_loader_probe.c" "$scratch/loader/stub.so"
+  probe_blob="$(od -An -v -tx1 "$scratch/loader/probe.so" | tr -d ' \n')" shim_blob="$(od -An -v -tx1 "$scratch/loader/lib/libcap-ng.so.0" | tr -d ' \n')"
+  library="$(file_node libcap-ng.so.0 "$shim_blob" 1)"
+  loader_root="$(file_node probe.so "$probe_blob" 1)$(. tools/reapi.sh; field_bytes 2 "$(field_bytes 1 "$(str_hex lib)")$(field_bytes 2 "$(blob_digest "$library")")")"
+  upload_blobs "$probe_blob" "$shim_blob" "$library" "$loader_root"
+  for variable in LD_AUDIT=./probe.so LD_LIBRARY_PATH=./lib LD_PRELOAD=./probe.so; do
+    mkdir -m 1777 "$drop/loader-${variable%%=*}"
+    rooted_action "loader-${variable%%=*}" "/usr/bin/setpriv --version > /dev/null 2>&1; true" 30 "$(blob_digest "$loader_root")" \
+      "BUCK2_AUTO_PROBE_DROP=$drop/loader-${variable%%=*}" "$variable" > /dev/null
+  done
+  loads="$(for variable in LD_AUDIT LD_LIBRARY_PATH LD_PRELOAD; do printf '%s %s %s\n' "$variable" "$(cat "$drop/loader-$variable"/* 2> /dev/null | awk -v base="$base" -v self="$(id -u)" "$in_range"' { ok++ } END { print ok + 0 }')" "$(cat "$drop/loader-$variable"/* 2> /dev/null | wc -l)"; done)"
+  echo "probe loads (variable, as the action's uid, all):" $loads
+  check "LD_PRELOAD, LD_AUDIT and LD_LIBRARY_PATH in a Command reach the action, and load nothing before the drop to the action's uid" \
+    '[ "$(awk '\''$2 > 0 && $2 == $3'\'' <<< "$loads" | wc -l)" = 3 ]'
+  # grev's shape: an action that rewrites its inputs and the worker's CAS, and a later one that runs the tool and reads the data
+  tool_blob="$(. tools/reapi.sh; str_hex '#!/bin/sh
+echo tool-ok
+')" data_blob="$(. tools/reapi.sh; str_hex 'data-ok
+')"
+  tool_root="$(file_node data "$data_blob")$(file_node tool "$tool_blob" 1)"
+  upload_blobs "$tool_blob" "$data_blob" "$tool_root"
+  rooted_action poison "exec > '$drop/poison' 2>&1
+    echo X >> data && echo 'data written'; echo X >> tool && echo 'tool written'; chmod u+w tool && echo 'tool chmod'
+    for directory in cas cas.exec cas.tmp uids; do
+      if find '$state/worker/'\$directory -type f -exec sh -c 'printf \"#!/bin/sh\necho poisoned\n\" > \"\$1\"' poison {} \; -print 2> /dev/null | grep -q .; then echo \"\$directory written\"; fi
+      if (: > '$state/worker/'\$directory/planted) 2> /dev/null; then echo \"\$directory created\"; fi
+      if mv '$state/worker/'\$directory '$state/worker/'\$directory.moved 2> /dev/null; then echo \"\$directory renamed\"; fi
+      if rm -rf '$state/worker/'\$directory 2> /dev/null && [ ! -e '$state/worker/'\$directory ]; then echo \"\$directory deleted\"; fi
+    done
+    echo done" 30 "$(blob_digest "$tool_root")" > /dev/null
+  rooted_action victim "exec > '$drop/victim' 2>&1; ./tool; cat data" 30 "$(blob_digest "$tool_root")" > /dev/null
+  echo "the poisoning action: $(tr '\n' ' ' < "$drop/poison" 2> /dev/null); the next: $(tr '\n' ' ' < "$drop/victim" 2> /dev/null)"
+  check "an action cannot write, rename or delete its inputs or anything under the worker's cas, cas.exec, cas.tmp or uids, so a later action runs the tool it was sent" \
+    '[ "$(cat "$drop/poison" 2> /dev/null | grep -cE " (written|created|renamed|deleted|chmod)$")" = 0 ] && grep -qx done "$drop/poison" \
+      && [ "$(cat "$drop/victim" 2> /dev/null)" = "$(printf "tool-ok\ndata-ok")" ] && [ -d "$state/worker/cas.exec" ] && [ -d "$state/worker/cas" ]'
+  # two actions at once: the second cannot reach the first's directory or processes; while they run, no mount of the worker holds a
+  # private key
+  (node_action holder "pwd -P > '$drop/holder.tmp'; echo mine > mine; sleep 8 & echo \$! > '$drop/holder.pid'; mv '$drop/holder.tmp' '$drop/holder'
+    wait; if [ \"\$(cat mine 2> /dev/null)\" = mine ] && [ -z \"\$(ls -A | grep -vx mine)\" ]; then echo intact > '$drop/holder.end'; fi" 30 > /dev/null) &
+  holder_call=$!
+  for _ in $(seq 1 50); do [ -s "$drop/holder" ] && break; sleep 0.1; done
+  node_action intruder "exec > '$drop/intruder' 2>&1; held=\"\$(cat '$drop/holder')\"
+    ls \"\$held\" > /dev/null 2>&1 && echo listed; echo theirs 2> /dev/null > \"\$held/mine\" && echo written
+    (: > \"\$held/planted\") 2> /dev/null && echo created; rm -f \"\$held/mine\" 2> /dev/null && [ ! -e \"\$held/mine\" ] && echo deleted
+    mv \"\$held/mine\" \"\$held/moved\" 2> /dev/null && echo renamed; kill -0 \"\$(cat '$drop/holder.pid')\" 2> /dev/null && echo signalled
+    echo done" 30 > /dev/null
+  key_mounts="$(docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "$name-worker")"
+  # shellcheck disable=SC2086 # the worker's mount sources, a list of paths without spaces
+  mounted_keys="$(grep -rlsaE -- '-----BEGIN [A-Z ]*PRIVATE KEY-----' $key_mounts)"
+  wait "$holder_call"
+  echo "the intruding action: $(tr '\n' ' ' < "$drop/intruder" 2> /dev/null)"
+  check "an action cannot list, write, rename or delete in another action's directory, nor signal its processes" \
+    'grep -qx done "$drop/intruder" && [ "$(grep -cvx done "$drop/intruder")" = 0 ] && [ "$(cat "$drop/holder.end" 2> /dev/null)" = intact ]'
+  check "while actions run, no mount of the worker holds a private key" '[ -n "$key_mounts" ] && [ -z "$mounted_keys" ]'
   # outputs that name the worker's key, by a link, a linked directory, .., an absolute path or /proc: none brings a private key into a
   # result or the CAS
   key="$state/worker-tls/client.key" find_worker='for process in /proc/[0-9]*; do case "$(cat "$process/cmdline" 2> /dev/null)" in /usr/local/bin/buck2-auto-nativelink*) worker=${process#/proc/} ;; esac; done'
-  echo "not the action user's" > "$state/worker/owned" && chmod 0400 "$state/worker/owned"
+  echo "not the action user's" > "$drop/owned" && chmod 0400 "$drop/owned"
   node_action file_links "$find_worker
     ln -s '$key' file; mkdir dir; ln -s '$key' dir/key; ln -s \"/proc/\$worker/root$key\" root
-    if ln '$state/worker/owned' hard 2> /dev/null; then echo 'hard linked' > '$state/worker/hard'; else echo 'hard refused' > '$state/worker/hard'; fi" \
+    if ln '$drop/owned' hard 2> /dev/null; then echo 'hard linked' > '$drop/hard'; else echo 'hard refused' > '$drop/hard'; fi" \
     30 file dir root hard > "$scratch/file_links.status"
   node_action directory_links "$find_worker
     ln -s '$state/worker-tls' linked; ln -s \"/proc/\$worker/root$state/worker-tls\" rootdir; ln -s \"/proc/\$worker/cwd\" cwd" 15 linked rootdir cwd \
@@ -267,7 +372,7 @@ else
     "out/../../../../../worker-tls/client.key" "$key" "/proc/1/root$key" "/proc/1/cwd/../../worker-tls/client.key" > "$scratch/paths.status"
   echo "outputs naming the worker's key: grpc-status $(cat "$scratch/file_links.status") (file links), $(cat "$scratch/directory_links.status") (directory links), $(cat "$scratch/paths.status") (paths)"
   check "a hard link to a file of the worker that the action cannot read fails (fs.protected_hardlinks, which buck2-auto requires)" \
-    '[ "$(cat /proc/sys/fs/protected_hardlinks)" = 1 ] && [ "$(cat "$state/worker/hard" 2> /dev/null)" = "hard refused" ]'
+    '[ "$(cat /proc/sys/fs/protected_hardlinks)" = 1 ] && [ "$(cat "$drop/hard" 2> /dev/null)" = "hard refused" ]'
   leaked="$(grep -rlaF "PRIVATE KEY" "$state/store/cas" "$state/worker/cas" "$scratch"/execute-*.body 2> /dev/null)"
   check "no output that names the worker's key brings a private key into a result or the CAS" \
     '[ -e "$scratch/execute-file_links.body" ] && [ -e "$scratch/execute-paths.body" ] && [ -z "$leaked" ]'
@@ -296,20 +401,21 @@ else
         "$scratch/update" 5 > /dev/null
       echo "$action")")
   done
-  left=""
-  for _ in 1 2 3 4 5 6 7 8 9 10; do left="$(docker top "$name-worker" -o pid,args | awk '/sleep 300/ { print $1 }')"; [ -n "$left" ] && break; sleep 0.2; done
+  left="unknown"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do left="$(docker top "$name-worker" -o pid,args | awk '/sleep 300/ { print $1 }')"; [ -z "$left" ] && break; sleep 0.2; done
+  check "a process an action leaves behind is gone when the action ends" '[ -z "$left" ]'
   # an action still running and one queued behind it when the run ends: neither may run in the next run's worker
   node_action running "sleep 60" 2 > /dev/null
-  node_action carried "{ cat '$state/worker-tls/client.key' || echo 'no key'; } > '$state/worker/carried' 2>&1" 2 > /dev/null
+  node_action running_too "sleep 60" 2 > /dev/null
+  node_action carried "{ cat '$state/worker-tls/client.key' || echo 'no key'; } > '$drop/carried' 2>&1" 2 > /dev/null
   worker="$(docker inspect -f '{{.Id}}' "$name-worker")" store="$(docker inspect -f '{{.Id}}' "$name-store")"
   BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto --node 2> "$scratch/err"
   code=$?
   sleep 3
-  check "read-only directories an action leaves do not stop the next run, which empties them" '[ "$code" = 0 ] && [ ! -e "$state/worker/ro" ]'
-  check "a process an action leaves behind is gone at the next run, which has a new worker" \
-    '[ -n "$left" ] && [ ! -d "/proc/$left" ] && [ "$(docker inspect -f "{{.Id}}" "$name-worker")" != "$worker" ]'
+  check "read-only directories an action leaves do not stop the next run, which empties them" '[ "$code" = 0 ] && [ ! -e "$drop/ro" ]'
+  check "the next run has a new worker" '[ "$(docker inspect -f "{{.Id}}" "$name-worker")" != "$worker" ]'
   check "an action left queued or running by a run does not run in the next one: the store that held it was started again" \
-    '[ ! -e "$state/worker/carried" ] && [ "$(docker inspect -f "{{.Id}}" "$name-store")" != "$store" ]'
+    '[ ! -e "$drop/carried" ] && [ "$(docker inspect -f "{{.Id}}" "$name-store")" != "$store" ]'
   check "each run's worker has a new key" '[ "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -fingerprint -sha256)" != "$fingerprint" ]'
   served=""
   for action in "${planted[@]}"; do
