@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # tools/worker-image/build.sh [TAG]: build the worker image of tools/worker-image/Dockerfile, reproducibly: the same Dockerfile gives the
-# same image Id (all times are SOURCE_DATE_EPOCH, file times rewritten to it, no provenance). Prints the Id, and writes
+# same image Id (all times are SOURCE_DATE_EPOCH, file times rewritten to it, no provenance). Prints the Id, the digest of the image's
+# configuration: docker's classic store shows it as .Id, the containerd store as the annotation config.digest of .Descriptor (there .Id
+# is the manifest's digest, which a docker save and load into the classic store does not keep). Writes
 # tools/worker-image/files.txt, the listing of every file of the image (path, mode, size, sha256 of regular files), sorted.
 # Needs docker with buildx (BuildKit 0.13 or newer) and tar.
 set -euo pipefail
@@ -11,7 +13,8 @@ docker buildx build --builder default --no-cache --provenance=false --sbom=false
   --build-arg SOURCE_DATE_EPOCH \
   --output "type=docker,name=$tag,rewrite-timestamp=true" \
   "$here" >&2
-id="$(docker image inspect -f '{{.Id}}' "$tag")"
+id="$(docker image inspect -f '{{with .Descriptor}}{{index .annotations "config.digest"}}{{end}}' "$tag")"
+[ -n "$id" ] || id="$(docker image inspect -f '{{.Id}}' "$tag")"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/worker-image.XXXXXX")"
 trap 'rm -rf "$scratch"; docker rm -f "worker-image-list-$$" > /dev/null 2>&1 || true' EXIT
 docker create --name "worker-image-list-$$" "$tag" /bin/true > /dev/null
