@@ -343,8 +343,8 @@ workstation while the farm is down. It asks `tools/farm-probe` (at most 2 s) and
 | Mode | When | Where actions run | Cache |
 |---|---|---|---|
 | `remote` | the farm answers and executes | the farm | the farm's |
-| `cache` | the farm answers but does not execute (a cache-only endpoint, no worker) | a NativeLink node on 127.0.0.1 | reads the farm's, writes its own |
-| `local` | no answer within 2 s | the node | its own |
+| `cache` | the farm answers but does not execute (a cache-only endpoint, no worker) | a NativeLink node on 127.0.0.1 | reads the farm's action results; keeps blobs, no action result |
+| `local` | no answer within 2 s | the node | keeps blobs, no action result |
 
 The node is upstream NativeLink (pinned release and sha256 in the script) with one worker. As on the farm, that worker runs
 each action in a directory that holds only the action's declared inputs, and it advertises the same platform properties. So
@@ -361,7 +361,8 @@ paths, so buck2-auto prints "not hermetic: result is not evidence", and in a CI 
 In an image the node is two containers, split as on the farm. The store holds CAS, AC and the scheduler and runs as the invoking user.
 The worker runs as another uid (`BUCK2_AUTO_ACTION_UID`), sees only its own directory and reaches the store over 127.0.0.1. Buck2's
 port takes no action result, and the store keeps a blob only when the blob has its digest. Each run gets a new worker in an emptied
-directory, so no file or process that an action leaves outlives its run. The store is reused.
+directory, so no file or process that an action leaves outlives its run. The store is reused. The node keeps no action result at all:
+its worker uploads none and no port takes one. Action results that last come from the farm.
 Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
 buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
 `.buckconfig.local.orig`. Then it runs `tools/buck2`. On every exit, signals included, it stops the daemon again and puts the

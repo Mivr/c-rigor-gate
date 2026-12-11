@@ -64,7 +64,7 @@ Actions run `/bin/sh`, and compilers, test binaries and the gate's programs load
 What this does not give:
 - The advertisement is configuration of the farm and not a measurement. The farm must derive it from the image that it starts.
 - A cache-only client (`.buckconfig.cache-only`) runs actions locally under the same key, so what it uploads claims the pinned image without having run in it. That is why only the farm's workers may write the cache that a grader reads.
-- The node of `tools/buck2-auto` (docs/toolchain.md, "Where actions run") advertises the pin, and uses the image only when `BUCK2_AUTO_IMAGE` names it. So it never writes to the farm: in mode `cache` it reads the farm's cache and keeps what it runs in a cache of its own.
+- The node of `tools/buck2-auto` (docs/toolchain.md, "Where actions run") advertises the pin, and uses the image only when `BUCK2_AUTO_IMAGE` names it. So it never writes to the farm: in mode `cache` it reads the farm's cache and keeps no action result of its own.
 - A running Buck2 daemon does not give its actions new keys when the pin changes. A grade always starts its own daemon in a new tree.
 - A new image needs a gate commit that changes the pin. Until it is merged, grades queue on a farm that advertises only the new one.
 - Buck2 and its prelude read many more configuration keys than the generated `.buckconfig` sets. They are closed because no product file can be configuration.
