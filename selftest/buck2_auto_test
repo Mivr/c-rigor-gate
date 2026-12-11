@@ -6,6 +6,8 @@
 #   3. The daemon is stopped before the user's file is moved aside, and again before it is put back.
 #   4. A signal to buck2-auto stops the command and puts the user's file back.
 #   5. --stop puts the user's file back and stops the daemon when a .buckconfig.local of buck2-auto is left.
+#   6. Two runs in one project take turns.
+#   7. A node image is checked by the content docker saves, against pins read from BUCK2_AUTO_PIN_REF and not from the tree (needs docker).
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/buck2_auto_test.XXXXXX")" || exit 2
@@ -34,6 +36,7 @@ fi
 grep -q '^# buck2-auto:' .buckconfig.local && echo "run ours $(sed -n 's/^ *engine_address = //p' .buckconfig.local)" >> "$log"
 case "${1:-}" in
   sleep) echo $$ > "$BUCK2_AUTO_TEST_LOG.pid"; sleep 30; exit 0 ;;
+  hold) echo "start $$" >> "$log"; sleep 1; echo "end $$" >> "$log"; exit 0 ;;
   exit) exit "$2" ;;
 esac
 EOF
@@ -81,6 +84,57 @@ printf '# buck2-auto: written by tools/buck2-auto, removed or rewritten by it\n[
 tools/buck2-auto --stop 2> "$scratch/err"
 check "--stop puts the user's file back" 'cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
 check "--stop stops the daemon first" '[ "$(tr "\n" " " < "$scratch/log")" = "kill ours " ]'
+
+
+# 6. Two runs in one project take turns: the second starts its command after the first has ended.
+: > "$scratch/log"
+for run in 1 2; do
+  CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto hold 2> /dev/null &
+done
+wait
+check "two runs in one project do not overlap" '[ "$(grep -E "^(start|end) " "$scratch/log" | cut -d" " -f1 | tr "\n" " ")" = "start end start end " ]'
+check "and the user's file is back" 'cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
+
+# 7. Images: the pins come from BUCK2_AUTO_PIN_REF, never from the tree, and only the content that docker saves counts, never a name or an
+#    annotation. Each case fails before anything runs.
+if ! docker info > /dev/null 2>&1; then
+  if [ -n "${CI:-}" ]; then echo "FAIL: no docker in CI"; failures=$((failures + 1)); else echo "skipped: the image cases (no docker)"; fi
+else
+  zero="sha256:$(printf '0%.0s' $(seq 1 64))"
+  mkdir -p "$scratch/image"
+  echo "a file" > "$scratch/image/f"
+  printf 'FROM scratch\nCOPY f /f\n' > "$scratch/image/Dockerfile"
+  docker build -q -t "buck2-auto-test:$$" "$scratch/image" > /dev/null
+  docker save -o "$scratch/image/saved.tar" "buck2-auto-test:$$"
+  real="sha256:$(tar -xOf "$scratch/image/saved.tar" "$(tar -xOf "$scratch/image/saved.tar" manifest.json | jq -r '.[0].Config')" | sha256sum | cut -c1-64)"
+  mkdir -p "$scratch/image/planted"
+  tar -xf "$scratch/image/saved.tar" -C "$scratch/image/planted"
+  jq --arg zero "$zero" '.manifests[0].annotations["config.digest"] = $zero | .manifests[0].annotations["org.opencontainers.image.ref.name"] = "planted"' \
+    "$scratch/image/planted/index.json" > "$scratch/image/index.json" && mv "$scratch/image/index.json" "$scratch/image/planted/index.json"
+  jq --arg tag "buck2-auto-planted:$$" '.[0].RepoTags = [$tag]' "$scratch/image/planted/manifest.json" > "$scratch/image/m.json" \
+    && mv "$scratch/image/m.json" "$scratch/image/planted/manifest.json"
+  (cd "$scratch/image/planted" && tar -cf ../planted.tar .)
+  docker load -q -i "$scratch/image/planted.tar" > /dev/null
+  git -C "$scratch/project" init -q
+  printf '[rbe]\n  worker_image_digest = %s\n' "$zero" > "$scratch/project/.buckconfig"
+  git -C "$scratch/project" add .buckconfig && git -C "$scratch/project" -c user.name=t -c user.email=t@t commit -q -m pins
+  printf '[rbe]\n  worker_image_digest = %s\n' "$real" > "$scratch/project/.buckconfig"
+
+  : > "$scratch/log"
+  CI= BUCK2_AUTO_PIN_REF=HEAD BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-planted:$$" tools/buck2-auto exit 0 2> "$scratch/err"
+  code=$?
+  check "an image whose annotation claims the pinned digest is refused" '[ "$code" -ne 0 ] && grep -q "image check failed" "$scratch/err" && [ ! -s "$scratch/log" ]'
+  : > "$scratch/log"
+  CI= BUCK2_AUTO_PIN_REF=HEAD BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-test:$$" tools/buck2-auto exit 0 2> "$scratch/err"
+  code=$?
+  check "a pin in the tree being built does not count, only the one at BUCK2_AUTO_PIN_REF" \
+    '[ "$code" -ne 0 ] && grep -q "image check failed" "$scratch/err" && [ ! -s "$scratch/log" ]'
+  : > "$scratch/log"
+  CI= BUCK2_AUTO_PIN_REF=refs/heads/nothing BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-test:$$" tools/buck2-auto exit 0 2> "$scratch/err"
+  code=$?
+  check "no ref to read the pins from: refused" '[ "$code" -ne 0 ] && [ ! -s "$scratch/log" ]'
+  docker rmi -f "buck2-auto-test:$$" "buck2-auto-planted:$$" > /dev/null 2>&1
+fi
 
 [ "$failures" = 0 ] || { echo "selftest/buck2_auto_test: $failures failures"; exit 1; }
 echo "selftest/buck2_auto_test: all passed"
