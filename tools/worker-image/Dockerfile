@@ -2,9 +2,11 @@
 # - The shell and basic tools of the action scripts: bash, coreutils, sed, mawk, grep, find, diff, tar, xz, gzip, unzip and zipinfo, zip.
 # - The run-time libraries of the pinned LLVM: glibc, libstdc++, libgcc, zlib, zstd (in the base) and libxml2.
 # - Those of system_libs = ["X11"] (rules/c.bzl): libX11, libxcb, libXau, libXdmcp.
+# No file keeps a setuid or setgid bit: nothing in an action needs one.
 # The base is pinned by digest (ubuntu 24.04, amd64) and the packages by version, fetched from the signed Ubuntu snapshot of one day. Only
 # the packages reach the image, never the tools that fetched them, so tools/worker-image/build.sh gives the same image Id each time.
-# Its Id is [rbe] worker_image_digest of .buckconfig.
+# Its Id, the sha256 of its configuration as docker save writes it, is tools/worker-image/image.id. A user of the image finds it as
+# rigor-worker:<first 12 hex of the Id> and checks that content, never the name.
 FROM ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486 AS fetch
 ARG SNAPSHOT=20261210T000000Z
 RUN apt-get update -q && apt-get install -y -q --no-install-recommends ca-certificates \
@@ -26,4 +28,5 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends ca-certif
 FROM ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
 RUN --mount=type=bind,from=fetch,source=/debs,target=/debs \
     dpkg -i /debs/*.deb \
+ && find / -xdev -type f -perm /6000 -exec chmod ug-s {} + \
  && rm -rf /usr/share/apport /usr/share/gcc /usr/share/gdb /var/log/* /var/cache/ldconfig/aux-cache /var/cache/debconf/*-old /var/lib/dpkg/*-old /tmp/*
