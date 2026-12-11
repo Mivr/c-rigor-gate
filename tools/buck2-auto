@@ -7,16 +7,18 @@
 #   local   no answer: Buck2 uses a node on this host with a cache of its own.
 # The node is NativeLink (scheduler, cache and one worker) on 127.0.0.1. Its worker runs each action in a directory that holds the
 # action's declared inputs only, as a farm worker does, so local and cache results are the farm's results: no action of Buck2 runs in
-# the project tree. Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so
-# buck2-auto writes .buckconfig.local (first line: the marker below); a .buckconfig.local of the user's own is moved to
-# .buckconfig.local.orig while a node is used, and moved back for the farm.
+# the project tree. Only a node in the farm's worker image (BUCK2_AUTO_IMAGE, checked against [rbe] worker_image_digest) is hermetic;
+# without it buck2-auto says the result is no evidence, and in a CI job (CI set) it fails.
+# Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so for each command
+# buck2-auto stops the daemon, writes .buckconfig.local (first line: the marker below; a file of the user's own is renamed to
+# .buckconfig.local.orig), runs tools/buck2, and on every exit, signals included, stops the daemon again and puts the user's file back.
 #
 #   tools/buck2-auto ARGS...   run tools/buck2 ARGS... from the current directory, in the mode chosen
 #   tools/buck2-auto --mode    print the mode and the reason, start and change nothing
-#   tools/buck2-auto --prepare choose the mode and point the project at it, run nothing: a later tools/buck2 of this project uses it
 #   tools/buck2-auto --node    choose the mode and start the node if the mode needs it, and change no file: for a host that maps the
 #                              name in the project's [buck2_re_client] to 127.0.0.1 and sets BUCK2_AUTO_PORT to its port
-#   tools/buck2-auto --stop    stop this host's node (Buck2's own daemon stays: tools/buck2 kill)
+#   tools/buck2-auto --stop    stop this host's node, and if a .buckconfig.local of buck2-auto is left, stop the daemon and put the
+#                              user's file back
 #
 #   BUCK2_AUTO_MODE      auto (default), remote, cache or local; remote and cache fall back as auto does when the probe says less
 #   BUCK2_AUTO_FARM      the farm's endpoint, grpc://HOST:PORT or http://127.0.0.1:PORT (the near end of a tunnel); default: the
@@ -261,32 +263,47 @@ start_node() {
 }
 
 # restart_buck2: a running Buck2 daemon of the project keeps the address it started with, even when .buckconfig.local changes (measured), so
-# it is stopped before the file changes; the next command starts a new one
-restart_buck2() { (cd "$root" && "$here/buck2" kill) > /dev/null 2>&1; }
+# it is stopped before the file changes in either direction; the next command starts a new one
+restart_buck2() { (cd "$root" && "$here/buck2" kill) > /dev/null 2>&1; return 0; }
 
-# point_buck2: the .buckconfig.local that sends Buck2 to the farm (the user's own file, or none) or to the node
+# point_buck2: .buckconfig.local sends Buck2 to ADDRESS. The daemon stops first; a file of the user's own is renamed to .orig, so its bytes
+# stay as they were, and restore_buck2 renames it back.
 point_buck2() {
-  local file="$root/.buckconfig.local" ours=0 address
-  head -n 1 "$file" 2> /dev/null | grep -qxF "$marker" && ours=1
-  if [ "$mode" = remote ] && [ -z "${BUCK2_AUTO_FARM:-}" ]; then
-    if [ "$ours" = 1 ]; then
-      restart_buck2
-      rm -f "$file"
-      [ -e "$file.orig" ] && mv "$file.orig" "$file"
-    fi
+  local file="$root/.buckconfig.local"
+  [ -e "$file" ] && ! head -n 1 "$file" | grep -qxF "$marker" && [ -e "$file.orig" ] \
+    && fail "$file is not ours and $file.orig is there too: move one of them away"
+  printf '%s\n[buck2_re_client]\n  engine_address = %s\n  action_cache_address = %s\n  cas_address = %s\n  tls = false\n' \
+    "$marker" "$1" "$1" "$1" > "$state/buckconfig.local" || fail "cannot write $state/buckconfig.local"
+  cmp -s "$state/buckconfig.local" "$file" && return 0
+  restart_buck2
+  if [ -e "$file" ] && ! head -n 1 "$file" | grep -qxF "$marker"; then mv "$file" "$file.orig" || fail "cannot move $file aside"; fi
+  cp "$state/buckconfig.local" "$file.tmp" && mv "$file.tmp" "$file" || fail "cannot write $file"
+}
+
+# restore_buck2: no .buckconfig.local of ours is left: the daemon stops (it would keep the node's address), then the user's file is back
+restore_buck2() {
+  local file="$root/.buckconfig.local"
+  head -n 1 "$file" 2> /dev/null | grep -qxF "$marker" || return 0
+  restart_buck2
+  rm -f "$file"
+  if [ -e "$file.orig" ]; then mv "$file.orig" "$file"; fi
+  return 0
+}
+
+# hermetic: a node outside the farm's worker image runs actions as processes of this host, which can read its absolute paths: its result is
+# no evidence (docs/agents.md). It says so, and a CI job (CI set, as GitHub Actions does) fails.
+hermetic() {
+  if [ "$mode" = remote ]; then return 0; fi
+  if [ -n "${BUCK2_AUTO_IMAGE:-}" ]; then
+    [ -n "$image_digest" ] || fail "the project pins no [rbe] worker_image_digest to check $BUCK2_AUTO_IMAGE against"
+    docker image inspect "$BUCK2_AUTO_IMAGE" > /dev/null 2>&1 || docker pull -q "$BUCK2_AUTO_IMAGE" > /dev/null || fail "cannot pull $BUCK2_AUTO_IMAGE"
+    [ "$(docker image inspect -f '{{.Id}}' "$BUCK2_AUTO_IMAGE" 2> /dev/null)" = "$image_digest" ] \
+      || fail "$BUCK2_AUTO_IMAGE is not the farm's worker image ($image_digest, [rbe] worker_image_digest)"
     return 0
   fi
-  if [ "$ours" = 0 ] && [ -e "$file" ]; then
-    [ -e "$file.orig" ] && fail "$file is not ours and $file.orig is there too: move one of them away"
-    mv "$file" "$file.orig" || fail "cannot move $file aside"
-  fi
-  if [ "$mode" = remote ]; then address="$farm"; else address="grpc://127.0.0.1:$(cat "$state/node.port")"; fi
-  address="${address/#http:/grpc:}"
-  printf '%s\n[buck2_re_client]\n  engine_address = %s\n  action_cache_address = %s\n  cas_address = %s\n  tls = false\n' \
-    "$marker" "$address" "$address" "$address" > "$file.tmp" || fail "cannot write $file"
-  cmp -s "$file.tmp" "$file" && { rm -f "$file.tmp"; return 0; }
-  restart_buck2
-  mv "$file.tmp" "$file" || fail "cannot write $file"
+  say "not hermetic: result is not evidence (mode $mode without BUCK2_AUTO_IMAGE: actions run as processes of this host)"
+  if [ -n "${CI:-}" ] && [ "${CI:-}" != false ]; then fail "a CI job must set BUCK2_AUTO_IMAGE to the farm's worker image"; fi
+  return 0
 }
 
 root="$(project_root)" || fail "no .buckroot in $PWD or above it"
@@ -297,8 +314,9 @@ image_digest="$(config_value "$root/.buckconfig" rbe worker_image_digest)"
 
 case "${1:-}" in
   --stop)
-    nativelink="$(BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_NATIVELINK:-}" nativelink_binary)"
+    nativelink="${BUCK2_AUTO_NATIVELINK:-$state/nativelink-$nativelink_version/nativelink}"
     stop_node
+    restore_buck2
     exit 0 ;;
   --mode)
     choose
@@ -308,11 +326,35 @@ case "${1:-}" in
 esac
 
 choose
+hermetic
 if [ "$mode" != remote ]; then
   nativelink="$(nativelink_binary)" || exit 2
   start_node
 fi
-[ "${1:-}" = --node ] || point_buck2
 say "mode $mode ($why)"
-case "${1:-}" in --prepare | --node) exit 0 ;; esac
-exec "$here/buck2" "$@"
+[ "${1:-}" = --node ] && exit 0
+
+child=""
+finish() {
+  local code=$?
+  trap - EXIT INT TERM HUP
+  [ -n "$child" ] && kill -TERM "$child" 2> /dev/null && wait "$child" 2> /dev/null
+  restore_buck2
+  exit "$code"
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+if [ "$mode" = remote ] && [ -z "${BUCK2_AUTO_FARM:-}" ]; then
+  restore_buck2
+else
+  if [ "$mode" = remote ]; then address="$farm"; else address="grpc://127.0.0.1:$(cat "$state/node.port")"; fi
+  point_buck2 "${address/#http:/grpc:}"
+fi
+"$here/buck2" "$@" 0<&0 &
+child=$!
+wait "$child"
+code=$?
+child=""
+exit "$code"

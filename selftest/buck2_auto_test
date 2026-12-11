@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# The red tests of tools/buck2-auto, with no network, no node and no Buck2: a copy of the tool runs beside a stand-in tools/buck2 that
+# records what it sees, and a stand-in tools/farm-probe that says "remote".
+#   1. In a CI job, mode local without BUCK2_AUTO_IMAGE fails before anything runs, and says the result is not evidence.
+#   2. The user's .buckconfig.local is back byte for byte after a command, whatever its exit status, which is kept.
+#   3. The daemon is stopped before the user's file is moved aside, and again before it is put back.
+#   4. A signal to buck2-auto stops the command and puts the user's file back.
+#   5. --stop puts the user's file back and stops the daemon when a .buckconfig.local of buck2-auto is left.
+set -uo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/buck2_auto_test.XXXXXX")" || exit 2
+trap 'rm -rf "$scratch"' EXIT
+failures=0
+check() {
+  if eval "$2"; then echo "ok: $1"; else echo "FAIL: $1"; failures=$((failures + 1)); fi
+}
+
+mkdir -p "$scratch/project/tools" "$scratch/state"
+cp "$root/tools/buck2-auto" "$root/tools/reapi.sh" "$scratch/project/tools/"
+cat > "$scratch/project/tools/farm-probe" << 'EOF'
+#!/usr/bin/env bash
+echo "farm-probe: a stand-in" >&2
+echo remote
+EOF
+cat > "$scratch/project/tools/buck2" << 'EOF'
+#!/usr/bin/env bash
+log="$BUCK2_AUTO_TEST_LOG"
+if [ "${1:-}" = kill ]; then
+  if cmp -s .buckconfig.local "$BUCK2_AUTO_TEST_USER"; then echo "kill user" >> "$log"
+  elif head -n 1 .buckconfig.local 2> /dev/null | grep -q '^# buck2-auto:'; then echo "kill ours" >> "$log"
+  else echo "kill none" >> "$log"; fi
+  exit 0
+fi
+grep -q '^# buck2-auto:' .buckconfig.local && echo "run ours $(sed -n 's/^ *engine_address = //p' .buckconfig.local)" >> "$log"
+case "${1:-}" in
+  sleep) echo $$ > "$BUCK2_AUTO_TEST_LOG.pid"; sleep 30; exit 0 ;;
+  exit) exit "$2" ;;
+esac
+EOF
+chmod +x "$scratch/project/tools/buck2-auto" "$scratch/project/tools/farm-probe" "$scratch/project/tools/buck2"
+touch "$scratch/project/.buckroot"
+printf '[buck2_re_client]\n  engine_address = grpc://farm.invalid:9092\n[rbe]\n  worker_image_digest = sha256:0\n' > "$scratch/project/.buckconfig"
+printf '[build]\n  threads = 3\n# no newline at the end' > "$scratch/user"
+cp "$scratch/user" "$scratch/project/.buckconfig.local"
+
+export BUCK2_AUTO_STATE="$scratch/state" BUCK2_AUTO_TEST_LOG="$scratch/log" BUCK2_AUTO_TEST_USER="$scratch/user"
+unset BUCK2_AUTO_IMAGE BUCK2_AUTO_PORT BUCK2_AUTO_NATIVELINK
+cd "$scratch/project" || exit 2
+
+: > "$scratch/log"
+CI=true BUCK2_AUTO_MODE=local tools/buck2-auto exit 0 2> "$scratch/err"
+code=$?
+check "in CI, mode local without BUCK2_AUTO_IMAGE exits non-zero" '[ "$code" -ne 0 ]'
+check "and says the result is not evidence" 'grep -q "not hermetic: result is not evidence" "$scratch/err"'
+check "and runs nothing and changes no file" '[ ! -s "$scratch/log" ] && cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
+
+: > "$scratch/log"
+CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto exit 7 2> "$scratch/err"
+code=$?
+check "the command's exit status is kept" '[ "$code" = 7 ]'
+check "the command saw the address of buck2-auto" 'grep -qx "run ours grpc://farm.invalid:1" "$scratch/log"'
+check "the user's .buckconfig.local is back byte for byte" 'cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
+check "the daemon stopped before the user's file was moved, and before it was put back" \
+  '[ "$(grep ^kill "$scratch/log" | tr "\n" " ")" = "kill user kill ours " ]'
+
+: > "$scratch/log"
+CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto sleep 2> "$scratch/err" &
+auto=$!
+for _ in $(seq 1 50); do [ -s "$scratch/log.pid" ] && break; sleep 0.1; done
+kill -TERM "$auto"
+wait "$auto"
+code=$?
+child="$(cat "$scratch/log.pid" 2> /dev/null)"
+check "a signal ends buck2-auto with 128 + its number" '[ "$code" = 143 ]'
+check "and stops the command" '[ -n "$child" ] && [ ! -d "/proc/$child" ]'
+check "and puts the user's file back" 'cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
+
+: > "$scratch/log"
+mv .buckconfig.local .buckconfig.local.orig
+printf '# buck2-auto: written by tools/buck2-auto, removed or rewritten by it\n[buck2_re_client]\n  engine_address = grpc://127.0.0.1:1\n' > .buckconfig.local
+tools/buck2-auto --stop 2> "$scratch/err"
+check "--stop puts the user's file back" 'cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
+check "--stop stops the daemon first" '[ "$(tr "\n" " " < "$scratch/log")" = "kill ours " ]'
+
+[ "$failures" = 0 ] || { echo "selftest/buck2_auto_test: $failures failures"; exit 1; }
+echo "selftest/buck2_auto_test: all passed"

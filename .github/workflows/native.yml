@@ -63,6 +63,8 @@ jobs:
         run: selftest/ci_green_test
       - name: tools/validate.sh leaves no second worktree or daemon, also on TERM and INT
         run: selftest/validate_test
+      - name: What tools/buck2-auto must hold (the user's .buckconfig.local back on every exit, no CI job without the image)
+        run: selftest/buck2_auto_test
   green:
     needs: [build-and-test, scripts]
     runs-on: ubuntu-24.04
