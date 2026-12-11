@@ -1,7 +1,9 @@
 #!/bin/sh
 # Build rigor-c with a plain compiler, without Buck2 (CI, or a host without the farm):
 #   native/tools/cc_build.sh [release|san] [OUT_DIR]
-# The flags are those of native/c.bzl; keep the two in step.
+# The flags are those of native/c.bzl; keep the two in step. The modules come from native/modules (docs/modules.md): each module but
+# those of kind tests is compiled with its own directory and those of its deps on the include path, as Buck2 does, and becomes the archive
+# OUT_DIR/lib/NAME.a. Every program links its entry (main.c, or NAME_main.c for the program NAME) and the archives, users before deps.
 set -eu
 mode="${1:-release}"
 out="${2:-out/$mode}"
@@ -16,100 +18,105 @@ case "$mode" in
        link="-fsanitize=address,undefined,leak" ;;
   *) echo "cc_build.sh: mode must be release or san" >&2; exit 2 ;;
 esac
-mkdir -p "$out/obj"
-# compile PREFIX SOURCE...: one object per source, at most JOBS compilers at a time (default 6).
-compile() {
-  prefix="$1"
-  shift
-  export cc flags sealed here out prefix
-  # shellcheck disable=SC2016 # the script of sh has its own variables
-  printf '%s\n' "$@" | xargs -P "${JOBS:-6}" -I '{}' sh -c \
-    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -I"$here/isolate" -I"$here/proctree" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
-    { echo "cc_build.sh: compilation failed" >&2; exit 1; }
+mkdir -p "$out/obj" "$out/lib"
+root="$(cd "$here/.." && pwd)"
+modules_file="${MODULES:-$here/modules}"
+
+# The modules to compile, users before deps (tsort of the dep edges), and the include path of each.
+awk '$1 == "module" { module = $2 } $1 == "kind" { built = $2 != "tests"; if (built) print module, module } $1 == "dep" && built { print module, $2 }' "$modules_file" |
+  tsort > "$out/order"
+tag() { echo "${1#native/}" | tr / -; }
+includes() { # includes MODULE: -I of the module and of its direct deps
+  awk -v module="$1" -v root="$root" '$1 == "module" { current = $2; if (current == module) print "-I" root "/" current }
+    $1 == "dep" && current == module { print "-I" root "/" $2 }' "$modules_file" | tr '\n' ' ' | sed 's/ $//'
 }
-compile "" "$here"/src/*.c
-objects=""
-for source in "$here"/src/*.c; do
-  objects="$objects $out/obj/$(basename "$source" .c).o"
-done
-compile "scan-" "$here"/scan/*.c
-scan_objects=""
-for source in "$here"/scan/*.c; do
-  scan_objects="$scan_objects $out/obj/scan-$(basename "$source" .c).o"
-done
-compile "command-" "$here"/command/*.c
-command_objects=""
-for source in "$here"/command/*.c; do
-  command_objects="$command_objects $out/obj/command-$(basename "$source" .c).o"
-done
-library_objects="$objects"
-scan_library_objects="$(echo "$scan_objects" | tr ' ' '\n' | grep -v '/scan-main\.o$' | tr '\n' ' ')"
-compile "grade-" "$here"/grade/*.c
-compile "proctree-" "$here"/proctree/process_tree.c
-compile "rigor-" "$here"/rigor/*.c
-tree_object="$out/obj/proctree-process_tree.o"
-grade_objects=""
-for source in "$here"/grade/*.c; do
-  grade_objects="$grade_objects $out/obj/grade-$(basename "$source" .c).o"
-done
-# shellcheck disable=SC2086
-"$cc" $link -o "$out/rigor" "$out/obj/rigor-main.o" $objects $grade_objects "$tree_object" $command_objects $scan_library_objects -lm
-# rigor-quick: the same program with the short limits of native/tests/grade/tree_limits_quick.c, for the fault tests of a command that hangs
+all_includes=$(sed "s|^|-I$root/|" "$out/order" | tr '\n' ' ')
+
+# One line per source, OBJECT SOURCE FLAG..., compiled at most JOBS at a time (default 6).
+: > "$out/compile"
+while IFS= read -r module; do
+  for source in "$root/$module"/*.c; do
+    [ -e "$source" ] || continue
+    echo "$out/obj/$(tag "$module")-$(basename "$source" .c).o $source $(includes "$module")" >> "$out/compile"
+  done
+done < "$out/order"
+export cc flags sealed
+# shellcheck disable=SC2016 # the script of sh has its own variables
+xargs -P "${JOBS:-6}" -L 1 sh -c 'object=$1 source=$2; shift 2; "$cc" $flags $sealed "$@" -c "$source" -o "$object"' sh < "$out/compile" ||
+  { echo "cc_build.sh: compilation failed" >&2; exit 1; }
+
+archives=""
+while IFS= read -r module; do
+  name="$out/lib/$(tag "$module").a"
+  rm -f "$name"
+  members=""
+  for source in "$root/$module"/*.c; do
+    case "$source" in */main.c | *_main.c | "") continue ;; esac
+    [ -e "$source" ] || continue
+    members="$members $out/obj/$(tag "$module")-$(basename "$source" .c).o"
+  done
+  [ -z "$members" ] && continue
+  # shellcheck disable=SC2086
+  ar qcsD "$name" $members
+  archives="$archives $name"
+done < "$out/order"
+
+program() { # program NAME OBJECT...: OBJECT... and every archive
+  name="$1"
+  shift
+  # shellcheck disable=SC2086
+  "$cc" $link -o "$out/$name" "$@" $archives -lm
+}
+test_program() { # test_program NAME SOURCE [FLAG...]: a test of native/tests with every module on the include path
+  name="$1" source="$2"
+  shift 2
+  # shellcheck disable=SC2086
+  "$cc" $flags $sealed $link "$@" $all_includes -I"$here/tests" -o "$out/$name" "$source" $helpers $archives -lm
+}
+
+program rigor "$out/obj/rigor-main.o"
+# rigor-quick: the same program with the short limits of native/tests/grade/tree_limits_quick.c, for the fault tests of a command that hangs.
+# Its tree_limits comes before the archives, so the one of native/grade is not taken.
 # shellcheck disable=SC2086
 "$cc" $flags $sealed -I"$here/grade" -c "$here/tests/grade/tree_limits_quick.c" -o "$out/obj/test-tree_limits_quick.o"
-quick_objects="$(echo "$grade_objects" | tr ' ' '\n' | grep -v '/grade-tree_limits\.o$' | tr '\n' ' ')"
-# shellcheck disable=SC2086
-"$cc" $link -o "$out/rigor-quick" "$out/obj/rigor-main.o" $objects $quick_objects "$out/obj/test-tree_limits_quick.o" "$tree_object" $command_objects $scan_library_objects -lm
-# shellcheck disable=SC2086
-"$cc" $flags $sealed $link -I"$here/src" -I"$here/command" -o "$out/command-probe" "$here/tests/command/probe.c" $command_objects $scan_library_objects \
-  $library_objects -lm
-tool_objects=""
-tool_mains=""
-for directory in generate mutate; do
-  sources=""
-  for source in "$here/$directory"/*.c; do
-    [ -e "$source" ] || continue
-    sources="$sources $source"
-    object="$out/obj/$directory-$(basename "$source" .c).o"
-    case "$source" in *_main.c) tool_mains="$tool_mains $object" ;; *) tool_objects="$tool_objects $object" ;; esac
-  done
-  # shellcheck disable=SC2086
-  [ -z "$sources" ] || compile "$directory-" $sources
+program rigor-quick "$out/obj/rigor-main.o" "$out/obj/test-tree_limits_quick.o"
+program rigor-scan "$out/obj/scan-main.o"
+for entry in "$out"/obj/*_main.o; do
+  [ -e "$entry" ] || continue
+  name="$(basename "$entry" _main.o)"
+  program "${name#*-}" "$entry"
 done
-for main_object in $tool_mains; do
-  name="$(basename "$main_object" _main.o)"
-  # shellcheck disable=SC2086
-  "$cc" $link -o "$out/${name#*-}" "$main_object" "$tree_object" $tool_objects $scan_library_objects $library_objects -lm
-done
-compile "isolate-" "$here"/isolate/*.c "$here"/isolate/test/*.c
-# shellcheck disable=SC2086
-"$cc" $link -o "$out/isolate_test" "$out"/obj/isolate-*.o "$tree_object"
-# shellcheck disable=SC2086
-"$cc" $link -o "$out/rigor-scan" $scan_objects $library_objects -lm
-# shellcheck disable=SC2086
-"$cc" $flags $sealed $link -I"$here/src" -I"$here/scan" -o "$out/scan-probe" "$here/tests/scan/probe.c" $scan_library_objects $library_objects -lm
-if [ "$mode" = release ]; then
-  # shellcheck disable=SC2086
-  "$cc" $flags $sealed -D_GNU_SOURCE -fPIC -shared -o "$out/opens.so" "$here/tests/trace/opens.c" -ldl
-  # shellcheck disable=SC2086
-  "$cc" $flags $sealed -D_GNU_SOURCE -fPIC -shared -o "$out/failing.so" "$here/tests/trace/failing.c" -ldl
-  # shellcheck disable=SC2086
-  "$cc" $flags $sealed -D_GNU_SOURCE -I"$here/src" -o "$out/sweep" "$here/tests/trace/sweep.c" $library_objects -lm
-fi
+
 helpers=""
 for helper in "$here"/tests/*.c; do
   case "$helper" in *_test.c) continue ;; esac
   [ -e "$helper" ] || continue
   # shellcheck disable=SC2086
-  "$cc" $flags $sealed -I"$here/src" -I"$here/tests" -c "$helper" -o "$out/obj/test-$(basename "$helper" .c).o"
+  "$cc" $flags $sealed $all_includes -I"$here/tests" -c "$helper" -o "$out/obj/test-$(basename "$helper" .c).o"
   helpers="$helpers $out/obj/test-$(basename "$helper" .c).o"
 done
+test_program command-probe "$here/tests/command/probe.c"
+test_program scan-probe "$here/tests/scan/probe.c"
+if [ "$mode" = release ]; then
+  # shellcheck disable=SC2086
+  "$cc" $flags $sealed -D_GNU_SOURCE -fPIC -shared -o "$out/opens.so" "$here/tests/trace/opens.c" -ldl
+  # shellcheck disable=SC2086
+  "$cc" $flags $sealed -D_GNU_SOURCE -fPIC -shared -o "$out/failing.so" "$here/tests/trace/failing.c" -ldl
+  test_program sweep "$here/tests/trace/sweep.c" -D_GNU_SOURCE
+fi
 for test_source in "$here"/tests/*_test.c; do
   [ -e "$test_source" ] || continue
-  name="$(basename "$test_source" .c)"
-  # shellcheck disable=SC2086
-  "$cc" $flags $sealed $link -I"$here/src" -I"$here/scan" -I"$here/grade" -I"$here/tests" -o "$out/$name" "$test_source" $helpers "$out/obj/grade-archive.o" $scan_library_objects $library_objects -lm
+  test_program "$(basename "$test_source" .c)" "$test_source"
+done
+test_program scopes_cases "$here/scopes_test/scopes_test.c"
+# native/isolate/test: the program isolate_test, from its cases and the archives (as //native/isolate/test).
+cases=""
+for source in "$here"/isolate/test/*.c; do
+  object="$out/obj/isolate-test-$(basename "$source" .c).o"
+  # shellcheck disable=SC2086,SC2046
+  "$cc" $flags $sealed $(includes native/isolate) -I"$here/isolate/test" -c "$source" -o "$object"
+  cases="$cases $object"
 done
 # shellcheck disable=SC2086
-"$cc" $flags $sealed $link -I"$here/src" -o "$out/scopes_cases" "$here/scopes_test/scopes_test.c" $library_objects -lm
+"$cc" $link -o "$out/isolate_test" $cases $archives
 echo "$out/rigor"

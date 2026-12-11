@@ -1,8 +1,15 @@
 #!/bin/sh
 # Run every test of a build directory made by native/tools/cc_build.sh:  native/tools/test.sh OUT_DIR
+# or only some, named as native/modules names them (unit:NAME, cases:COLLECTION/NAME or COLLECTION/*, script:NAME):
+#   native/tools/test.sh OUT_DIR --only TEST...     for example --only $(native/tools/modules tests $(native/tools/modules affected -)); docs/modules.md
 set -eu
 out="$1"
+shift
 here="$(cd "$(dirname "$0")/.." && pwd)"
+if [ "${1:-}" = --only ]; then
+  shift
+  exec "$here/tools/test_only" "$out" "$@"
+fi
 (cd "$here/tests" && sha256sum -c --quiet vectors.sums)
 "$here/tools/modules" check
 modules_tap=$("$here/tools/modules_test") || { echo "$modules_tap" | grep -v "^ok"; exit 1; }
