@@ -1,0 +1,61 @@
+#!/bin/sh
+# native/tools/test_only OUT_DIR TEST...: the tests of native/tools/test.sh that native/modules names TEST (docs/modules.md), on a build
+# directory of native/tools/cc_build.sh. `native/tools/modules check` always runs. A name it does not know is exit 2, and so is no name
+# at all (an empty selection is no pass); a failed test, exit 1.
+set -eu
+out="$1"
+shift
+[ $# -gt 0 ] || { echo "test_only: no test named; an empty selection is no pass (native/tools/test.sh OUT_DIR runs them all)" >&2; exit 2; }
+here="$(cd "$(dirname "$0")/.." && pwd)"
+tests="$here/tests"
+"$here/tools/modules" check
+units="" cases="" scripts=""
+for name in "$@"; do
+  case "$name" in
+    unit:*) [ -x "$out/${name#unit:}" ] || { echo "test_only: no program $out/${name#unit:}" >&2; exit 2; }; units="$units ${name#unit:}" ;;
+    cases:*/\*)
+      collection="${name#cases:}"
+      collection="${collection%/\*}"
+      [ -d "$tests/cases/$collection" ] || { echo "test_only: no cases $name" >&2; exit 2; }
+      cases="$cases $tests/cases/$collection/*.cases" ;;
+    cases:*) [ -e "$tests/cases/${name#cases:}.cases" ] || { echo "test_only: no cases $name" >&2; exit 2; }; cases="$cases $tests/cases/${name#cases:}.cases" ;;
+    script:vectors_sums | script:scopes_cases | script:judge_archives | script:replay_test | script:oracle_run | script:grade_faults | \
+      script:lane_faults | script:grade_choices | script:grade_runs | script:real_signer | script:same_steps | script:event_glue | \
+      script:changed | script:unicode_check | script:trace_test | script:grade_looks | script:judge_looks) scripts="$scripts ${name#script:}" ;;
+    *) echo "test_only: no test $name (unit:NAME, cases:COLLECTION/NAME, script:NAME)" >&2; exit 2 ;;
+  esac
+done
+code=0
+for unit in $units; do
+  "$out/$unit" "$tests" > /dev/null || { echo "test_only: $unit failed" >&2; code=1; }
+done
+if [ -n "$cases" ]; then
+  # shellcheck disable=SC2086,SC2046 # the names have no space; the largest first
+  prove -j "${JOBS:-6}" -e "$tests/replay $out" $(ls -S $cases) || code=1
+fi
+run_script() {
+  case "$1" in
+    vectors_sums) (cd "$tests" && sha256sum -c --quiet vectors.sums) ;;
+    scopes_cases) "$out/scopes_cases" "$here/scopes_test/cases" ;;
+    judge_archives) prove "$tests/judge_archives" ;;
+    replay_test | oracle_run | grade_faults | lane_faults | grade_choices | grade_runs)
+      prove "$tests/$(echo "$1" | sed 's|^oracle_run$|oracle/run|')" :: "$out" ;;
+    real_signer) prove -j 2 -e "$tests/command/real_signer $out" "$tests"/cases/command/*.cases ;;
+    same_steps) "$tests/command/same_steps" "$tests/command/steps" "$tests"/cases/command/*.cases > /dev/null ;;
+    event_glue) "$here/generate/event_glue_tests/run" "$out" > "$out/event_glue_tests.tap" || { grep -v "^ok" "$out/event_glue_tests.tap"; return 1; } ;;
+    changed) "$tests/changed" "$out" "$tests"/cases/tool/*.cases "$tests"/cases/scan/*.cases ;;
+    unicode_check) "$tests/unicode_check" "$tests/unicode_vectors.txt" ;;
+    trace_test | grade_looks | judge_looks)
+      [ -e "$out/opens.so" ] || { echo "test_only: $1 needs a release build; skipped in a san build"; return 0; }
+      if [ "$1" = trace_test ]; then "$tests/oracle/trace_test" "$out"; else prove "$tests/$1" :: "$out"; fi ;;
+  esac
+}
+seen=" "
+for script in $scripts; do
+  case "$seen" in *" $script "*) continue ;; esac
+  seen="$seen$script "
+  status=0
+  run_script "$script" || status=$?
+  [ "$status" = 0 ] || code=1
+done
+exit "$code"

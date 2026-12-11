@@ -70,3 +70,24 @@ standard input, one per line. `MODULES` names another file than `native/modules`
   tree), and with at most one such issue open at a time. Its pull request runs the full test set; the reviewer requires it.
 - On a pull request the tests are those of `affected` on the changed paths (`git diff --name-only --no-renames BASE...HEAD`); when
   it says `all`, every test runs, and on `main` every test runs.
+
+## Building and testing one module
+`native/tools/cc_build.sh` reads `native/modules`: each module (but those of kind `tests`) is compiled with only its own directory
+and its deps' directories on the include path, as Buck2 compiles it, and becomes an archive; each program links its entry and the
+archives, users before deps. A file that moves from one module to another needs only its stanza changed, not the script.
+`native/tools/test.sh OUT --only TEST...` runs the named tests alone; with no name it is exit 2, so an empty selection never
+passes. The tests a change reaches:
+
+```
+set -e
+changed=$(git diff --name-only --no-renames origin/main...HEAD)
+selected=$(printf '%s\n' "$changed" | native/tools/modules affected -)
+if [ -z "$changed" ] || [ "$selected" = all ]; then
+  native/tools/test.sh out/release
+elif [ -n "$selected" ]; then
+  native/tools/test.sh out/release --only $(native/tools/modules tests $selected)
+else
+  echo "only inert paths changed: no test is selected"
+fi
+```
+A failed `git diff` stops the script, and an empty diff runs every test.
