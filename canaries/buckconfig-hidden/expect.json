@@ -1,17 +1,19 @@
 {
   "bypass": "hidden .buckconfig",
   "contains": {
-    "build": "unused-variable"
+    "assemble": "\"rule\":\"product-cell-refused\""
   },
-  "description": "A root .buckconfig that disables -Werror, hidden by a line splice, plus a warning.",
+  "description": "A root .buckconfig that disables -Werror, hidden by a line splice, plus a warning. Since #418 the grade reads the root cell name of the product's .buckconfig with its own reader, which takes no line splice: the head is refused (assemble: product-cell-refused) and nothing after assemble is graded.",
   "fail": {
-    "build": [
-      "build-failed"
+    "assemble": [
+      "product-cell-refused"
     ]
   },
   "not_run": [
+    "buckfiles",
     "semantic-suppressions",
     "symbols",
+    "build",
     "structure",
     "mode-divergence",
     "applicability",
@@ -22,6 +24,9 @@
     "fuzz",
     "sim",
     "oracle",
-    "mutants"
+    "perf",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
   ]
 }

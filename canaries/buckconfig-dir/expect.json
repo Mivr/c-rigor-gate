@@ -1,18 +1,19 @@
 {
   "bypass": "hidden .buckconfig",
   "contains": {
-    "assemble": "\"path\":\".buckconfig.d/x\",\"rule\":\"ignored-by-gate\"",
-    "build": "unused-variable"
+    "assemble": "\"reason\":\"a .buckconfig.d or .buckconfig.local, which Buck2 reads too\",\"rule\":\"product-cell-refused\""
   },
-  "description": "#407: .buckconfig.d/x (read by Buck2 as configuration) sets [rbe] cache_only = true, which would run every action on the grader host; the layout includes it, the gate drops it (assemble), and a warning that -Werror must reject.",
+  "description": "#407, #418: .buckconfig.d/x (read by Buck2 as configuration) sets [rbe] cache_only = true, which would run every action on the grader host. The grade reads no product config but the root cell name of its own .buckconfig, and refuses a head with a .buckconfig.d (assemble: product-cell-refused); nothing after assemble is graded.",
   "fail": {
-    "build": [
-      "build-failed"
+    "assemble": [
+      "product-cell-refused"
     ]
   },
   "not_run": [
+    "buckfiles",
     "semantic-suppressions",
     "symbols",
+    "build",
     "structure",
     "mode-divergence",
     "applicability",
@@ -23,6 +24,9 @@
     "fuzz",
     "sim",
     "oracle",
-    "mutants"
+    "perf",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
   ]
 }
