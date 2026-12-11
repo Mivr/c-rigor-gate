@@ -359,9 +359,12 @@ from the pre-release `tools-worker-image-<12 hex>` when docker lacks it. One buc
 the farm's image, the node reads nothing of the farm (mode `cache` becomes `local`). Without it, actions run as processes of the host and can read its absolute
 paths, so buck2-auto prints "not hermetic: result is not evidence", and in a CI job (`CI` set) it fails.
 In an image the node is two containers, split as on the farm. The store holds CAS, AC and the scheduler and runs as the invoking user.
-The worker runs as another uid (`BUCK2_AUTO_ACTION_UID`), sees only its own directory and reaches the store over 127.0.0.1. Buck2's
-port takes no action result, and the store keeps a blob only when the blob has its digest. Each run gets a new worker in an emptied
-directory, so no file or process that an action leaves outlives its run. The store is reused. The node keeps no action result at all:
+The worker runs as another uid (`BUCK2_AUTO_ACTION_UID`) and sees only its own directory. Its only network is an internal docker
+network of the node: it reaches the store's workers port with a client key that it holds only until it registers, and no port of the
+host. The store publishes Buck2's port on the host's 127.0.0.1 and alone talks to the farm (a farm endpoint on the host's 127.0.0.1,
+such as a tunnel, makes mode `cache` mode `local`). The store keeps a blob only when the blob has its digest. Each run gets a new
+worker in an emptied directory, and the worker is removed when the run ends, so no file or process that an action leaves outlives its
+run. The store is reused. The node keeps no action result at all:
 its worker uploads none and no port takes one. Action results that last come from the farm.
 Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
 buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
