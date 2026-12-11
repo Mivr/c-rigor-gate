@@ -10,7 +10,7 @@ my %map = (nfc => sub { NFC($_[0]) }, nfkc => sub { NFKC($_[0]) }, casefold => s
            decimal => sub { $_[0] =~ /\p{Nd}/ ? chr(num($_[0])) : $_[0] },
            combining => sub { chr(Unicode::Normalize::getCombinClass(ord $_[0]) || ord $_[0]) });
 my %class = (xid_start => qr/[\p{XIDS}_]/, xid_continue => qr/\p{XIDC}/, upper => qr/\p{Uppercase}/, digit => qr/\p{Nt=De}|\p{Nt=Di}/,
-             alnum => qr/\p{L}|\p{Nt=De}|\p{Nt=Di}|\p{Nt=Nu}/, space => qr/\p{Zs}|\p{Bc=WS}|\p{Bc=B}|\p{Bc=S}/, printable => qr/[\x00-\x7f]|[^\p{C}\p{Z}]/,
+             alnum => qr/\p{L}|\p{Nt=De}|\p{Nt=Di}|\p{Nt=Nu}/, space => qr/\p{Zs}|\p{Bc=WS}|\p{Bc=B}|\p{Bc=S}/,
              alphabetic => qr/\p{L}/, lowercase => qr/\p{Lowercase}/, uppercase => qr/\p{Uppercase}|\p{Lt}/,
              sigma_after_letter => qr/\p{Cased}|\p{Case_Ignorable}/, sigma_itself => qr/(?!\p{Case_Ignorable})\p{Cased}/);
 my (%seen, $wrong);
