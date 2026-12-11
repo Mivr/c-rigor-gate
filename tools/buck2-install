@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Install the pinned Buck2 client from this repository's pre-release (tools/buck2-release.sh) and check it against tools/buck2.version.
+# A binary with another sha256 is deleted and the script fails.
+#
+#   tools/buck2-install DEST     DEST is the file to write, e.g. /usr/local/bin/buck2 or a directory on PATH; needs curl and zstd
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ $# -eq 1 ] || { echo "usage: tools/buck2-install DEST" >&2; exit 2; }
+pin="$(tr -d '[:space:]' < "$root/tools/buck2.version")"
+url="https://github.com/Mivr/c-rigor-gate/releases/download/tools-buck2-${pin:0:8}/buck2-x86_64-linux.zst"
+if [ -x "$1" ] && [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$pin" ]; then exit 0; fi
+part="$1.part.$$"
+trap 'rm -f "$part" "$part.zst"' EXIT
+curl -fsSL --retry 3 --max-time 300 -o "$part.zst" "$url"
+zstd -q -d -o "$part" "$part.zst"
+have="$(sha256sum "$part" | cut -d' ' -f1)"
+[ "$have" = "$pin" ] || { echo "buck2-install: $url unpacks to sha256 $have, not the pin $pin" >&2; exit 1; }
+chmod 755 "$part"
+mv "$part" "$1"

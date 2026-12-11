@@ -1,0 +1,274 @@
+#!/usr/bin/env bash
+# buck2-auto: tools/buck2 with the place of execution chosen per command, so that a build never waits on the farm and never runs an
+# action where it could read an undeclared input (docs/agents.md). It asks tools/farm-probe (at most 2 s) and then:
+#   remote  the farm answers and runs actions: Buck2 uses the farm (execution and cache), as configured.
+#   cache   the farm answers but runs nothing (a cache-only endpoint, or no worker): Buck2 uses a node on this host that reads the
+#           farm's cache and never writes to it.
+#   local   no answer: Buck2 uses a node on this host with a cache of its own.
+# The node is NativeLink (scheduler, cache and one worker) on 127.0.0.1. Its worker runs each action in a directory that holds the
+# action's declared inputs only, as a farm worker does, so local and cache results are the farm's results: no action of Buck2 runs in
+# the project tree. Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so
+# buck2-auto writes .buckconfig.local (first line: the marker below); a .buckconfig.local of the user's own is moved to
+# .buckconfig.local.orig while a node is used, and moved back for the farm.
+#
+#   tools/buck2-auto ARGS...   run tools/buck2 ARGS... from the current directory, in the mode chosen
+#   tools/buck2-auto --mode    print the mode and the reason, start and change nothing
+#   tools/buck2-auto --prepare choose the mode and point the project at it, run nothing: a later tools/buck2 of this project uses it
+#   tools/buck2-auto --stop    stop this host's node (Buck2's own daemon stays: tools/buck2 kill)
+#
+#   BUCK2_AUTO_MODE      auto (default), remote, cache or local; remote and cache fall back as auto does when the probe says less
+#   BUCK2_AUTO_FARM      the farm's endpoint, grpc://HOST:PORT or http://127.0.0.1:PORT (the near end of a tunnel); default: the
+#                        engine_address of the project's .buckconfig.local or .buckconfig
+#   BUCK2_AUTO_STATE     the node's directory: its configuration, cache, work and log (default: $TMPDIR/buck2-auto)
+#   BUCK2_AUTO_JOBS      actions the node runs at once (default: the number of processors)
+#   BUCK2_AUTO_CACHE_GB  the most the node's cache holds (default: 20)
+#   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network) instead of as a process of this host
+#   BUCK2_AUTO_DOCKER_ARGS more arguments of docker run, split at spaces (e.g. --memory 3g --cpus 3)
+#   BUCK2_AUTO_NATIVELINK  a nativelink binary to use instead of the pinned release below (fetched once and checked)
+#
+# Needs bash, curl with HTTP/2, od, sha256sum, tar and gzip; docker only with BUCK2_AUTO_IMAGE.
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=tools/reapi.sh
+. "$here/reapi.sh"
+
+nativelink_version=1.9.4
+nativelink_url="https://github.com/TraceMachina/nativelink/releases/download/v$nativelink_version/nativelink-$nativelink_version-x86_64-unknown-linux-musl.tar.gz"
+nativelink_sha256=65868485baca8c089d736aa181243c9127b25c084667a1a37a4b31befda14ce4
+marker="# buck2-auto: written by tools/buck2-auto, removed or rewritten by it"
+
+say() { echo "buck2-auto: $*" >&2; }
+fail() { say "$*"; exit 2; }
+
+project_root() {
+  local dir="$PWD"
+  while [ "$dir" != / ]; do
+    [ -e "$dir/.buckroot" ] && { echo "$dir"; return 0; }
+    dir="$(dirname "$dir")"
+  done
+  return 1
+}
+
+# config_value FILE SECTION KEY: the value of KEY in [SECTION] of a .buckconfig file
+config_value() {
+  [ -r "$1" ] || return 0
+  awk -v section="[$2]" -v key="$3" '
+    /^[[:space:]]*\[/ { inside = ($1 == section); next }
+    inside && $1 == key && $2 == "=" { value = $3 }
+    END { if (value != "") print value }' "$1"
+}
+
+farm_endpoint() {
+  [ -n "${BUCK2_AUTO_FARM:-}" ] && { echo "$BUCK2_AUTO_FARM"; return 0; }
+  local local_file="$root/.buckconfig.local" value
+  head -n 1 "$local_file" 2> /dev/null | grep -qxF "$marker" && local_file="$root/.buckconfig.local.orig"
+  value="$(config_value "$local_file" buck2_re_client engine_address)"
+  [ -n "$value" ] || value="$(config_value "$root/.buckconfig" buck2_re_client engine_address)"
+  echo "$value"
+}
+
+# choose: sets mode and why
+choose() {
+  local wanted="${BUCK2_AUTO_MODE:-auto}" probe
+  case "$wanted" in auto | remote | cache | local) ;; *) fail "BUCK2_AUTO_MODE is $wanted; it must be auto, remote, cache or local" ;; esac
+  farm="$(farm_endpoint)"
+  if [ "$wanted" = local ]; then mode=local why="asked for"; return 0; fi
+  if [ -z "$farm" ]; then mode=local why="no farm endpoint is configured"; return 0; fi
+  probe="$("$here/farm-probe" -v "$farm" 2> "$state/probe.why")"
+  why="$(sed 's/^farm-probe: //' "$state/probe.why" | tr '\n' ' ')"
+  case "$wanted:$probe" in
+    *:local) mode=local ;;
+    cache:* | *:cache) mode=cache ;;
+    *:remote) mode=remote ;;
+    *) mode=local why="farm-probe printed '$probe'" ;;
+  esac
+}
+
+nativelink_binary() {
+  if [ -n "${BUCK2_AUTO_NATIVELINK:-}" ]; then
+    [ -x "$BUCK2_AUTO_NATIVELINK" ] || fail "BUCK2_AUTO_NATIVELINK is not an executable file: $BUCK2_AUTO_NATIVELINK"
+    echo "$BUCK2_AUTO_NATIVELINK"
+    return 0
+  fi
+  local dir="$state/nativelink-$nativelink_version"
+  if [ ! -x "$dir/nativelink" ]; then
+    mkdir -p "$dir.part" || fail "cannot make $dir.part"
+    curl -fsSL --retry 3 --max-time 300 -o "$dir.part/release.tar.gz" "$nativelink_url" || fail "cannot fetch $nativelink_url"
+    echo "$nativelink_sha256  $dir.part/release.tar.gz" | sha256sum -c --quiet - || fail "the NativeLink release does not have the pinned sha256"
+    tar -xzf "$dir.part/release.tar.gz" -C "$dir.part" nativelink || fail "the NativeLink release holds no nativelink"
+    rm -f "$dir.part/release.tar.gz"
+    rm -rf "$dir" && mv "$dir.part" "$dir" || fail "cannot install $dir"
+  fi
+  echo "$dir/nativelink"
+}
+
+free_port() {
+  local port tries
+  for tries in 1 2 3 4 5 6 7 8 9 10; do
+    port=$(( 20000 + (RANDOM % 20000) ))
+    (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null || { echo "$port"; return 0; }
+    : "$tries"
+  done
+  fail "no free port found on 127.0.0.1"
+}
+
+# upstream_store KIND: the slow side of a store of the node, the farm read-only in mode cache, nothing in mode local
+upstream_store() {
+  if [ "$mode" = cache ]; then
+    printf '{ grpc: { instance_name: "", endpoints: [{ address: "%s" }], store_type: "%s", retry: { max_retries: 2, delay: 0.2 } } }' \
+      "${farm/#http:/grpc:}" "$1"
+  else
+    printf '{ noop: {} }'
+  fi
+}
+
+write_node_config() {
+  local public="$1" workers="$2" jobs="$3" image_property="" image
+  image="${image_digest:-}"
+  [ -n "$image" ] && image_property="\"sb.worker_image\": { values: [\"$image\"] },"
+  cat > "$state/node.json5" << END
+{
+  stores: [
+    { name: "AC", fast_slow: { fast: { filesystem: { content_path: "$state/ac", temp_path: "$state/ac.tmp",
+        eviction_policy: { max_bytes: 2000000000 } } }, fast_direction: "update", slow: $(upstream_store ac), slow_direction: "read_only" } },
+    { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/cas", temp_path: "$state/cas.tmp",
+        eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: $(upstream_store cas), slow_direction: "read_only" } },
+  ],
+  schedulers: [{ name: "NODE", simple: { supported_platform_properties: {
+    cpu_count: "minimum", cpu_arch: "exact", OSFamily: "priority", "container-image": "priority", "sb-gate": "exact", "sb.worker_image": "exact" } } }],
+  workers: [{ local: {
+    name: "buck2-auto",
+    worker_api_endpoint: { uri: "grpc://127.0.0.1:$workers" },
+    cas_fast_slow_store: "CAS",
+    upload_action_result: { ac_store: "AC" },
+    work_directory: "$state/work",
+    max_inflight_tasks: $jobs,
+    platform_properties: {
+      cpu_count: { values: ["$jobs"] }, cpu_arch: { values: ["x86_64"] }, OSFamily: { values: ["linux"] },
+      "container-image": { values: [""] }, "sb-gate": { values: ["1"] }, $image_property
+    } } }],
+  servers: [
+    { name: "public", listener: { http: { socket_address: "127.0.0.1:$public" } }, services: {
+      cas: [{ instance_name: "", cas_store: "CAS" }],
+      ac: [{ instance_name: "", ac_store: "AC" }],
+      execution: [{ instance_name: "", cas_store: "CAS", scheduler: "NODE" }],
+      capabilities: [{ instance_name: "", remote_execution: { scheduler: "NODE" } }],
+      bytestream: [{ instance_name: "", cas_store: "CAS" }],
+      health: {} } },
+    { name: "workers", listener: { http: { socket_address: "127.0.0.1:$workers" } }, services: { worker_api: { scheduler: "NODE" } } },
+  ],
+  global: { max_open_files: 8192 },
+}
+END
+}
+
+node_pid() {
+  local proc command
+  for proc in /proc/[0-9]*; do
+    command="$(tr '\0' ' ' < "$proc/cmdline" 2> /dev/null)" || continue
+    [ "$command" = "$nativelink $state/node.json5 " ] && { echo "${proc#/proc/}"; return 0; }
+  done
+  return 1
+}
+
+container_name() { echo "buck2-auto-$(printf '%s' "$state" | sha256sum | cut -c1-12)"; }
+
+node_answers() {
+  [ -r "$state/node.port" ] || return 1
+  [ "$(grpc_call "http://127.0.0.1:$(cat "$state/node.port")" Capabilities/GetCapabilities "" "$state/health" 2)" = 0 ]
+}
+
+stop_node() {
+  local pid
+  if [ -n "${BUCK2_AUTO_IMAGE:-}" ] || [ -e "$state/node.container" ]; then
+    docker rm -f "$(container_name)" > /dev/null 2>&1
+    rm -f "$state/node.container"
+  fi
+  if pid="$(node_pid)"; then
+    kill "$pid" 2> /dev/null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -d "/proc/$pid" ] || break; sleep 0.5; done
+    [ -d "/proc/$pid" ] && kill -9 "$pid" 2> /dev/null
+  fi
+  rm -f "$state/node.port" "$state/node.key"
+}
+
+start_node() {
+  local key public workers jobs tries
+  jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
+  case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
+  key="$mode ${farm:-} $jobs ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
+  if [ "$(cat "$state/node.key" 2> /dev/null)" = "$key" ] && node_answers; then return 0; fi
+  stop_node
+  public="$(free_port)" workers="$(free_port)"
+  [ "$public" != "$workers" ] || workers=$(( public + 1 ))
+  write_node_config "$public" "$workers" "$jobs"
+  mkdir -p "$state/work" || fail "cannot make $state/work"
+  if [ -n "${BUCK2_AUTO_IMAGE:-}" ]; then
+    # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
+    docker run -d --name "$(container_name)" ${BUCK2_AUTO_DOCKER_ARGS:-} --network host --user "$(id -u):$(id -g)" -v "$state:$state" \
+      -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /usr/local/bin/buck2-auto-nativelink \
+      "$BUCK2_AUTO_IMAGE" "$state/node.json5" > "$state/node.container" 2> "$state/node.log" || fail "docker run failed: $(tail -c 300 "$state/node.log")"
+  else
+    setsid "$nativelink" "$state/node.json5" > "$state/node.log" 2>&1 < /dev/null &
+  fi
+  echo "$public" > "$state/node.port"
+  for tries in $(seq 1 30); do
+    node_answers && { echo "$key" > "$state/node.key"; return 0; }
+    sleep 0.5
+    : "$tries"
+  done
+  stop_node
+  fail "the node did not answer within 15 s; its log: $state/node.log"
+}
+
+# point_buck2: the .buckconfig.local that sends Buck2 to the farm (the user's own file, or none) or to the node
+point_buck2() {
+  local file="$root/.buckconfig.local" ours=0 address
+  head -n 1 "$file" 2> /dev/null | grep -qxF "$marker" && ours=1
+  if [ "$mode" = remote ] && [ -z "${BUCK2_AUTO_FARM:-}" ]; then
+    if [ "$ours" = 1 ]; then
+      rm -f "$file"
+      [ -e "$file.orig" ] && mv "$file.orig" "$file"
+    fi
+    return 0
+  fi
+  if [ "$ours" = 0 ] && [ -e "$file" ]; then
+    [ -e "$file.orig" ] && fail "$file is not ours and $file.orig is there too: move one of them away"
+    mv "$file" "$file.orig" || fail "cannot move $file aside"
+  fi
+  if [ "$mode" = remote ]; then address="$farm"; else address="grpc://127.0.0.1:$(cat "$state/node.port")"; fi
+  address="${address/#http:/grpc:}"
+  printf '%s\n[buck2_re_client]\n  engine_address = %s\n  action_cache_address = %s\n  cas_address = %s\n  tls = false\n' \
+    "$marker" "$address" "$address" "$address" > "$file.tmp" || fail "cannot write $file"
+  cmp -s "$file.tmp" "$file" && { rm -f "$file.tmp"; return 0; }
+  mv "$file.tmp" "$file" || fail "cannot write $file"
+}
+
+root="$(project_root)" || fail "no .buckroot in $PWD or above it"
+state="${BUCK2_AUTO_STATE:-${TMPDIR:-/tmp}/buck2-auto}"
+mkdir -p "$state" || fail "cannot make $state"
+state="$(cd "$state" && pwd)"
+image_digest="$(config_value "$root/.buckconfig" rbe worker_image_digest)"
+
+case "${1:-}" in
+  --stop)
+    nativelink="$(BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_NATIVELINK:-}" nativelink_binary)"
+    stop_node
+    exit 0 ;;
+  --mode)
+    choose
+    echo "$mode"
+    say "$why"
+    exit 0 ;;
+esac
+
+choose
+if [ "$mode" != remote ]; then
+  nativelink="$(nativelink_binary)" || exit 2
+  start_node
+fi
+point_buck2
+say "mode $mode ($why)"
+[ "${1:-}" = --prepare ] && exit 0
+exec "$here/buck2" "$@"

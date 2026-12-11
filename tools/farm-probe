@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# farm-probe: is the build farm usable from here? Answers within 2 s and prints one word:
+#   remote  the endpoint offers remote execution and the farm ran its heartbeat action within the last ~2 minutes
+#           (scheduler, a worker and the action-cache write path all work): build with remote execution + cache.
+#   cache   the endpoint answers, but it offers no execution or the farm's heartbeat is stale (no worker, or the queue
+#           is so deep that a trivial action waited more than a minute): read the cache, execute locally.
+#   local   no answer within the budget: plain local build.
+# Exit status is 0 for all three; 2 on a usage error. With -v the reason goes to stderr.
+#
+#   farm-probe [-v] ENDPOINT        e.g. grpc://host:port or http://127.0.0.1:PORT (the local end of a tunnel)
+#   FARM_INSTANCE=name farm-probe   REAPI instance name (default: empty)
+#   FARM_PROBE_SECONDS=2            overall budget
+#
+# Needs only bash, curl with HTTP/2, od and sha256sum. The heartbeat digest is computed here from the UTC minute, so
+# clocks must agree within a minute (minutes now+1, now, now-1 and now-2 are tried).
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$here/reapi.sh"
+
+verbose=0
+[ "${1:-}" = -v ] && { verbose=1; shift; }
+[ $# -eq 1 ] || { echo "usage: farm-probe [-v] ENDPOINT" >&2; exit 2; }
+endpoint="${1/#grpc:/http:}"
+instance="${FARM_INSTANCE:-}"
+budget="${FARM_PROBE_SECONDS:-2}"
+curl_budget="$(awk -v b="$budget" 'BEGIN { printf "%.2f", b - 0.35 }')"
+
+say() {
+  [ "$verbose" = 1 ] && echo "farm-probe: $2" >&2
+  echo "$1"
+  exit 0
+}
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/farm-probe.XXXXXX")" || say local "cannot make a temp dir"
+trap 'rm -rf "$work"' EXIT
+
+prefix=""
+[ -n "$instance" ] && prefix="$(field_bytes 1 "$(str_hex "$instance")")"
+grpc_frame_file "$prefix" "$work/caps.req"
+args=(--http2-prior-knowledge -sS -m "$curl_budget" -H 'content-type: application/grpc' -H 'te: trailers'
+      -D "$work/headers" -o "$work/caps.body" --data-binary "@$work/caps.req" "$endpoint/build.bazel.remote.execution.v2.Capabilities/GetCapabilities")
+now=$(( $(date -u +%s) / 60 ))
+for minute in $(( now + 1 )) "$now" $(( now - 1 )) $(( now - 2 )); do
+  action="$(heartbeat_action_hex "$minute")"
+  grpc_frame_file "$prefix$(field_bytes 2 "$(digest_hex "$(sha_hex "$action")" $(( ${#action} / 2 )))")" "$work/ac$minute.req"
+  args+=(--next --http2-prior-knowledge -sS -m "$curl_budget" -H 'content-type: application/grpc' -H 'te: trailers'
+         -D "$work/ac$minute.hdr" -o /dev/null --data-binary "@$work/ac$minute.req" "$endpoint/build.bazel.remote.execution.v2.ActionCache/GetActionResult")
+done
+timeout -k 0.1 "$(awk -v b="$curl_budget" 'BEGIN { printf "%.2f", b + 0.1 }')" curl "${args[@]}" 2> "$work/err"
+
+statuses="$(cat "$work/headers" "$work"/ac*.hdr 2> /dev/null | tr -d "\r" | awk -F': ' 'tolower($1) == "grpc-status" { printf "%s ", $2 }')"
+set -- $statuses
+[ $# -ge 1 ] || say local "no gRPC answer from $endpoint ($(head -c 160 "$work/err" | tr '\n' ' '))"
+[ "$1" = 0 ] || say local "GetCapabilities returned grpc-status $1"
+shift
+fresh=0
+for status in "$@"; do [ "$status" = 0 ] && fresh=1; done
+
+body="$(od -An -v -tx1 -j 5 "$work/caps.body" 2>/dev/null | tr -d ' \n')"
+execution=0
+if [ "${body:0:2}" = 0a ]; then
+  length=0 shift_bits=0 position=2
+  while :; do
+    byte=$(( 16#${body:position:2} )); position=$(( position + 2 ))
+    length=$(( length | ((byte & 127) << shift_bits) )); shift_bits=$(( shift_bits + 7 ))
+    [ "$byte" -lt 128 ] && break
+  done
+  [ "${body:position + length * 2:2}" = 12 ] && execution=1
+elif [ "${body:0:2}" = 12 ]; then
+  execution=1
+fi
+
+[ "$execution" = 1 ] || say cache "endpoint offers no remote execution (cache only)"
+[ "$fresh" = 1 ] || say cache "no farm heartbeat in the last two minutes (no worker, or a trivial action queued > 1 min)"
+say remote "execution offered and the heartbeat is fresh"
