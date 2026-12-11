@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The red tests of tools/buck2-auto, with no network, no node and no Buck2: a copy of the tool runs beside a stand-in tools/buck2 that
-# records what it sees, and a stand-in tools/farm-probe that says "remote".
+# The red tests of tools/buck2-auto, with no Buck2: a copy of the tool runs beside a stand-in tools/buck2 that records what it sees,
+# and a stand-in tools/farm-probe that says "remote". Only case 8 runs a node.
 #   1. In a CI job, mode local without BUCK2_AUTO_IMAGE fails before anything runs, and says the result is not evidence.
 #   2. The user's .buckconfig.local is back byte for byte after a command, whatever its exit status, which is kept.
 #   3. The daemon is stopped before the user's file is moved aside, and again before it is put back.
@@ -8,6 +8,8 @@
 #   5. --stop puts the user's file back and stops the daemon when a .buckconfig.local of buck2-auto is left.
 #   6. Two runs in one project take turns.
 #   7. A node image is checked by the content docker saves, against pins read from BUCK2_AUTO_PIN_REF and not from the tree (needs docker).
+#   8. The node is two containers under two uids: the worker never sees the store's files, Buck2's port takes no action result, and
+#      nothing an action leaves outlives its run (needs docker and the NativeLink release, which buck2-auto fetches).
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/buck2_auto_test.XXXXXX")" || exit 2
@@ -158,6 +160,53 @@ else
   echo '[]' > "$scratch/image/other.json"
   (cd "$scratch/image/twice" && tar -cf ../twice.tar -- * && tar -rf ../twice.tar --transform 's#.*#./manifest.json#' -C .. other.json)
   check "a tar that holds manifest.json and ./manifest.json is refused" '[ -z "$(saved_image_config "$scratch/image/twice.tar")" ]'
+
+  # 8. The node's split (needs the NativeLink release, which buck2-auto fetches into its state): the store (CAS, AC, scheduler) and the
+  #    worker are two containers under two uids, the worker never sees the store's files, Buck2's port takes no action results, and
+  #    every run gets a new worker, so nothing an action leaves behind outlives its run. An action is stood in for by a process of the
+  #    worker container, under its user.
+  mkdir -p "$scratch/node/root"
+  for program in /bin/sh /usr/bin/find /bin/sleep /usr/bin/setsid /bin/mkdir; do
+    for file in "$program" $(ldd "$program" 2> /dev/null | grep -oE '/[^ ]+'); do
+      mkdir -p "$scratch/node/root$(dirname "$file")" && cp -L "$file" "$scratch/node/root$file"
+    done
+  done
+  printf 'FROM scratch\nCOPY root/ /\n' > "$scratch/node/Dockerfile"
+  docker build -q -t "buck2-auto-node:$$" "$scratch/node" > /dev/null
+  docker save -o "$scratch/node/saved.tar" "buck2-auto-node:$$"
+  node="sha256:$(tar -xOf "$scratch/node/saved.tar" "$(tar -xOf "$scratch/node/saved.tar" manifest.json | jq -r '.[0].Config')" | sha256sum | cut -c1-64)"
+  printf '[rbe]\n  worker_image_digest = %s\n' "$node" > "$scratch/project/.buckconfig"
+  git -C "$scratch/project" add .buckconfig && git -C "$scratch/project" -c user.name=t -c user.email=t@t commit -q -m "the node's pin"
+  export BUCK2_AUTO_PIN_REF=HEAD BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-node:$$" BUCK2_AUTO_JOBS=1
+  BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto --node 2> "$scratch/err"
+  code=$?
+  check "the node starts as a store and a worker" '[ "$code" = 0 ]'
+  [ "$code" = 0 ] || cat "$scratch/err"
+  name="buck2-auto-$(printf '%s' "$BUCK2_AUTO_STATE" | sha256sum | cut -c1-12)"
+  check "the store and the worker run under two uids" \
+    '[ "$(docker inspect -f "{{.Config.User}}" "$name-store" | cut -d: -f1)" != "$(docker inspect -f "{{.Config.User}}" "$name-worker" | cut -d: -f1)" ]'
+  check "the worker sees nothing of the store's files" \
+    '! docker inspect -f "{{range .Mounts}}{{.Source}} {{end}}" "$name-worker" | grep -q "$BUCK2_AUTO_STATE/store"'
+  docker exec "$name-worker" /bin/sh -c "mkdir -p '$BUCK2_AUTO_STATE/store/ac' && echo planted > '$BUCK2_AUTO_STATE/store/ac/planted'" 2> /dev/null
+  check "an action's write into the action cache fails or is not seen by the store" \
+    '[ -z "$(find "$BUCK2_AUTO_STATE/store" -name planted)" ]'
+  status="$(. tools/reapi.sh
+    grpc_call "http://127.0.0.1:$(cat "$BUCK2_AUTO_STATE/node.port")" ActionCache/UpdateActionResult \
+      "$(field_bytes 2 "$(digest_hex "$empty_sha" 0)")$(field_bytes 3 "")" "$scratch/update" 5)"
+  check "the action cache on Buck2's port takes no action result" '[ -n "$status" ] && [ "$status" != 0 ]'
+  docker exec -d "$name-worker" /usr/bin/setsid /bin/sleep 300
+  left=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do left="$(docker top "$name-worker" -o pid,args | awk '/sleep 300/ { print $1 }')"; [ -n "$left" ] && break; sleep 0.2; done
+  worker="$(docker inspect -f '{{.Id}}' "$name-worker")"
+  BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto --node 2> "$scratch/err"
+  check "a process an action leaves behind is gone at the next run, which has a new worker" \
+    '[ -n "$left" ] && [ ! -d "/proc/$left" ] && [ "$(docker inspect -f "{{.Id}}" "$name-worker")" != "$worker" ]'
+  tools/buck2-auto --stop 2> /dev/null
+  check "--stop leaves no container and no file of the action user" \
+    '[ -z "$(docker ps -aq --filter "name=^$name-")" ] && [ -z "$(find "$BUCK2_AUTO_STATE" ! -user "$(id -u)")" ]'
+  unset BUCK2_AUTO_PIN_REF BUCK2_AUTO_MODE BUCK2_AUTO_IMAGE BUCK2_AUTO_JOBS
+  docker rmi -f "buck2-auto-node:$$" > /dev/null 2>&1
+
   docker rmi -f "buck2-auto-other:$$" > /dev/null 2>&1
   docker rmi -f "buck2-auto-test:$$" "buck2-auto-planted:$$" > /dev/null 2>&1
 fi
