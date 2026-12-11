@@ -20,13 +20,15 @@ void symbols_hook_findings(const struct symbols_target *target)
         return;
     }
     struct arena *arena = target->context->arena;
+    bool judged = symbols_fuzz_hooks_judged(target);
     for (size_t i = 0; i < target->facts->unit_count; i++) {
         const struct facts_unit *unit = &target->facts->units[i];
         for (size_t j = 0; j < unit->defined.count; j++) {
-            if (symbols_sanitizer_hook(unit->defined.items[j])) {
+            struct text symbol = unit->defined.items[j];
+            if (symbols_sanitizer_hook(symbol) && !(judged && symbols_fuzz_hook(symbol))) {
                 struct json_value *finding = symbols_finding(target->context, "sanitizer-hook-defined", target->facts->label);
                 json_put_text(arena, finding, "unit", unit->name);
-                json_put_text(arena, finding, "symbol", unit->defined.items[j]);
+                json_put_text(arena, finding, "symbol", symbol);
             }
         }
     }

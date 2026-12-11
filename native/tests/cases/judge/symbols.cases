@@ -783,6 +783,43 @@ M 100644 inline symbols-fuzz-linked/note
 data 388
 #526: every product object linked into a fuzz binary is held to the fixed list of #449 change 1, whatever its policy allows: //core:core, a direct dep of the c_fuzz target, and //core:wire, reached through it, also where a c_test links them. //app:app, which no fuzz target links, keeps what its policy allows, and the trusted ctest is not held. The gate at 64b6e93 held only the policy.
 
+M 100644 inline symbols-hook-one-finding/case/facts/000.json
+data 342
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "__asan_default_options"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-hook-one-finding/case/facts/002.json
+data 342
+{"deps": [], "kind": "c_library", "label": "//util:util", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["util_add", "__lsan_default_options"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "util.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-hook-one-finding/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-hook-one-finding/case/policy/policy.toml
+data 237
+[global]
+deny = ["kill", "setjmp"]
+[module."//core:core"]
+exports = ["core_add", "__asan_default_options"]
+[module."//core:fz"]
+exports = ["LLVMFuzzerTestOneInput"]
+[module."//util:util"]
+exports = ["util_add", "__lsan_default_options"]
+
+M 100644 inline symbols-hook-one-finding/case/threads.json
+data 17
+{"declared": {}}
+
+M 100644 inline symbols-hook-one-finding/note
+data 376
+One symbol, one finding (#583 with #526). //core:core is linked into the c_fuzz //core:fz, so its __asan_default_options, a name of both hook lists, is only fuzz-hook-defined, the more specific rule. //util:util is linked into no fuzz binary, so its __lsan_default_options is only sanitizer-hook-defined. Both names are in their module's exports, so no other rule finds them.
+
 M 100644 inline symbols-kinds-data-driver/case/facts/000.json
 data 342
 {"deps": [], "kind": "c_library", "label": "//lib/base:base", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["base_sum"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "base.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["memcpy", "strlen"], "weak": []}]}
@@ -2615,8 +2652,8 @@ M 100644 inline symbols-sanitizer-hook/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
 M 100644 inline symbols-sanitizer-hook/note
-data 468
-#583: a target other than a c_fuzz that defines a function of a sanitizer or coverage runtime's hook family (__asan_, __ubsan_, __lsan_, __msan_, __tsan_, __hwasan_, __dfsan_, __sanitizer_, __sancov_, __llvm_profile_) is the error sanitizer-hook-defined, listed in its exports or not, in a c_test too (real_stack = True changes nothing here: it is not in the facts). __asanish is no hook. A c_fuzz is left to its own rule (#449). The gate at 64b6e93 did not check it.
+data 585
+#583: a target other than a c_fuzz that defines a function of a sanitizer or coverage runtime's hook family (__asan_, __ubsan_, __lsan_, __msan_, __tsan_, __hwasan_, __dfsan_, __sanitizer_, __sancov_, __llvm_profile_) is the error sanitizer-hook-defined, listed in its exports or not, in a c_test too (real_stack = True changes nothing here: it is not in the facts). __asanish is no hook. A c_fuzz is left to its own rule (#449), and so is a library linked into one (#526): its __ubsan_on_report is only fuzz-hook-defined, one finding per symbol. The gate at 64b6e93 did not check it.
 
 M 100644 inline symbols-system-libs/case/facts/000.json
 data 331
@@ -3141,6 +3178,10 @@ C "symbols-android-missing/run" symbols-fuzz-hooks/run
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-linked/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-linked/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-linked/run
+C "symbols-fuzz-entry-only/case/facts/001.json" symbols-hook-one-finding/case/facts/001.json
+C "symbols-android-without-list/case/manifest.json" symbols-hook-one-finding/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-hook-one-finding/case/third_party
+C "symbols-android-missing/run" symbols-hook-one-finding/run
 C "symbols-android-missing/case/facts/002.json" symbols-kinds-data-driver/case/facts/099.json
 C "symbols-android-missing/case/third_party" symbols-kinds-data-driver/case/third_party
 C "symbols-android-missing/run" symbols-kinds-data-driver/run
@@ -4025,6 +4066,18 @@ M 100644 inline symbols-fuzz-linked/work/out.json
 data 515
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fputs","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stdout","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"write","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":6,"units":5},"status":"FAIL"}
 
+M 100644 inline symbols-hook-one-finding/exit
+data 2
+1
+
+M 100644 inline symbols-hook-one-finding/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-hook-one-finding/work/out.json
+data 357
+{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:core","unit":"core.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__lsan_default_options","target":"//util:util","unit":"util.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":3},"status":"FAIL"}
+
 M 100644 inline symbols-kinds-data-driver/exit
 data 2
 2
@@ -4610,8 +4663,8 @@ data 26
 symbols FAIL (4 findings)
 
 M 100644 inline symbols-sanitizer-hook/work/out.json
-data 629
-{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"__msan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:core_test","unit":"core_test.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__llvm_profile_runtime","target":"//core:core_test","unit":"core_test.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__ubsan_on_report","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":4,"units":3},"status":"FAIL"}
+data 624
+{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"__msan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__ubsan_on_report","target":"//core:core","unit":"core.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:core_test","unit":"core_test.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__llvm_profile_runtime","target":"//core:core_test","unit":"core_test.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":4,"units":3},"status":"FAIL"}
 
 M 100644 inline symbols-system-libs/exit
 data 2
