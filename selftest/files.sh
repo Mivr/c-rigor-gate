@@ -176,9 +176,12 @@ begin "the rules pass their scripts to the shell as text, so no product process 
 # A shell started on a script file holds it open while the commands it starts run. Every string of rules/ and native/ that names a
 # shell (a path ending in /sh, /bash, /dash or /env, or one of those names), wherever it stands, is listed below with the two words
 # after it. The ones with "-c" get their script as text. The others start a shell on a script of this repository, in actions that
-# run no product code: the checks of an Android library and an APK, the unpacking of a third-party archive, and the judges. Files
+# run no product code: the compiles and links of the gate's own programs (native/c.bzl), the checks of an Android library and an APK, the
+# unpacking of a third-party archive, and the judges. Files
 # outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
 cat > "$out/shell-files" <<'EOF'
+native/c.bzl "bash", ctx.attrs._compile, out.as_output
+native/c.bzl "bash", ctx.attrs._link, out.as_output
 native/check.bzl "/bin/sh", "-c", script
 native/check.bzl "/bin/sh", "-c", script
 rules/android.bzl "bash", ctx.attrs._check, ctx.attrs._readelf
