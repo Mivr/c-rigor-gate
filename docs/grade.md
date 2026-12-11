@@ -121,7 +121,8 @@ stop the others, except where the table says so. An internal error in a gate is 
 | `witness-tests`, `mutants-witness` | the witness gates, below |
 
 Every result passes through the baselines of its gate, if the product has any ([baselines.md](baselines.md)): a listed error that a human signed for and that did not grow becomes the info
-`baselined`, and the gate is BASELINED instead of PASS. Then the verdict is made from the results, in the order of `gate/order.txt`.
+`baselined`, and the gate is BASELINED instead of PASS. One version only: the approvals may name at most one version of a product's baseline for a gate, signed or not, and two or more are the error
+`baseline-version-conflict`, which covers nothing ([baselines.md](baselines.md#one-signed-version-per-product-and-check-343)). Then the verdict is made from the results, in the order of `gate/order.txt`.
 
 `--only GATE,...` runs the named gates and what they need. A verdict of such a grade is never a PASS.
 Its plans name those gates (`only`), and `first` and `modes` build only what they read. `contract`, `suppressions` and `buckfiles` build nothing,
