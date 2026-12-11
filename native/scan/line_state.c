@@ -1,5 +1,6 @@
 #include "line_state.h"
 
+#include "identifier_chars.h"
 #include "unicode_normal.h"
 
 enum blank_state {
@@ -140,7 +141,7 @@ void line_state_read(struct line_state *state, unsigned long code_point)
     if (code_point == '_' && state->starts_word) {
         start_words(state);
     }
-    state->starts_word = code_point != '_' && !unicode_is_alnum(code_point);
+    state->starts_word = !identifier_continues(code_point);
 }
 
 static bool is_complete(const struct line_thread *thread)
