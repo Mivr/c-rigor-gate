@@ -239,11 +239,22 @@ close_inherited() {
   return 0
 }
 
+# seccomp_profile: the worker's seccomp profile, as the farm runs its actions (docs/validation.md): docker's default profile, byte for byte
+# that of docker-v29.10.1 (selftest/no_py_image.seccomp.json, checked by its sha256), and one rule that lets personality(2) and
+# perf_event_open(2) through with any argument. MSan and mutate_tool fix the address layout with the first; the perf gate counts with
+# the second. Docker's default alone refuses both, so a node without this would fail actions that pass on the farm.
+seccomp_profile() {
+  local stock=6416b47770785a41ac59073cdc77d9fe98517df2799dc83ef207e622de3053f6 file="$here/../selftest/no_py_image.seccomp.json"
+  [ "$(sha256sum < "$file" 2> /dev/null | cut -c1-64)" = "$stock" ] || fail "$file is not docker's default seccomp profile"
+  jq '.syscalls += [{names: ["personality", "perf_event_open"], action: "SCMP_ACT_ALLOW"}]' "$file" > "$state/seccomp.json" \
+    || fail "cannot write $state/seccomp.json"
+}
+
 start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
-  key="node-v5 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
+  key="node-v6 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
   if [ "$(cat "$state/node.key" 2> /dev/null)" = "$key" ] && node_answers; then return 0; fi
   stop_node
   public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
@@ -251,8 +262,10 @@ start_node() {
   write_node_config "$public" "$workers" "$jobs"
   mkdir -p "$state/work" || fail "cannot make $state/work"
   if [ -n "${node_image:-}" ]; then
+    seccomp_profile
     # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
-    docker run -d --name "$(container_name)" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges --network host --user "$(id -u):$(id -g)" -v "$state:$state" \
+    docker run -d --name "$(container_name)" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges --security-opt "seccomp=$state/seccomp.json" \
+      --network host --user "$(id -u):$(id -g)" -v "$state:$state" \
       -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /usr/local/bin/buck2-auto-nativelink \
       "$node_image" "$state/node.json5" > "$state/node.container" 2> "$state/node.log" || fail "docker run failed: $(tail -c 300 "$state/node.log")"
   else
