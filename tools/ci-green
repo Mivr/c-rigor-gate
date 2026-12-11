@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# The label ci:green on the open pull requests at the pushed commit, once every required workflow has passed for that commit. A cloud reviewer
+# starts on the event "labeled". It runs as the job `green` at the end of each required workflow, on GitHub's runner, with GITHUB_TOKEN.
+#
+#   tools/ci-green WORKFLOW...   WORKFLOW names every required workflow. A run counts as passed when every job but `green` ended in success,
+#                                so whichever workflow ends last sets the label, and two that end together both do. A run that is still going
+#                                is waited for, at most CI_GREEN_WAIT seconds (default 60). The label is taken off and put on again, so each
+#                                green commit gives a new "labeled" event.
+#
+# Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF_NAME and GITHUB_RUN_ID.
+set -uo pipefail
+label="ci:green"
+repo="$GITHUB_REPOSITORY"
+[ $# -gt 0 ] || { echo "usage: tools/ci-green WORKFLOW..." >&2; exit 2; }
+
+# run_state ID: pass, fail or wait, from the jobs of the run other than `green`
+run_state() {
+  gh api "repos/$repo/actions/runs/$1/jobs?per_page=100" | jq -r '
+    [.jobs[] | select(.name != "green")]
+    | if any(.status == "completed" and (.conclusion != "success" and .conclusion != "skipped")) then "fail"
+      elif all(.status == "completed") then "pass" else "wait" end'
+}
+
+# verdict WORKFLOW...: pass, fail or wait for the newest run of each WORKFLOW on GITHUB_SHA
+verdict() {
+  local name id state result=pass
+  for name; do
+    id="$(gh api "repos/$repo/actions/runs?head_sha=$GITHUB_SHA&per_page=100" \
+      | jq -r --arg name "$name" '[.workflow_runs[] | select(.name == $name)] | max_by(.run_number) | .id // empty')"
+    if [ -z "$id" ]; then state=wait; elif [ "$id" = "$GITHUB_RUN_ID" ]; then state=pass; else state="$(run_state "$id")"; fi
+    case "$state" in fail) echo fail; return 0 ;; wait) result=wait ;; esac
+  done
+  echo "$result"
+}
+
+deadline=$((SECONDS + ${CI_GREEN_WAIT:-60}))
+while :; do
+  state="$(verdict "$@")" || state=wait
+  { [ "$state" != wait ] || [ "$SECONDS" -ge "$deadline" ]; } && break
+  sleep 15
+done
+echo "ci-green: the required workflows ($*) on ${GITHUB_SHA:0:12}: $state"
+[ "$state" = pass ] || exit 0
+gh api "repos/$repo/pulls?state=open&per_page=100&head=${repo%%/*}:$GITHUB_REF_NAME" \
+  | jq -r --arg sha "$GITHUB_SHA" '.[] | select(.head.sha == $sha) | .number' | while read -r number; do
+  gh api -X DELETE "repos/$repo/issues/$number/labels/$(jq -rn --arg label "$label" '$label | @uri')" > /dev/null 2>&1
+  jq -n --arg label "$label" '{labels: [$label]}' | gh api -X POST "repos/$repo/issues/$number/labels" --input - > /dev/null \
+    && echo "ci-green: #$number labelled $label"
+done
