@@ -324,6 +324,16 @@ pins() {
   return 0
 }
 
+# layer_content TAR MEMBER: the layer MEMBER of TAR as a plain tar, unpacked when docker saved it gzip or zstd compressed (the containerd
+# store does)
+layer_content() {
+  case "$(tar -xOf "$1" "$2" | head -c 4 | od -An -tx1 | tr -d ' \n')" in
+    1f8b*) tar -xOf "$1" "$2" | gzip -dc ;;
+    28b52ffd) tar -xOf "$1" "$2" | zstd -dc ;;
+    *) tar -xOf "$1" "$2" ;;
+  esac
+}
+
 # saved_image_config TAR: the sha256 of the configuration of the one image in TAR, as docker save writes it, once its layers have the
 # sha256s that configuration names (rootfs.diff_ids). Only content counts: no name, annotation or index is believed.
 saved_image_config() {
@@ -338,7 +348,7 @@ saved_image_config() {
   mapfile -t diff_ids < <(tar -xOf "$tar" "$config" | jq -r '.rootfs.diff_ids[]')
   [ "${#layers[@]}" -gt 0 ] && [ "${#layers[@]}" = "${#diff_ids[@]}" ] || return 1
   for i in "${!layers[@]}"; do
-    [ "sha256:$(tar -xOf "$tar" "${layers[$i]}" | sha256sum | cut -c1-64)" = "${diff_ids[$i]}" ] || return 1
+    [ "sha256:$(layer_content "$tar" "${layers[$i]}" | sha256sum | cut -c1-64)" = "${diff_ids[$i]}" ] || return 1
   done
   echo "$digest"
 }

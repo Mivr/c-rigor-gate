@@ -17,8 +17,9 @@ check() {
   if eval "$2"; then echo "ok: $1"; else echo "FAIL: $1"; failures=$((failures + 1)); fi
 }
 
-mkdir -p "$scratch/project/tools" "$scratch/state"
+mkdir -p "$scratch/project/tools" "$scratch/project/selftest" "$scratch/state"
 cp "$root/tools/buck2-auto" "$root/tools/reapi.sh" "$scratch/project/tools/"
+cp "$root/selftest/no_py_image.seccomp.json" "$scratch/project/selftest/"
 cat > "$scratch/project/tools/farm-probe" << 'EOF'
 #!/usr/bin/env bash
 echo "farm-probe: a stand-in" >&2
@@ -133,6 +134,12 @@ else
   CI= BUCK2_AUTO_PIN_REF=refs/heads/nothing BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-test:$$" tools/buck2-auto exit 0 2> "$scratch/err"
   code=$?
   check "no ref to read the pins from: refused" '[ "$code" -ne 0 ] && [ ! -s "$scratch/log" ]'
+  git -C "$scratch/project" add .buckconfig && git -C "$scratch/project" -c user.name=t -c user.email=t@t commit -q -m "the real pin"
+  CI= BUCK2_AUTO_PIN_REF=HEAD BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-test:$$" BUCK2_AUTO_NATIVELINK=/bin/true \
+    tools/buck2-auto --node 2> "$scratch/err"
+  check "the image whose saved content is the pin at BUCK2_AUTO_PIN_REF passes the check (its layers compressed or not)" \
+    '! grep -q "image check failed" "$scratch/err" && grep -q "docker run failed\|did not answer" "$scratch/err"'
+  tools/buck2-auto --stop 2> /dev/null
   docker rmi -f "buck2-auto-test:$$" "buck2-auto-planted:$$" > /dev/null 2>&1
 fi
 
