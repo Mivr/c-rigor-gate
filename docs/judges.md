@@ -43,6 +43,20 @@ The driver reads the judgement and refuses one of another gate, of another shape
 
 File names that Buck2 cannot hold (a backslash, an emoji) reach a judge inside an archive: the canary `odd-file-names`.
 
+**Quoted texts.** A message that quotes a text (a key, a label, a line it could not read) writes it between single quotes, or double quotes when
+it holds a single quote and no double quote. A backslash and the quote get a backslash before them; the ASCII controls are `\n`, `\r`, `\t` or
+`\xHH`. A code point past ASCII is written as it is, so a Bulgarian or Chinese text stays readable, except those that cannot be seen or are no
+characters. These are written as `\xHH`, `\uHHHH` or `\UHHHHHHHH`:
+- the C1 controls and the no-break space, U+0080 to U+00A0, and the soft hyphen U+00AD;
+- the other spaces: U+1680, U+2000 to U+200A, U+202F, U+205F and U+3000;
+- the zero-width and direction characters: U+061C, U+180E, U+200B to U+200F, U+202A to U+202E, U+2060 to U+206F, U+FEFF, U+FFF9 to
+  U+FFFB, and the tags U+E0000 to U+E007F;
+- the line and paragraph separators U+2028 and U+2029;
+- the surrogates U+D800 to U+DFFF, the non-characters U+FDD0 to U+FDEF and the last two code points of every plane (U+FFFE and U+FFFF to
+  U+10FFFE and U+10FFFF), and anything past U+10FFFF.
+
+The list is the gate's own (`native/src/pyrepr.c`). No Unicode table decides: an unassigned or private-use code point is written as it is.
+
 ## Adding a judge
 1. Write the judgement as a function of its files in `native/src/<gate>_judge.c`, and add it with its roles to `native/src/gates.c`. Every input is a role, and what the planner learns goes into a plan file.
 2. Declare the action in the script: `rules/grade_first.bzl` or `rules/grade_later.bzl`. Put the gate into `gate/order.txt` and into the driver's list of turns (`native/grade/turns.c`).

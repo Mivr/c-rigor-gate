@@ -1,7 +1,6 @@
 #include "pyname.h"
 #include "unicode_classes.h"
 #include "unicode_normal.h"
-#include "unicode_printable.h"
 #include "unicode_table.h"
 #include "vectors.h"
 
@@ -43,7 +42,6 @@ static const struct predicate predicates[] = {
     {"digit", unicode_is_digit},
     {"alnum", unicode_is_alnum},
     {"space", unicode_is_space},
-    {"printable", unicode_is_printable},
     {"alphabetic", unicode_is_alphabetic},
     {"lowercase", unicode_is_lowercase},
     {"uppercase", unicode_is_uppercase},
