@@ -59,6 +59,8 @@ jobs:
         run: selftest/tool_test
       - name: The fault tests of gate/rigor
         run: selftest/rigor_test
+      - name: When tools/ci-green may set the label (a stand-in gh, no network)
+        run: selftest/ci_green_test
   green:
     needs: [build-and-test, scripts]
     runs-on: ubuntu-24.04
@@ -68,12 +70,12 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - name: Check out the pushed commit (plain git, no third-party action)
-        run: |
-          git init -q .
-          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
-          git checkout -q FETCH_HEAD
-      - name: The label ci:green when every required workflow passed (tools/ci-green)
+      - name: The label ci:green when every required workflow passed (main's tools/ci-green, not the pushed commit's)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tools/ci-green native files
+        run: |
+          git init -q "$RUNNER_TEMP/main"
+          git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main
+          git -C "$RUNNER_TEMP/main" show FETCH_HEAD:tools/ci-green > "$RUNNER_TEMP/ci-green" 2> /dev/null \
+            || { echo "main has no tools/ci-green yet: no label"; exit 0; }
+          bash "$RUNNER_TEMP/ci-green" native=build-and-test,scripts files=files
