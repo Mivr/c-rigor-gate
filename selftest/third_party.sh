@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Self-test of the gate-owned third-party libraries (T009): mbedTLS 3.6 on RE.
+#  * a platform without a mode (the execution platform): only a library of the gate's own programs (`gate_tool`) has flags there;
+#    the product's library fails its analysis;
 #  * red: a dep on any label outside third_party/ALLOWED_LABELS fails `buckfiles`; a module that
 #    depends on the library without policy permission fails `symbols`; a module that defines
 #    `mbedtls_ssl_read` (or any mbedtls_/psa_ name) fails `symbols` (collision); a wrong sha256 or a
@@ -352,6 +354,18 @@ for t in missing_file extra_file; do
   if run "$out/$t.log" build //selftest/scratch_tp/bad:$t; then fail "$CUR: $t built" "$out/$t.log"; fi
   grep -q 'the release and its list of files differ' "$out/$t.log" || fail "$CUR: $t failed for another reason" "$out/$t.log"
 done
+took
+
+# --------------------------------------------------------------------------------------
+begin "a platform without a mode: the library of the gate's programs builds there, a product's library fails its analysis"
+mkdir -p "$scratch/no_mode"
+cat > "$scratch/no_mode/BUCK" <<'EOF'
+platform(name = "no_mode", constraint_values = ["prelude//cpu/constraints:x86_64", "prelude//os/constraints:linux"])
+EOF
+no_mode=//selftest/scratch_tp/no_mode:no_mode
+must_pass build --target-platforms "$no_mode" gate//third_party/mbedtls:mbedtls_sha256
+if run "$out/no_mode.log" cquery --target-platforms "$no_mode" "$LIB"; then fail "$CUR: $LIB has flags without a mode" "$out/no_mode.log"; fi
+grep -q 'None of [0-9]* conditions matched' "$out/no_mode.log" || fail "$CUR: $LIB failed for another reason" "$out/no_mode.log"
 took
 
 # --------------------------------------------------------------------------------------

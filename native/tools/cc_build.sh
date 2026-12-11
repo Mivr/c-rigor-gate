@@ -11,20 +11,30 @@ sealed="-std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion
  -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference
  -Wimplicit-fallthrough"
 case "$mode" in
-  release) flags="-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3"; link="" ;;
+  release) flags="-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3"; link=""; vendored="-O2" ;;
   san) flags="-O1 -g -fsanitize=address,undefined,leak -fno-sanitize-recover=all -fno-omit-frame-pointer"
-       link="-fsanitize=address,undefined,leak" ;;
+       link="-fsanitize=address,undefined,leak"; vendored="$flags" ;;
   *) echo "cc_build.sh: mode must be release or san" >&2; exit 2 ;;
 esac
 mkdir -p "$out/obj"
+# The SHA-256 of the pinned mbedTLS (the library mbedtls_sha256 of third_party/mbedtls/BUCK): its two files, with the flags of
+# rules/third_party.bzl and the gate's configuration of it.
+vendor="$(bash "$here/tools/third_party.sh" mbedtls "$out/third_party/mbedtls")"
+config="$here/../third_party/mbedtls"
+for source in sha256 platform_util; do
+  # shellcheck disable=SC2086
+  "$cc" $vendored -std=c17 -w -isystem "$vendor/include" -I"$config" "-DMBEDTLS_CONFIG_FILE=<gate_sha256_config.h>" \
+    -c "$vendor/library/$source.c" -o "$out/obj/mbedtls-$source.o"
+done
 # compile PREFIX SOURCE...: one object per source, at most JOBS compilers at a time (default 6).
 compile() {
   prefix="$1"
   shift
-  export cc flags sealed here out prefix
+  export cc flags sealed here out prefix vendor config
   # shellcheck disable=SC2016 # the script of sh has its own variables
   printf '%s\n' "$@" | xargs -P "${JOBS:-6}" -I '{}' sh -c \
-    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
+    '"$cc" $flags $sealed -isystem "$vendor/include" -I"$config" "-DMBEDTLS_CONFIG_FILE=<gate_sha256_config.h>" \
+      -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
     { echo "cc_build.sh: compilation failed" >&2; exit 1; }
 }
 compile "" "$here"/src/*.c
@@ -32,6 +42,7 @@ objects=""
 for source in "$here"/src/*.c; do
   objects="$objects $out/obj/$(basename "$source" .c).o"
 done
+objects="$objects $out/obj/mbedtls-sha256.o $out/obj/mbedtls-platform_util.o"
 compile "scan-" "$here"/scan/*.c
 scan_objects=""
 for source in "$here"/scan/*.c; do
