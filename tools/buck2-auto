@@ -30,11 +30,13 @@
 #   BUCK2_AUTO_CACHE_GB  the most the node's cache holds (default: 20)
 #   BUCK2_AUTO_WRITES    how many blobs the node writes at once (default: 64); each write ends in an fsync, and with no limit a
 #                        project of many small files (Simple) had uploads time out after 30 s
-#   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network) instead of as a process of this host
+#   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network) instead of as a process of this host; its Id
+#                        must be [rbe] worker_image_digest or tools/worker-image/image.id. "pinned" is the latter, loaded from this
+#                        repository's pre-release when docker lacks it. Without an image the result is no evidence, and CI fails.
 #   BUCK2_AUTO_DOCKER_ARGS more arguments of docker run, split at spaces (e.g. --memory 3g --cpus 3)
 #   BUCK2_AUTO_NATIVELINK  a nativelink binary to use instead of the pinned release below (fetched once and checked)
 #
-# Needs bash, curl with HTTP/2, od, sha256sum, tar and gzip; docker only with BUCK2_AUTO_IMAGE.
+# Needs bash, curl with HTTP/2, od, sha256sum, tar and gzip; docker with BUCK2_AUTO_IMAGE, and zstd to load the pinned image.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -237,18 +239,18 @@ start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
-  key="node-v5 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
+  key="node-v5 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
   if [ "$(cat "$state/node.key" 2> /dev/null)" = "$key" ] && node_answers; then return 0; fi
   stop_node
   public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
   [ "$public" != "$workers" ] || workers=$(( public + 1 ))
   write_node_config "$public" "$workers" "$jobs"
   mkdir -p "$state/work" || fail "cannot make $state/work"
-  if [ -n "${BUCK2_AUTO_IMAGE:-}" ]; then
+  if [ -n "${node_image:-}" ]; then
     # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
     docker run -d --name "$(container_name)" ${BUCK2_AUTO_DOCKER_ARGS:-} --network host --user "$(id -u):$(id -g)" -v "$state:$state" \
       -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /usr/local/bin/buck2-auto-nativelink \
-      "$BUCK2_AUTO_IMAGE" "$state/node.json5" > "$state/node.container" 2> "$state/node.log" || fail "docker run failed: $(tail -c 300 "$state/node.log")"
+      "$node_image" "$state/node.json5" > "$state/node.container" 2> "$state/node.log" || fail "docker run failed: $(tail -c 300 "$state/node.log")"
   else
     (close_inherited; exec setsid "$nativelink" "$state/node.json5" > "$state/node.log" 2>&1 < /dev/null) &
   fi
@@ -290,19 +292,51 @@ restore_buck2() {
   return 0
 }
 
-# hermetic: a node outside the farm's worker image runs actions as processes of this host, which can read its absolute paths: its result is
-# no evidence (docs/agents.md). It says so, and a CI job (CI set, as GitHub Actions does) fails.
+# pinned_image: the image of tools/worker-image/image.id; when docker lacks it, it is loaded from this repository's pre-release
+# tools-worker-image-<12 hex> (tools/worker-image/release.sh), whose Id docker computes from the content
+pinned_image() {
+  local id hex dir url
+  id="$(tr -d '[:space:]' < "$here/worker-image/image.id" 2> /dev/null)"
+  [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "no image Id in $here/worker-image/image.id"
+  docker image inspect "$id" > /dev/null 2>&1 && { echo "$id"; return 0; }
+  hex="${id#sha256:}"
+  dir="$state/worker-image-${hex:0:12}"
+  url="https://github.com/Mivr/c-rigor-gate/releases/download/tools-worker-image-${hex:0:12}"
+  mkdir -p "$dir" || fail "cannot make $dir"
+  curl -fsSL --retry 3 --max-time 600 -o "$dir/worker-image.tar.zst" "$url/worker-image.tar.zst" \
+    && curl -fsSL --retry 3 --max-time 60 -o "$dir/SHA256SUMS" "$url/SHA256SUMS" || fail "cannot fetch the worker image from $url"
+  (cd "$dir" && grep ' worker-image.tar.zst$' SHA256SUMS | sha256sum -c --quiet -) || fail "the worker image does not have the sha256 of its SHA256SUMS"
+  zstd -dc "$dir/worker-image.tar.zst" | docker load -q > /dev/null || fail "docker load of the worker image failed"
+  rm -rf "$dir"
+  docker image inspect "$id" > /dev/null 2>&1 || fail "the worker image loaded is not $id"
+  echo "$id"
+}
+
+# hermetic: sets node_image. A node outside a pinned worker image runs actions as processes of this host, which can read its absolute
+# paths: its result is no evidence (docs/agents.md). It says so, and a CI job (CI set, as GitHub Actions does) fails. The node's image must
+# be the farm's ([rbe] worker_image_digest) or the one of tools/worker-image/image.id; while that one is not the farm's, the node reads
+# nothing of the farm (mode cache becomes local), so its results and the farm's never mix.
 hermetic() {
+  local id own=""
+  node_image=""
   if [ "$mode" = remote ]; then return 0; fi
-  if [ -n "${BUCK2_AUTO_IMAGE:-}" ]; then
-    [ -n "$image_digest" ] || fail "the project pins no [rbe] worker_image_digest to check $BUCK2_AUTO_IMAGE against"
-    docker image inspect "$BUCK2_AUTO_IMAGE" > /dev/null 2>&1 || docker pull -q "$BUCK2_AUTO_IMAGE" > /dev/null || fail "cannot pull $BUCK2_AUTO_IMAGE"
-    [ "$(docker image inspect -f '{{.Id}}' "$BUCK2_AUTO_IMAGE" 2> /dev/null)" = "$image_digest" ] \
-      || fail "$BUCK2_AUTO_IMAGE is not the farm's worker image ($image_digest, [rbe] worker_image_digest)"
+  if [ -z "${BUCK2_AUTO_IMAGE:-}" ]; then
+    say "not hermetic: result is not evidence (mode $mode without BUCK2_AUTO_IMAGE: actions run as processes of this host)"
+    if [ -n "${CI:-}" ] && [ "${CI:-}" != false ]; then fail "a CI job must set BUCK2_AUTO_IMAGE (pinned: tools/worker-image/image.id)"; fi
     return 0
   fi
-  say "not hermetic: result is not evidence (mode $mode without BUCK2_AUTO_IMAGE: actions run as processes of this host)"
-  if [ -n "${CI:-}" ] && [ "${CI:-}" != false ]; then fail "a CI job must set BUCK2_AUTO_IMAGE to the farm's worker image"; fi
+  [ -n "$image_digest" ] || fail "the project pins no [rbe] worker_image_digest"
+  [ -r "$here/worker-image/image.id" ] && own="$(tr -d '[:space:]' < "$here/worker-image/image.id")"
+  if [ "$BUCK2_AUTO_IMAGE" = pinned ]; then
+    node_image="$(pinned_image)" || exit 2
+  else
+    node_image="$BUCK2_AUTO_IMAGE"
+    docker image inspect "$node_image" > /dev/null 2>&1 || docker pull -q "$node_image" > /dev/null || fail "cannot pull $node_image"
+  fi
+  id="$(docker image inspect -f '{{.Id}}' "$node_image" 2> /dev/null)"
+  if [ "$id" = "$image_digest" ]; then return 0; fi
+  [ -n "$own" ] && [ "$id" = "$own" ] || fail "$node_image is $id: neither the farm's worker image ($image_digest) nor tools/worker-image/image.id"
+  if [ "$mode" = cache ]; then mode=local why="the node's image is tools/worker-image's, not yet the farm's, so it reads nothing of the farm"; fi
   return 0
 }
 

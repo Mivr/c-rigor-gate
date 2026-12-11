@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 15
     env:
       BUCK2_AUTO_MODE: local
+      BUCK2_AUTO_IMAGE: pinned
       BUCK2_AUTO_STATE: ${{ github.workspace }}/../buck2-auto
       BUCK2_BIN: ${{ github.workspace }}/../buck2
     steps:

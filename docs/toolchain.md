@@ -350,8 +350,10 @@ The node is upstream NativeLink (pinned release and sha256 in the script) with o
 each action in a directory that holds only the action's declared inputs, and it advertises the same platform properties. So
 the action keys are the farm's, and no action runs in the project tree, where it could read undeclared inputs. On the
 farm and on the node, tools and test binaries load the C library and the libraries of the host that runs them (see
-"Known limits"). Only a node in the farm's worker image is hermetic: `BUCK2_AUTO_IMAGE` names it, and buck2-auto checks its
-image Id against `[rbe] worker_image_digest`. Without it, actions run as processes of the host and can read its absolute
+"Known limits"). Only a node in a pinned worker image is hermetic: `BUCK2_AUTO_IMAGE` names it, and buck2-auto checks its image Id against
+`[rbe] worker_image_digest` (the farm's) or `tools/worker-image/image.id`. `BUCK2_AUTO_IMAGE=pinned` is the latter, the slim
+image of `tools/worker-image/Dockerfile`, loaded from the pre-release `tools-worker-image-<12 hex>` when docker lacks it. While it is not
+the farm's image, the node reads nothing of the farm (mode `cache` becomes `local`). Without it, actions run as processes of the host and can read its absolute
 paths, so buck2-auto prints "not hermetic: result is not evidence", and in a CI job (`CI` set) it fails.
 Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
 buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
