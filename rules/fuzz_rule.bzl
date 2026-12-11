@@ -107,7 +107,7 @@ def _run_script(ctx: AnalysisContext):
             # line of its own after libFuzzer's (an exit handler runs after it), so a forged line can only lower the count.
             'v="fail rc=$rc"',
             "ran=\"$(sed -n 's/^Done \\([0-9][0-9]*\\) runs in .*/\\1/p' \"$raw\" | sort -n | head -n 1)\"",
-            "grown=\"$(cd \"$work/grown\" && find . -maxdepth 1 -type f -exec sha1sum {} + | awk '{ n = $2; sub(\"^[.]/\", \"\", n); if ($1 == n) c++ } END { print c + 0 }')\" || exit 1",
+            "grown=\"$(cd \"$work/grown\" && find . -maxdepth 1 -type f -exec sha1sum {} + | awk '{ n = $2; n = substr(n, 3); if ($1 == n) c += 1 } END { print c + 0 }')\" || exit 1",
             'if [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "$grown" -gt 0 ] && [ -n "$ran" ] && [ "$ran" -le "$runs" ]; then v=pass; fi',
             'echo "$v" > "$verdict"',
             # The reproducer: libFuzzer's crash/timeout/oom/leak file (names are content hashes). A passing
