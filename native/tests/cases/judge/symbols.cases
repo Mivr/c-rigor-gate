@@ -451,9 +451,6 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-fuzz-fixed-environment/case/manifest.json
-data 217
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-fuzz-fixed-environment/case/policy/policy.toml
 data 313
 [global]
@@ -3064,30 +3061,31 @@ C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-deny/case
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-deny/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-deny/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-environment/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-environment/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-environment/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-environment/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-lookup/case/facts/002.json
-C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-lookup/case/manifest.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-lookup/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-lookup/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-lookup/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-memory/case/facts/002.json
-C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-memory/case/manifest.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-memory/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-memory/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-memory/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-paths/case/facts/002.json
-C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-paths/case/manifest.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-paths/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-paths/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-paths/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-removal/case/facts/002.json
-C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-removal/case/manifest.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-removal/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-removal/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-removal/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-sanitizer/case/facts/002.json
-C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-sanitizer/case/manifest.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-sanitizer/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-sanitizer/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-sanitizer/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks-linked/case/facts/002.json
-C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-hooks-linked/case/manifest.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks-linked/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-hooks-linked/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-hooks-linked/run
 C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-hooks/case/facts/000.json
@@ -3095,7 +3093,7 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks/case/facts/00
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-hooks/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-hooks/run
-C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-linked/case/manifest.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-linked/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-linked/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-linked/run
 C "symbols-android-missing/case/facts/002.json" symbols-kinds-data-driver/case/facts/099.json
