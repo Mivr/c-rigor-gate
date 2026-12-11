@@ -48,11 +48,16 @@ and two bytes of the page the library is loaded at, and that crashes only with r
 without `setarch -R` never finds it). Two cold runs must give the same reproducer and the same report: both byte for byte when both runs had
 the library at the same page. Otherwise the reproducer must match relative to the library: the function's page minus the library's page, and
 every other byte of the input exactly; the reports must then be equal apart from the three lines that name and print the reproducer
-(its sha1 name, which must be the sha1 of its own bytes, its bytes, and its Base64) (#661). The comparison is relative because the
+(its sha1 name, which must be the sha1 of its own bytes, its bytes, and its Base64) (#661). The comparison leaves out of each report
+only the first copy of the three lines its own crash file gives: the `reproducer: crash-<sha1>` line with that file's sha1, the byte line
+`0x..,` of exactly that file's bytes, and the `Base64:` line of exactly those bytes. Any other line stays in, a second byte line or a
+Base64 line of other bytes too (#663). The comparison is relative because the
 two runs may land on two kinds of worker whose fixed layouts place the library a few pages apart (seen: 2 pages); on each
 worker the run repeats byte for byte, and what must not change is where the crash is inside the library. The step also
 checks its own comparison: the whole library moved by 2 pages gives the same signature, while one page of shift inside the
-library, another library base, a write byte 8 apart, one more byte or another byte after it gives another.
+library, another library base, a write byte 8 apart, one more byte or another byte after it gives another. On every run, it checks
+the body comparison on planted reports made from the first one: with the three lines of the moved input in place of its own it is
+equal, and it differs with a Base64 line of other bytes in place of the own one, or with one more byte line of other bytes.
 
 The budget is a number of runs, so the action is deterministic and cacheable. The time limit S only stops a run that would
 outlast the grade (below, "The time limit, by tier"); such a run is the one case where the result depends on the worker's speed.

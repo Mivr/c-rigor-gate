@@ -120,8 +120,39 @@ aslr_moved() {
 }
 # aslr_named <report> <crash>: the report names its reproducer by the sha1 of the crash input's bytes
 aslr_named() { grep -qxF "reproducer: crash-$(sha1sum < "$2" | cut -d ' ' -f 1) (the crash output; feed it to the fuzz binary to replay)" "$1"; }
-# aslr_body <report>: the report without the lines that name and print its reproducer, which differ when the layout does
-aslr_body() { grep -v -E '^(reproducer: crash-[0-9a-f]{40} |0x[0-9a-f]{1,2},|Base64: )' "$1"; }
+# aslr_hex <crash>: the crash input's bytes as libFuzzer prints them on one line
+aslr_hex() { printf '0x%x,' $(od -An -v -tu1 "$1"); echo; }
+# aslr_lines <crash>: the three lines of a report that name and print this crash input: its sha1 name, its bytes, its Base64
+aslr_lines() {
+  echo "reproducer: crash-$(sha1sum < "$1" | cut -d ' ' -f 1) (the crash output; feed it to the fuzz binary to replay)"
+  aslr_hex "$1"
+  echo "Base64: $(base64 -w 0 < "$1")"
+}
+# aslr_printed <report> <crash>: the report holds the three lines of its own crash input
+aslr_printed() { [ "$(grep -cxF -f <(aslr_lines "$2") "$1")" = 3 ]; }
+# aslr_body <report> <crash>: the report without the first copy of each of the three lines of its own crash input; every other
+# line stays, a byte line or a Base64 line of other bytes too
+aslr_body() { awk 'NR == FNR { own[$0]; next } ($0 in own) && !seen[$0]++ { next } { print }' <(aslr_lines "$2") "$1"; }
+# aslr_same <report> <crash> <report> <crash>: the two reports are equal apart from the lines of each one's own crash input
+aslr_same() { [ "$(aslr_body "$1" "$2")" = "$(aslr_body "$3" "$4")" ]; }
+# aslr_relabel <report> <crash> <other crash> <out>: the report with the three lines of the crash input replaced by the other's
+aslr_relabel() {
+  awk 'FNR == 1 { f++ } f == 1 { from[FNR] = $0; next } f == 2 { to[from[FNR]] = $0; next } { print (($0 in to) ? to[$0] : $0) }' \
+    <(aslr_lines "$2") <(aslr_lines "$3") "$1" > "$4"
+}
+# aslr_planted: the body comparison on planted reports. The first report as the moved layout would print it is equal; with a
+# Base64 line of other bytes in place of its own, or with one more byte line of other bytes, it differs
+aslr_planted() {
+  local o="$out/aslr.1" oc="$out/aslrc.1" m="$out/aslr.layout" r="$out/aslr.relabel" w="$out/aslr.write"
+  aslr_printed "$o" "$oc" || fail "$CUR: the report does not print its reproducer's name, bytes and Base64" "$o"
+  aslr_relabel "$o" "$oc" "$m" "$r"
+  ! cmp -s "$o" "$r" || fail "$CUR: the planted report of the moved layout is the first report"
+  aslr_same "$o" "$oc" "$r" "$m" || fail "$CUR: the body comparison differs on the reproducer lines of another layout: $(diff "$o" "$r" | head -5)"
+  awk -v own="Base64: $(base64 -w 0 < "$m")" -v other="Base64: $(base64 -w 0 < "$w")" '{ print ($0 == own ? other : $0) }' "$r" > "$out/aslr.b64"
+  ! aslr_same "$o" "$oc" "$out/aslr.b64" "$m" || fail "$CUR: the body comparison misses a Base64 line of other bytes"
+  awk -v own="$(aslr_hex "$m")" -v other="$(aslr_hex "$w")" '{ print } $0 == own { print other }' "$r" > "$out/aslr.bytes"
+  ! aslr_same "$o" "$oc" "$out/aslr.bytes" "$m" || fail "$CUR: the body comparison misses one more byte line of other bytes"
+}
 # aslr_differs <file> <what>: fails unless the file's signature differs from the found input's
 aslr_differs() { [ "$(aslr_signature "$1")" != "$sig1" ] || fail "$CUR: the signature misses $2"; }
 
@@ -138,6 +169,7 @@ aslr_moved "$out/aslrc.1" 0 0 8 "$out/aslr.write"; aslr_differs "$out/aslr.write
 { cat "$out/aslrc.1"; printf 'a'; } > "$out/aslr.longer"; aslr_differs "$out/aslr.longer" "one more byte"
 { cat "$out/aslrc.1"; printf 'b'; } > "$out/aslr.otherb"
 [ "$(aslr_signature "$out/aslr.longer")" != "$(aslr_signature "$out/aslr.otherb")" ] || fail "$CUR: the signature misses a changed byte after the write byte"
+aslr_planted
 printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-aslr" >> "$scratch/aslr/fz_fuzz.c"
 build_out aslr_report2 "$pkg/aslr:fz[report]"
 "${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'fuzz_run' || fail "$CUR: the second cold run did not execute the fuzz action"
@@ -153,8 +185,9 @@ else
   [ "$sig1" = "$sig2" ] || fail "$CUR: the reproducer differs between cold runs relative to the C library: $sig1 against $sig2 (raw $raw)"
   aslr_named "$out/aslr.1" "$out/aslrc.1" || fail "$CUR: the first report does not name its own reproducer" "$out/aslr.1"
   aslr_named "$aslr_report2" "$aslr_crash2" || fail "$CUR: the second report does not name its own reproducer" "$aslr_report2"
-  [ "$(aslr_body "$out/aslr.1")" = "$(aslr_body "$aslr_report2")" ] ||
-    fail "$CUR: the report differs between cold runs beyond its reproducer: $(diff <(aslr_body "$out/aslr.1") <(aslr_body "$aslr_report2") | head -5)"
+  aslr_same "$out/aslr.1" "$out/aslrc.1" "$aslr_report2" "$aslr_crash2" ||
+    fail "$CUR: the report differs between cold runs beyond its reproducer: $(diff <(aslr_body "$out/aslr.1" "$out/aslrc.1") \
+      <(aslr_body "$aslr_report2" "$aslr_crash2") | head -5)"
   how="relative to the C library, on two layouts; the reports differ only where they name and print it"
 fi
 echo "  cold/cold: the same reproducer $how, $sig2 (raw $raw)"
