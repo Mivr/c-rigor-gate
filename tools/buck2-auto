@@ -219,6 +219,16 @@ stop_node() {
   rm -f "$state/node.port" "$state/node.key"
 }
 
+# close_inherited: the node passes every descriptor it inherits to the actions it runs, as a farm worker never does (selftest/ctest.sh
+# counts them), so the subshell that starts it closes all but 0, 1 and 2
+close_inherited() {
+  local fd
+  for fd in $(ls /proc/$BASHPID/fd); do
+    [ "$fd" -gt 2 ] && eval "exec $fd>&-" 2> /dev/null
+  done
+  return 0
+}
+
 start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
@@ -236,7 +246,7 @@ start_node() {
       -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /usr/local/bin/buck2-auto-nativelink \
       "$BUCK2_AUTO_IMAGE" "$state/node.json5" > "$state/node.container" 2> "$state/node.log" || fail "docker run failed: $(tail -c 300 "$state/node.log")"
   else
-    setsid "$nativelink" "$state/node.json5" > "$state/node.log" 2>&1 < /dev/null &
+    (close_inherited; exec setsid "$nativelink" "$state/node.json5" > "$state/node.log" 2>&1 < /dev/null) &
   fi
   echo "$public" > "$state/node.port"
   for tries in $(seq 1 30); do
