@@ -27,6 +27,10 @@ data 34
 M 100644 inline build-duplicate-unprintable-key/case/status.json
 data 48
 {"query":"ok","\u0378\u1680":1,"\u0378\u1680":2}
+M 100644 inline build-duplicate-unprintable-key/note
+data 268
+Changed (R1, group R): a quoted text writes a code point past ASCII as it is, unless the gate's own list of invisible characters and non-characters has it (docs/judges.md, "Quoted texts"). The unassigned U+0378 is now written as it is; U+1680, a space, stays escaped.
+
 M 100644 inline build-exit-float-zero/case/status.json
 data 176
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0.0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": false, "outcomes": [["//a:t", "built"]]}}}
@@ -316,12 +320,12 @@ data 2
 2
 
 M 100644 inline build-duplicate-unprintable-key/stderr
-data 70
-rigor: internal error: ValueError: duplicate JSON key: '\u0378\u1680'
+data 66
+rigor: internal error: ValueError: duplicate JSON key: '͸\u1680'
 
 M 100644 inline build-duplicate-unprintable-key/work/out.json
-data 163
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: duplicate JSON key: '\\u0378\\u1680'"},"status":"FAIL"}
+data 162
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: duplicate JSON key: '\u0378\\u1680'"},"status":"FAIL"}
 
 M 100644 inline build-exit-float-zero/exit
 data 2
