@@ -3360,6 +3360,45 @@ M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/note
 data 168
 #431: the gate at 64b6e93 killed only the process group of the test binary, so a process of the test in a session of its own kept running after the record was written.
 
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/case/base
+data 1
+
+
+M 100755 inline group-a-self-starved-test-is-a-timeout-at-the-limit/case/bin
+data 168
+#!/bin/sh
+if grep -q '^hang$' "$0"; then for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do (while :; do :; done) & done; while :; do :; done; fi
+echo '{}' > "$4"
+exit 0
+
+M 100755 inline group-a-self-starved-test-is-a-timeout-at-the-limit/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/case/m
+data 5
+hang
+
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/cpu
+data 106
+8 fifteen busy children of the test share one processor with it until the gate stops them, for up to 50 s
+
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/note
+data 157
+#570: the gate at f593ea0 took a test that kept its own processes waiting for one processor for a busy worker after 10 times its limit, and wrote no record.
+
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/run
+data 345
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+cpu=$(taskset -pc $$ | sed 's/.*: //; s/[,-].*//')
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp taskset -c "$cpu" "$BIN/mutate_tool" linkrun-batch --baseline 1 base --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/case/base
 data 1
 
@@ -12114,6 +12153,18 @@ data 2
 0
 
 M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/case/o.json
+data 76
+{"runs":{"t":{"limit":"adaptive","rc":-9,"results":null,"timed_out":true}}}
+
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/exit
+data 2
+0
+
+M 100644 inline group-a-self-starved-test-is-a-timeout-at-the-limit/unseen
 data 11
 d work/tmp
 

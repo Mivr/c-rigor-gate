@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "test_run.h"
 
 #include "buffer.h"
@@ -11,10 +13,13 @@
 #include "tool_error.h"
 
 #include <stdio.h>
+#include <sys/resource.h>
+#include <sys/time.h>
 
 const double test_run_longest = 180;
 static const double baseline_factor = 20;
 static const double shortest_limit = 5;
+static const double microseconds = 1e6;
 
 struct run_files {
     const char *binary;
@@ -76,14 +81,29 @@ static bool refuse_starved(struct work work, const struct timed_process *process
     return tool_exit(work, &message);
 }
 
+static double seconds_of(struct timeval time)
+{
+    return (double)time.tv_sec + (double)time.tv_usec / microseconds;
+}
+
+static double children_processor(void)
+{
+    struct rusage usage;
+    if (getrusage(RUSAGE_CHILDREN, &usage) != 0) {
+        return 0;
+    }
+    return seconds_of(usage.ru_utime) + seconds_of(usage.ru_stime);
+}
+
 static bool run_binary(struct work work, const struct run_files *files, struct test_run *run)
 {
     const char *const arguments[] = {files->binary, "--seed", "1", "--out", files->results, NULL};
     struct timed_process process = {.limit = run->limit};
+    double processor_before = children_processor();
     if (!timed_process_run(work, arguments, &process)) {
         return false;
     }
-    if (process.starved) {
+    if (process.starved && children_processor() - processor_before < process.limit) {
         return refuse_starved(work, &process);
     }
     if (!read_results(work, files->results, run)) {
