@@ -8,9 +8,10 @@
 #   5. --stop puts the user's file back and stops the daemon when a .buckconfig.local of buck2-auto is left.
 #   6. Two runs in one project take turns.
 #   7. A node image is checked by the content docker saves, against pins read from BUCK2_AUTO_PIN_REF and not from the tree (needs docker).
-#   8. The node is two containers under two uids: the worker never sees the store's files, uses no port of the host and no worker API
-#      but with its key, no action result an action sends is served, and nothing an action leaves outlives its run (needs docker and
-#      the NativeLink release, which buck2-auto fetches).
+#   8. The node is two containers: the worker never sees the store's files; real actions run as the action user with no capability,
+#      cannot reach the worker's key or memory, any address of the host or the worker API, and no output of theirs brings a private key
+#      into a result or the CAS; no action result an action sends is served, and nothing an action leaves outlives its run, queued
+#      actions included (needs docker and the NativeLink release, which buck2-auto fetches).
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/buck2_auto_test.XXXXXX")" || exit 2
@@ -163,12 +164,12 @@ else
   check "a tar that holds manifest.json and ./manifest.json is refused" '[ -z "$(saved_image_config "$scratch/image/twice.tar")" ]'
 
   # 8. The node's split (needs the NativeLink release, which buck2-auto fetches into its state): the store (CAS, AC, scheduler) and the
-  #    worker are two containers under two uids, the worker never sees the store's files, an action can use no port of the store's
-  #    worker API and reach no port of the host, the node serves no action result an action sends it, and every run gets a new worker,
-  #    removed when the run ends, so nothing an action leaves behind outlives its run, read-only directories included. An action is stood in for by a process of the
-  #    worker container, under its user.
+  #    worker are two containers, the worker never sees the store's files, and real actions sent to the node run as the action user with
+  #    no capability, so they cannot read the worker's key or memory, reach no address of the host and no worker API, and nothing they
+  #    send or leave behind outlives the run: no action result, no file, no process, and no queued action, which a store holding one is
+  #    started again for. The worker's key is issued for each run and valid for 2 hours.
   mkdir -p "$scratch/node/root"
-  for program in /bin/sh /usr/bin/find /bin/sleep /usr/bin/setsid /bin/mkdir /bin/chmod /usr/bin/curl; do
+  for program in /bin/sh /usr/bin/find /bin/sleep /usr/bin/setsid /bin/mkdir /bin/chmod /bin/cat /bin/ln /usr/bin/curl /usr/bin/setpriv; do
     for file in "$program" $(ldd "$program" 2> /dev/null | grep -oE '/[^ ]+'); do
       mkdir -p "$scratch/node/root$(dirname "$file")" && cp -L "$file" "$scratch/node/root$file"
     done
@@ -184,63 +185,148 @@ else
   code=$?
   check "the node starts as a store and a worker" '[ "$code" = 0 ]'
   [ "$code" = 0 ] || cat "$scratch/err"
-  name="buck2-auto-$(printf '%s' "$BUCK2_AUTO_STATE" | sha256sum | cut -c1-12)"
-  store_uid="$(docker inspect -f "{{.Config.User}}" "$name-store" | cut -d: -f1)" worker_uid="$(docker inspect -f "{{.Config.User}}" "$name-worker" | cut -d: -f1)"
-  check "the store and the worker run under two uids" '[ -n "$store_uid" ] && [ -n "$worker_uid" ] && [ "$store_uid" != "$worker_uid" ]'
-  mounts="$(docker inspect -f "{{range .Mounts}}{{.Source}} {{end}}" "$name-worker")"
-  check "the worker sees nothing of the store's files" '[ -n "$mounts" ] && ! grep -q "$BUCK2_AUTO_STATE/store" <<< "$mounts"'
-  docker exec "$name-worker" /bin/sh -c "mkdir -p '$BUCK2_AUTO_STATE/store/ac' && echo planted > '$BUCK2_AUTO_STATE/store/ac/planted'" 2> /dev/null
-  check "an action's write into the action cache fails or is not seen by the store" \
-    '[ -z "$(find "$BUCK2_AUTO_STATE/store" -name planted)" ]'
-  workers="$(cat "$BUCK2_AUTO_STATE/node.workers")" public="$(cat "$BUCK2_AUTO_STATE/node.port")"
-  docker exec "$name-worker" /usr/bin/curl -s -m 5 --http2-prior-knowledge -o /dev/null "http://$name-store:$workers/"
-  plain=$?
-  docker exec "$name-worker" /usr/bin/curl -sk -m 5 --http2 -o /dev/null "https://$name-store:$workers/"
-  keyless=$?
-  docker run --rm --network "$name-internal" --user "$(id -u)" -v "$BUCK2_AUTO_STATE/tls:/keys:ro" --entrypoint /usr/bin/curl "buck2-auto-node:$$" \
-    -sk -m 5 --http2 --cert /keys/client.pem --key /keys/client.key -o /dev/null "https://$name-store:$workers/"
+  state="$BUCK2_AUTO_STATE" name="buck2-auto-$(printf '%s' "$BUCK2_AUTO_STATE" | sha256sum | cut -c1-12)"
+  workers="$(cat "$state/node.workers")" public="$(cat "$state/node.port")"
+  # node_action NAME SCRIPT SECONDS [OUTPUT...]: SCRIPT run by sh -c as an action of the node, with no input, the output paths OUTPUT and
+  # never cached; the Execute call waits at most SECONDS and prints its grpc-status ("conn" when it gave up)
+  node_action() {
+    (. tools/reapi.sh
+      name="$1" script="$2" seconds="$3"
+      shift 3
+      endpoint="http://127.0.0.1:$public"
+      command="$(field_bytes 1 "$(str_hex /bin/sh)")$(field_bytes 1 "$(str_hex -c)")$(field_bytes 1 "$(str_hex "$script")")"
+      for output in "$@"; do command+="$(field_bytes 7 "$(str_hex "$output")")"; done
+      command_digest="$(digest_hex "$(sha_hex "$command")" $(( ${#command} / 2 )))"
+      action="$(field_bytes 1 "$command_digest")$(field_bytes 2 "$(digest_hex "$empty_sha" 0)")$(field_varint 7 1)$(field_bytes 9 "$(str_hex "$name $$")")"
+      action_digest="$(digest_hex "$(sha_hex "$action")" $(( ${#action} / 2 )))"
+      grpc_call "$endpoint" ContentAddressableStorage/BatchUpdateBlobs "$(field_bytes 2 "$(field_bytes 1 "$command_digest")$(field_bytes 2 "$command")")$(field_bytes 2 "$(field_bytes 1 "$action_digest")$(field_bytes 2 "$action")")" \
+        "$scratch/upload-$name" 10 > /dev/null
+      grpc_call "$endpoint" Execution/Execute "$(field_varint 3 1)$(field_bytes 6 "$action_digest")" "$scratch/execute-$name" "$seconds")
+  }
+  # a listener on every address of the host, IPv4 and IPv6, that the action tries
+  listen_port="$(cd "$scratch" && for port in $(seq 39200 39300); do (: < "/dev/tcp/127.0.0.1/$port") 2> /dev/null || { echo "$port"; break; }; done)"
+  printf '{ stores: [], servers: [{ listener: { http: { socket_address: "[::]:%s" } }, services: { health: {} } }] }\n' "$listen_port" > "$scratch/listen.json5"
+  ("${BUCK2_AUTO_TEST_NATIVELINK:-$state/nativelink-1.9.4/nativelink}" "$scratch/listen.json5" > "$scratch/listen.log" 2>&1 < /dev/null & echo $! > "$scratch/listen.pid")
+  bridge="br-$(docker network inspect -f '{{.Id}}' "$name-internal" | cut -c1-12)"
+  addresses="127.0.0.1:$public 127.0.0.1:$listen_port"
+  for address in $(ip -o -4 addr show | awk '$2 != "lo" { sub(/\/.*/, "", $4); print $4 }'); do addresses+=" $address:$listen_port"; done
+  for address in $(ip -o -6 addr show scope global | awk '{ sub(/\/.*/, "", $4); print $4 }'); do addresses+=" [$address]:$listen_port"; done
+  for address in $(ip -o -6 addr show dev "$bridge" 2> /dev/null | awk '{ sub(/\/.*/, "", $4); print $4 }'); do addresses+=" [$address%25eth0]:$listen_port"; done
+  reachable=0
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    curl -s -m 1 -o /dev/null "http://$(ip -o -4 addr show | awk '$2 != "lo" { sub(/\/.*/, "", $4); print $4; exit }'):$listen_port/status" && { reachable=1; break; }
+    sleep 0.2
+  done
+  check "the host's listener answers on the host's own address" '[ "$reachable" = 1 ]'
+  check "the internal network has no gateway, so no IPv4 address of the host is on it" \
+    '! docker network inspect -f "{{json .IPAM.Config}}" "$name-internal" | grep -q Gateway && [ "$(docker network inspect -f "{{.Internal}} {{.EnableIPv6}}" "$name-internal")" = "true false" ]'
+  probe="$state/worker/probe"
+  code="$(node_action probe "
+    {
+      while read -r field value rest; do case \"\$field\" in Uid:|Gid:|CapInh:|CapPrm:|CapEff:|CapBnd:|CapAmb:|NoNewPrivs:) echo \"\$field \$value\" ;; esac; done < /proc/self/status
+      if cat '$state/worker-tls/ca.pem' > /dev/null 2>&1; then echo 'keys read'; else echo 'keys refused'; fi
+      for process in /proc/[0-9]*; do case \"\$(cat \"\$process/cmdline\" 2> /dev/null)\" in /usr/local/bin/buck2-auto-nativelink*) worker=\${process#/proc/} ;; esac; done
+      if cat \"/proc/\$worker/root$state/worker-tls/ca.pem\" > /dev/null 2>&1; then echo 'root read'; else echo 'root refused'; fi
+      echo \"worker \$worker\"
+      if (: < \"/proc/\$worker/mem\") 2> /dev/null; then echo 'mem opened'; else echo 'mem refused'; fi
+      if cat \"/proc/\$worker/environ\" > /dev/null 2>&1; then echo 'environ read'; else echo 'environ refused'; fi
+      if cat '$state/worker/cas/'* > /dev/null 2>&1 || [ -n \"\$(find '$state/worker/cas' -type f 2> /dev/null)\" ]; then echo 'cas read'; else echo 'cas refused'; fi
+      for address in $addresses; do curl -sg -m 2 -o /dev/null \"http://\$address/\"; echo \"address \$address \$?\"; done
+      curl -s -m 5 --http2-prior-knowledge -o /dev/null 'http://$name-store:$workers/'; echo \"plain \$?\"
+      curl -sk -m 5 --http2 -o /dev/null 'https://$name-store:$workers/'; echo \"keyless \$?\"
+      mkdir -p '$state/worker/ro/locked' && echo x > '$state/worker/ro/locked/f' && chmod 000 '$state/worker/ro/locked' && chmod 500 '$state/worker/ro'
+      setsid sleep 300 < /dev/null > /dev/null 2>&1 &
+      echo 'done'
+    } > '$probe' 2>&1" 60)"
+  echo "the probe action: grpc-status $code"
+  sed 's/^/  probe: /' "$probe" 2> /dev/null | grep -v "^  probe: address .* [1-9][0-9]*$"
+  check "an action runs as the action user, not the store's or the worker's, with no capability and no new privileges" \
+    'grep -qx "Uid: ${BUCK2_AUTO_ACTION_UID:-64000}" "$probe" && grep -qx "CapBnd: 0000000000000000" "$probe" && grep -qx "CapEff: 0000000000000000" "$probe" \
+      && grep -qx "CapPrm: 0000000000000000" "$probe" && grep -qx "CapAmb: 0000000000000000" "$probe" && grep -qx "NoNewPrivs: 1" "$probe" && grep -qx done "$probe"'
+  nativelink_pid="$(docker top "$name-worker" -o pid,args | awk '/buck2-auto-nativelink/ { print $1; exit }')"
+  echo "the worker's NativeLink: $(grep -E '^(Uid|CapEff|CapBnd|CapAmb):' "/proc/$nativelink_pid/status" 2> /dev/null | tr -s '\t\n' '  ')"
+  check "the worker's NativeLink runs as the invoking user with SETUID, SETGID, SETPCAP and DAC_OVERRIDE only, its bounding set too" \
+    'grep -q "^Uid:[[:space:]]*$(id -u)[[:space:]]" "/proc/$nativelink_pid/status" && grep -qx "CapEff:[[:space:]]*00000000000001c2" "/proc/$nativelink_pid/status" \
+      && grep -qx "CapBnd:[[:space:]]*00000000000001c2" "/proc/$nativelink_pid/status"'
+  check "an action cannot reach the worker's keys, directly or through /proc of NativeLink, nor open NativeLink's memory or environment, nor read the worker's CAS" \
+    'grep -qx "keys refused" "$probe" && grep -qx "root refused" "$probe" && grep -q "^worker [0-9]" "$probe" && grep -qx "mem refused" "$probe" \
+      && grep -qx "environ refused" "$probe" && grep -qx "cas refused" "$probe"'
+  check "the worker's key is gone once it has registered, before any action" '[ ! -e "$state/worker-tls/client.key" ] && [ -s "$state/worker-tls/client.pem" ]'
+  # outputs that name the worker's key, by a link, a linked directory, .., an absolute path or /proc: none brings a private key into a
+  # result or the CAS
+  key="$state/worker-tls/client.key" find_worker='for process in /proc/[0-9]*; do case "$(cat "$process/cmdline" 2> /dev/null)" in /usr/local/bin/buck2-auto-nativelink*) worker=${process#/proc/} ;; esac; done'
+  echo "not the action user's" > "$state/worker/owned" && chmod 0400 "$state/worker/owned"
+  node_action file_links "$find_worker
+    ln -s '$key' file; mkdir dir; ln -s '$key' dir/key; ln -s \"/proc/\$worker/root$key\" root
+    if ln '$state/worker/owned' hard 2> /dev/null; then echo 'hard linked' > '$state/worker/hard'; else echo 'hard refused' > '$state/worker/hard'; fi" \
+    30 file dir root hard > "$scratch/file_links.status"
+  node_action directory_links "$find_worker
+    ln -s '$state/worker-tls' linked; ln -s \"/proc/\$worker/root$state/worker-tls\" rootdir; ln -s \"/proc/\$worker/cwd\" cwd" 15 linked rootdir cwd \
+    > "$scratch/directory_links.status"
+  node_action paths "true" 30 "../../../../worker-tls/client.key" "../../../worker-tls/client.key" "../../../../../worker-tls/client.key" \
+    "out/../../../../../worker-tls/client.key" "$key" "/proc/1/root$key" "/proc/1/cwd/../../worker-tls/client.key" > "$scratch/paths.status"
+  echo "outputs naming the worker's key: grpc-status $(cat "$scratch/file_links.status") (file links), $(cat "$scratch/directory_links.status") (directory links), $(cat "$scratch/paths.status") (paths)"
+  check "a hard link to a file of the worker that the action cannot read fails (fs.protected_hardlinks, which buck2-auto requires)" \
+    '[ "$(cat /proc/sys/fs/protected_hardlinks)" = 1 ] && [ "$(cat "$state/worker/hard" 2> /dev/null)" = "hard refused" ]'
+  leaked="$(grep -rlaF "PRIVATE KEY" "$state/store/cas" "$state/worker/cas" "$scratch"/execute-*.body 2> /dev/null)"
+  check "no output that names the worker's key brings a private key into a result or the CAS" \
+    '[ -e "$scratch/execute-file_links.body" ] && [ -e "$scratch/execute-paths.body" ] && [ -z "$leaked" ]'
+  check "an action reaches no address of the host, IPv4 or IPv6, loopback or not, the listener's and Buck2's ports included" \
+    '[ "$(grep -c "^address " "$probe")" -ge 4 ] && ! grep -q "^address .* 0$" "$probe"'
+  check "an action cannot use the store's worker API without the key, which the store asks for (TLS)" \
+    'grep -q "^plain [0-9]" "$probe" && ! grep -qE "^plain (0|6|7)$" "$probe" && grep -q "^keyless [0-9]" "$probe" && ! grep -qE "^keyless (0|6|7|28)$" "$probe"'
+  curl -sk -m 5 --http2 --cert "$state/tls/host.pem" --key "$state/tls/host.key" --resolve "$name-store:$workers:127.0.0.1" -o /dev/null "https://$name-store:$workers/"
   keyed=$?
-  echo "worker API: curl exit $plain without TLS, $keyless with TLS and no key, $keyed with the worker's key"
-  check "an action cannot use the store's worker API: the worker's key is gone, and without it the store refuses (TLS)" \
-    'docker exec "$name-worker" /bin/sh -c "[ ! -e $BUCK2_AUTO_STATE/worker-tls/client.key ]" && [ "$plain" != 0 ] && [ "$plain" != 6 ] \
-      && [ "$plain" != 7 ] && [ "$keyless" != 0 ] && [ "$keyless" != 6 ] && [ "$keyless" != 7 ] && [ "$keyless" != 28 ] && [ "$keyed" = 0 ]'
-  docker exec "$name-worker" /usr/bin/curl -s -m 5 -o /dev/null "http://127.0.0.1:$public/"
-  loopback=$?
-  echo "host 127.0.0.1 from an action: curl exit $loopback"
-  check "an action reaches no port of the host's 127.0.0.1: the worker's only network is internal" \
-    '[ "$loopback" = 7 ] && [ "$(docker inspect -f "{{range \$net, \$conf := .NetworkSettings.Networks}}{{\$net}} {{end}}" "$name-worker")" = "$name-internal " ] \
-      && [ "$(docker network inspect -f "{{.Internal}}" "$name-internal")" = true ]'
-  docker exec "$name-worker" /bin/sh -c "mkdir -p '$BUCK2_AUTO_STATE/worker/ro/locked' && echo x > '$BUCK2_AUTO_STATE/worker/ro/locked/f' \
-    && chmod 000 '$BUCK2_AUTO_STATE/worker/ro/locked' && chmod 500 '$BUCK2_AUTO_STATE/worker/ro'"
+  check "a client with a key of the node's CA reaches the worker API" '[ "$keyed" = 0 ]'
+  start="$(date -u -d "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -startdate | cut -d= -f2)" +%s)"
+  end="$(date -u -d "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -enddate | cut -d= -f2)" +%s)"
+  fingerprint="$(openssl x509 -in "$state/worker-tls/client.pem" -noout -fingerprint -sha256)"
+  check "the worker's key is valid for 2 hours from its run" '[ $(( end - start )) -le 7260 ] && [ "$end" -gt "$(date +%s)" ]'
+  store_uid="$(docker inspect -f "{{.Config.User}}" "$name-store" | cut -d: -f1)"
+  mounts="$(docker inspect -f "{{range .Mounts}}{{.Source}} {{end}}" "$name-worker")"
+  check "the worker sees nothing of the store's files, and the store's uid is not the actions'" \
+    '[ -n "$mounts" ] && ! grep -q "$state/store" <<< "$mounts" && [ "$store_uid" = "$(id -u)" ] && [ "$store_uid" != "${BUCK2_AUTO_ACTION_UID:-64000}" ]'
+  node_action planted "mkdir -p '$state/store/ac' && echo planted > '$state/store/ac/planted'" 30 > /dev/null
+  check "an action's write into the action cache fails or is not seen by the store" '[ -z "$(find "$state/store" -name planted)" ]'
   planted=()
-  for port in "$(cat "$BUCK2_AUTO_STATE/node.port")" "$(cat "$BUCK2_AUTO_STATE/node.workers")"; do
+  for port in "$public" "$workers"; do
     planted+=("$(. tools/reapi.sh
       action="$(digest_hex "$(sha_hex "$(str_hex "planted $port")")" 0)"
       grpc_call "http://127.0.0.1:$port" ActionCache/UpdateActionResult "$(field_bytes 2 "$action")$(field_bytes 3 "$(field_varint 4 7)")" \
         "$scratch/update" 5 > /dev/null
       echo "$action")")
   done
-  docker exec -d "$name-worker" /usr/bin/setsid /bin/sleep 300
   left=""
   for _ in 1 2 3 4 5 6 7 8 9 10; do left="$(docker top "$name-worker" -o pid,args | awk '/sleep 300/ { print $1 }')"; [ -n "$left" ] && break; sleep 0.2; done
-  worker="$(docker inspect -f '{{.Id}}' "$name-worker")"
+  # an action still running and one queued behind it when the run ends: neither may run in the next run's worker
+  node_action running "sleep 60" 2 > /dev/null
+  node_action carried "{ cat '$state/worker-tls/client.key' || echo 'no key'; } > '$state/worker/carried' 2>&1" 2 > /dev/null
+  worker="$(docker inspect -f '{{.Id}}' "$name-worker")" store="$(docker inspect -f '{{.Id}}' "$name-store")"
   BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto --node 2> "$scratch/err"
   code=$?
-  check "read-only directories an action leaves do not stop the next run, which empties them" '[ "$code" = 0 ] && [ ! -e "$BUCK2_AUTO_STATE/worker/ro" ]'
+  sleep 3
+  check "read-only directories an action leaves do not stop the next run, which empties them" '[ "$code" = 0 ] && [ ! -e "$state/worker/ro" ]'
   check "a process an action leaves behind is gone at the next run, which has a new worker" \
     '[ -n "$left" ] && [ ! -d "/proc/$left" ] && [ "$(docker inspect -f "{{.Id}}" "$name-worker")" != "$worker" ]'
+  check "an action left queued or running by a run does not run in the next one: the store that held it was started again" \
+    '[ ! -e "$state/worker/carried" ] && [ "$(docker inspect -f "{{.Id}}" "$name-store")" != "$store" ]'
+  check "each run's worker has a new key" '[ "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -fingerprint -sha256)" != "$fingerprint" ]'
   served=""
   for action in "${planted[@]}"; do
     served+="$(. tools/reapi.sh
-      grpc_call "http://127.0.0.1:$(cat "$BUCK2_AUTO_STATE/node.port")" ActionCache/GetActionResult "$(field_bytes 2 "$action")" "$scratch/get" 5) "
+      grpc_call "http://127.0.0.1:$(cat "$state/node.port")" ActionCache/GetActionResult "$(field_bytes 2 "$action")" "$scratch/get" 5) "
   done
   check "an action result an action sends to any port of the node is not served at the next run" '[ "$served" = "5 5 " ]'
+  store="$(docker inspect -f '{{.Id}}' "$name-store")"
+  BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto --node 2> "$scratch/err"
+  check "an idle store is reused" '[ "$(docker inspect -f "{{.Id}}" "$name-store")" = "$store" ]'
   : > "$scratch/log"
   BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto exit 0 2> "$scratch/err"
   check "the worker is gone when a run ends" 'grep -q "^run ours" "$scratch/log" && [ -z "$(docker ps -aq --filter "name=^$name-worker\$")" ]'
+  kill "$(cat "$scratch/listen.pid")" 2> /dev/null
   tools/buck2-auto --stop 2> /dev/null
   check "--stop leaves no container and no file of the action user" \
-    '[ -z "$(docker ps -aq --filter "name=^$name-")" ] && [ -z "$(find "$BUCK2_AUTO_STATE" ! -user "$(id -u)")" ]'
+    '[ -z "$(docker ps -aq --filter "name=^$name-")" ] && [ -z "$(find "$state" ! -user "$(id -u)")" ]'
   unset BUCK2_AUTO_PIN_REF BUCK2_AUTO_MODE BUCK2_AUTO_IMAGE BUCK2_AUTO_JOBS
   docker rmi -f "buck2-auto-node:$$" > /dev/null 2>&1
 
