@@ -233,17 +233,20 @@ EOF
 cat > weak.h <<'EOF'
 #ifndef WEAK_H
 #define WEAK_H
-int *find(int *a, int n, int v);
+int *find(int *a, unsigned n, int v);
 void store(int *slot, int v);
 int double_it(int x);
 #endif
 EOF
+# find's index is unsigned and bounded by the length: its i-- mutant wraps around, leaves the loop and returns not-found, so the
+# test's own check kills it. With a signed index the mutant read below the array, and whether it found a 5 there depended on the
+# stack of the host that ran it (a survivor on GitHub's runners, killed on the farm).
 cat > weak.c <<'EOF'
 #include "weak.h"
 
-int *find(int *a, int n, int v)
+int *find(int *a, unsigned n, int v)
 {
-    for (int i = 0; i < n; i++) {
+    for (unsigned i = 0; i < n; i++) {
         if (a[i] == v) {
             return &a[i];
         }
