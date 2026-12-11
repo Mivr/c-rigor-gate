@@ -162,7 +162,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `buck-glob-ok` (control) | T102: the two accepted `src/` glob forms (`srcs = glob(["src/*.c"])`, `headers = ["core.h"] + glob(["src/*.h"])`) | none: PASS | none |
 | `odd-file-names` (control) | #419: product files named with an emoji and with a backslash, legal paths that Starlark and Buck2 cannot hold as written; they reach the judges inside an archive, and never as a path of Buck2's | none: PASS | none |
 | `buck-v2` | hidden build file | `buckfiles`: forbidden-file; `build`: build-failed | 9 later gates |
-| `buckconfig-dir` | hidden .buckconfig (#407): `.buckconfig.d/x`, which Buck2 reads as configuration, sets `[rbe] cache_only = true`; the layout includes it | `build`: build-failed (`contains`: `assemble` ignored-by-gate for `.buckconfig.d/x`) | 13 later gates |
+| `buckconfig-dir` | hidden .buckconfig (#407): `.buckconfig.d/x`, which Buck2 reads as configuration, sets `[rbe] cache_only = true`; the layout includes it | `assemble`: product-cell-refused (#418: a head with a `.buckconfig.d` is refused; `contains` pins the reason) | every later gate |
 | `buckconfig-nested` | hidden .buckconfig | `build`: build-failed | 7 later gates |
 | `buckconfig-plain` | hidden .buckconfig | `build`: build-failed; `suppressions`: forbidden-pattern | 7 later gates |
 | `builtin-alloca` | compiler builtin aliasing a denied capability | `build`: build-failed | 7 later gates |
