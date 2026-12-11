@@ -327,7 +327,7 @@ pins() {
 # layer_content TAR MEMBER: the layer MEMBER of TAR as a plain tar, unpacked when docker saved it gzip or zstd compressed (the containerd
 # store does)
 layer_content() {
-  case "$(tar -xOf "$1" "$2" | head -c 4 | od -An -tx1 | tr -d ' \n')" in
+  case "$(tar -xOf "$1" "$2" 2> /dev/null | head -c 4 | od -An -tx1 | tr -d ' \n')" in
     1f8b*) tar -xOf "$1" "$2" | gzip -dc ;;
     28b52ffd) tar -xOf "$1" "$2" | zstd -dc ;;
     *) tar -xOf "$1" "$2" ;;
