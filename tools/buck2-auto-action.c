@@ -34,7 +34,7 @@ struct ownership {
     uid_t from_uid;
     uid_t to_uid;
     gid_t to_gid;
-    int directories_only;
+    int giving;
 };
 
 static volatile sig_atomic_t received_signal;
@@ -77,11 +77,8 @@ static int apply_setting(struct configuration *configuration, const char *name, 
             continue;
         }
         configuration->settings_seen |= 1u << index;
-        if (index == 0) {
-            return copy_path(configuration->work_root, value);
-        }
-        if (index == 1) {
-            return copy_path(configuration->uid_ledger, value);
+        if (index < 2) {
+            return copy_path(index == 0 ? configuration->work_root : configuration->uid_ledger, value);
         }
         return read_number(value, numbers[index]);
     }
@@ -164,7 +161,7 @@ static int open_operation(const struct configuration *configuration)
     struct stat status;
     read_operation_name(configuration->work_root, operation_name);
     int root = open(configuration->work_root, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-    int operation = root < 0 ? -1 : openat(root, operation_name, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    int operation = root < 0 || fchmod(root, 0711) != 0 ? -1 : openat(root, operation_name, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
     if (root >= 0) {
         close(root);
     }
@@ -174,71 +171,49 @@ static int open_operation(const struct configuration *configuration)
     return operation;
 }
 
-static unsigned long read_claim_hint(int ledger)
-{
-    char text[32] = {0};
-    unsigned long hint = 0;
-    int descriptor = openat(ledger, "next", O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    if (descriptor < 0) {
-        return 0;
-    }
-    ssize_t length = read(descriptor, text, sizeof text - 1);
-    close(descriptor);
-    if (length <= 0 || read_number(text, &hint) != 0 || hint >= uid_range) {
-        return 0;
-    }
-    return hint;
-}
-
-static void write_claim_hint(int ledger, unsigned long hint)
-{
-    char text[32];
-    char temporary[48];
-    int length = snprintf(text, sizeof text, "%lu", hint);
-    snprintf(temporary, sizeof temporary, "next.%lu", hint);
-    int descriptor = openat(ledger, temporary, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
-    if (descriptor < 0) {
-        return;
-    }
-    int written = write(descriptor, text, (size_t)length) == length;
-    close(descriptor);
-    if (!written || renameat(ledger, temporary, ledger, "next") != 0) {
-        unlinkat(ledger, temporary, 0);
-    }
-}
-
 static uid_t claim_uid(const struct configuration *configuration)
 {
-    char name[32];
-    int ledger = open(configuration->uid_ledger, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-    if (ledger < 0) {
-        refuse("cannot open its uid ledger");
+    int ledger = open(configuration->uid_ledger, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    off_t claimed = ledger >= 0 && write(ledger, "u", 1) == 1 ? lseek(ledger, 0, SEEK_CUR) : -1;
+    if (ledger >= 0) {
+        close(ledger);
     }
-    for (unsigned long offset = read_claim_hint(ledger); offset < uid_range; offset++) {
-        snprintf(name, sizeof name, "%lu", offset);
-        if (mkdirat(ledger, name, 0700) == 0) {
-            write_claim_hint(ledger, offset + 1);
-            close(ledger);
-            return (uid_t)(configuration->first_uid + offset);
-        }
-        if (errno != EEXIST) {
-            break;
-        }
+    if (claimed < 1 || claimed > uid_range) {
+        refuse("has no uid left for the action");
     }
-    refuse("has no uid left for the action");
+    return (uid_t)(configuration->first_uid + (unsigned long)claimed - 1);
 }
 
-static int owner_changes(const struct stat *status, const struct ownership *ownership)
+static mode_t readable_by_all(mode_t mode)
 {
-    return ownership->directories_only ? S_ISDIR(status->st_mode) : status->st_uid == ownership->from_uid;
+    mode_t readable = (mode & S_IRUSR) != 0 ? S_IRGRP | S_IROTH : 0;
+    mode_t searchable = (mode & S_IXUSR) != 0 ? S_IXGRP | S_IXOTH : 0;
+    return (mode & 0777) | readable | searchable;
 }
 
-static int change_owner(int directory, const char *name, const struct stat *status, const struct ownership *ownership)
+static int give_entry(int directory, const char *name, const struct stat *status, const struct ownership *ownership)
 {
-    if (!owner_changes(status, ownership)) {
+    if (S_ISDIR(status->st_mode)) {
+        return fchownat(directory, name, ownership->to_uid, ownership->to_gid, AT_SYMLINK_NOFOLLOW);
+    }
+    if (!S_ISREG(status->st_mode) || readable_by_all(status->st_mode) == (status->st_mode & 0777)) {
         return 0;
     }
-    return fchownat(directory, name, ownership->to_uid, ownership->to_gid, AT_SYMLINK_NOFOLLOW);
+    return fchmodat(directory, name, readable_by_all(status->st_mode), 0);
+}
+
+static int take_entry(int directory, const char *name, const struct stat *status, const struct ownership *ownership)
+{
+    if (status->st_uid != ownership->from_uid) {
+        return 0;
+    }
+    if (fchownat(directory, name, ownership->to_uid, ownership->to_gid, AT_SYMLINK_NOFOLLOW) != 0) {
+        return -1;
+    }
+    if (!S_ISREG(status->st_mode) && !S_ISDIR(status->st_mode)) {
+        return 0;
+    }
+    return fchmodat(directory, name, readable_by_all(status->st_mode), 0);
 }
 
 static int walk_entries(int directory, const struct ownership *ownership);
@@ -247,11 +222,11 @@ static int visit_entry(int directory, const struct dirent64 *entry, const struct
 {
     struct stat status;
     const char *name = entry->d_name;
-    int skipped = ownership->directories_only && entry->d_type != DT_DIR && entry->d_type != DT_UNKNOWN;
-    if (skipped || strcmp(name, ".") == 0 || strcmp(name, "..") == 0) {
+    if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) {
         return 0;
     }
-    if (fstatat(directory, name, &status, AT_SYMLINK_NOFOLLOW) != 0 || change_owner(directory, name, &status, ownership) != 0) {
+    int (*change)(int, const char *, const struct stat *, const struct ownership *) = ownership->giving ? give_entry : take_entry;
+    if (fstatat(directory, name, &status, AT_SYMLINK_NOFOLLOW) != 0 || change(directory, name, &status, ownership) != 0) {
         return -1;
     }
     if (!S_ISDIR(status.st_mode)) {
@@ -286,10 +261,11 @@ static int walk_entries(int directory, const struct ownership *ownership)
 static int give_tree(int operation, const struct ownership *ownership)
 {
     struct stat status;
-    if (fstat(operation, &status) != 0 || (owner_changes(&status, ownership) && fchown(operation, ownership->to_uid, ownership->to_gid) != 0)) {
+    int owned = fstat(operation, &status) == 0 && (ownership->giving || status.st_uid == ownership->from_uid);
+    if (!owned || fchown(operation, ownership->to_uid, ownership->to_gid) != 0) {
         return -1;
     }
-    return walk_entries(operation, ownership);
+    return lseek(operation, 0, SEEK_SET) == 0 ? walk_entries(operation, ownership) : -1;
 }
 
 static int drop_bounding_set(void)
@@ -351,22 +327,17 @@ static int status_owned_by(const char *text, uid_t uid)
 {
     const char *state = strstr(text, "\nState:\t");
     const char *owner = strstr(text, "\nUid:\t");
-    unsigned long owner_uid = 0;
-    if (state == NULL || owner == NULL || state[8] == 'Z') {
+    char *end = NULL;
+    if (state == NULL || owner == NULL || state[8] == 'Z' || owner[6] < '0' || owner[6] > '9') {
         return 0;
     }
-    char digits[24] = {0};
-    size_t length = strspn(owner + 6, "0123456789");
-    if (length == 0 || length >= sizeof digits) {
-        return 0;
-    }
-    memcpy(digits, owner + 6, length);
-    return read_number(digits, &owner_uid) == 0 && owner_uid == uid;
+    unsigned long owner_uid = strtoul(owner + 6, &end, 10);
+    return *end == '\t' && owner_uid == uid;
 }
 
 static int process_owned_by(int processes, const char *name, uid_t uid)
 {
-    char path[64];
+    char path[sizeof ((struct dirent64 *)0)->d_name + 8];
     char text[text_capacity];
     if (name[0] < '1' || name[0] > '9') {
         return 0;
