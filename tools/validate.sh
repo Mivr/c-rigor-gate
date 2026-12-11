@@ -2,10 +2,13 @@
 # Validate a task branch (T044): run every selftest and print one summary table. Run it in the orchestrator's val worktree, already
 # merged with main. It never merges, pushes, fetches, or reads agent output.
 #
-#   tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] BRANCH   BRANCH is any revision (the val worktree's HEAD is fine)
+#   tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] [--only NAME,...] BRANCH   BRANCH is any revision (the val worktree's HEAD is fine)
 #   --full: what it always does; the nightly run on main says it
 #   --root-lanes 2 (the default): the selftests of second_root run beside the rest of the root lane, in a worktree of BRANCH with its own Buck2
 #   daemon; --root-lanes 1 runs the whole root lane in this one
+#   --only NAME,...: only these selftests, each in its lane as always (a hosted runner runs a shard of them; .github/workflows/selftests.yml)
+#   VALIDATE_CANARY_JOBS (32) and VALIDATE_TRIPWIRE_JOBS (12): the grades that canaries and tripwires run at once
+#   VALIDATE_SIM_PART (unset): 1 or 2 runs only that part of selftest/sim.sh (sim.sh --part), as a hosted shard does
 #
 # Logs: $TMPDIR/validate/<selftest>.log (TMPDIR defaults to /var/tmp). Exit 0 only if every selftest exited 0.
 # Needs bash and git. See docs/validation.md.
@@ -15,15 +18,17 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root" || exit 2
 export TMPDIR="${TMPDIR:-/var/tmp}"
 
-usage() { echo "usage: tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] BRANCH" >&2; exit 2; }
+usage() { echo "usage: tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] [--only NAME,...] BRANCH" >&2; exit 2; }
 dry=0
 branch=""
 root_lanes=2
+only=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1 ;;
     --full) ;;
     --root-lanes) shift; case "${1:-}" in 1|2) root_lanes=$1 ;; *) usage ;; esac ;;
+    --only) shift; only="${1:-}"; [ -n "$only" ] || usage ;;
     -*) usage ;;
     *) [ -z "$branch" ] || usage; branch="$1" ;;
   esac
@@ -49,13 +54,23 @@ if [ "$root_lanes" = 2 ]; then
   first_root=()
   for n in "${root_lane[@]}"; do [[ " ${second_root[*]} " = *" $n "* ]] || first_root+=("$n"); done
 fi
+if [ -n "$only" ]; then
+  for n in ${only//,/ }; do [[ " ${selected[*]} " = *" $n "* ]] || { echo "validate.sh: no selftest $n" >&2; exit 2; }; done
+  kept() { local n; for n; do [[ ",$only," = *",$n,"* ]] && printf "%s " "$n"; done; }
+  read -ra selected <<< "$(kept "${selected[@]}")"
+  read -ra first_root <<< "$(kept "${first_root[@]}")"
+  read -ra second_root <<< "$(kept "${second_root[@]}")"
+  read -ra other_lanes <<< "$(kept "${other_lanes[@]}")"
+  [ "${#second_root[@]}" -gt 0 ] || root_lanes=1
+fi
 root2="$logdir/root2"
 
 command_of() {
   case "$1" in
-    canaries) echo "selftest/canaries.sh --jobs 32" ;;
-    tripwires) echo "selftest/tripwires.sh --jobs 12" ;;
+    canaries) echo "selftest/canaries.sh --jobs ${VALIDATE_CANARY_JOBS:-32}" ;;
+    tripwires) echo "selftest/tripwires.sh --jobs ${VALIDATE_TRIPWIRE_JOBS:-12}" ;;
     no_py_image) echo "selftest/no_py_image.sh --or-skip" ;;
+    sim) echo "selftest/sim.sh${VALIDATE_SIM_PART:+ --part $VALIDATE_SIM_PART}" ;;
     *) echo "selftest/$1.sh" ;;
   esac
 }
