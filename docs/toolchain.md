@@ -362,9 +362,11 @@ In an image the node is two containers, split as on the farm. The store holds CA
 The worker sees only its own directory. Its NativeLink runs as the invoking user with five capabilities (CHOWN, DAC_OVERRIDE, SETGID,
 SETUID, SETPCAP) and umask 0077, its CAS directories at 0700. It starts each action through `tools/buck2-auto-action.c`, which
 buck2-auto builds with `cc -static` (so no dynamic loader runs with the action's environment) and which reads its settings from a
-fixed file, never from the environment. The entrypoint gives the action's directories to a uid and gid of the action's own
+fixed file, never from the environment. The entrypoint opens the action's directory from the work root with no link on the way,
+claims it once (a second entrypoint in the same directory refuses), and gives its directories to a uid and gid of the action's own
 (`BUCK2_AUTO_ACTION_UID` and up, never reused within a run), runs it with no supplementary group, no capability, an empty bounding set
-and no new privileges, then stops every process of that uid and gives what the action left back to the worker. The host must have
+and no new privileges, then stops every process of that uid and gives what the action left back to the worker, with no write for
+group or others. Both walks change only what they opened without following a link, by descriptor. The host must have
 `fs.protected_hardlinks` set, and buck2-auto needs a C compiler that links statically. Its only network is an internal docker network of the node
 with no address of the host on it (no gateway, no IPv6): it reaches the store's workers port with a client key issued for that run
 alone, valid 2 hours, which it holds only until it registers. The store publishes Buck2's port on the host's 127.0.0.1 and alone
