@@ -140,6 +140,25 @@ else
   check "the image whose saved content is the pin at BUCK2_AUTO_PIN_REF passes the check (its layers compressed or not)" \
     '! grep -q "image check failed" "$scratch/err" && grep -q "docker run failed\|did not answer" "$scratch/err"'
   tools/buck2-auto --stop 2> /dev/null
+
+  printf 'FROM scratch\nCOPY f /g\n' > "$scratch/image/Dockerfile"
+  docker build -q -t "buck2-auto-other:$$" "$scratch/image" > /dev/null
+  other="$(docker image inspect -f '{{.Id}}' "buck2-auto-other:$$")"
+  echo "$real" > "$BUCK2_AUTO_STATE/image-${other#sha256:}"
+  : > "$scratch/log"
+  CI= BUCK2_AUTO_PIN_REF=HEAD BUCK2_AUTO_MODE=local BUCK2_AUTO_IMAGE="buck2-auto-other:$$" tools/buck2-auto exit 0 2> "$scratch/err"
+  code=$?
+  check "an unpinned image is refused even when the state claims it was checked" \
+    '[ "$code" -ne 0 ] && grep -q "image check failed" "$scratch/err" && [ ! -s "$scratch/log" ]'
+
+  eval "$(sed -n '/^layer_content()/,/^}/p;/^saved_image_config()/,/^}/p' tools/buck2-auto)"
+  check "the saved image passes the content check" '[ "$(saved_image_config "$scratch/image/saved.tar")" = "$real" ]'
+  mkdir -p "$scratch/image/twice"
+  tar -xf "$scratch/image/saved.tar" -C "$scratch/image/twice"
+  echo '[]' > "$scratch/image/other.json"
+  (cd "$scratch/image/twice" && tar -cf ../twice.tar -- * && tar -rf ../twice.tar --transform 's#.*#./manifest.json#' -C .. other.json)
+  check "a tar that holds manifest.json and ./manifest.json is refused" '[ -z "$(saved_image_config "$scratch/image/twice.tar")" ]'
+  docker rmi -f "buck2-auto-other:$$" > /dev/null 2>&1
   docker rmi -f "buck2-auto-test:$$" "buck2-auto-planted:$$" > /dev/null 2>&1
 fi
 
