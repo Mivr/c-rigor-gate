@@ -293,7 +293,7 @@ node_answers() {
 # the environment, which is the action's: where the actions' directories and the uid ledger are, the first uid of the actions' range
 # and the worker user it gives each action's directory back to
 write_action_configuration() {
-  printf 'work_root %s\nuid_ledger %s\nfirst_uid %s\nworker_uid %s\nworker_gid %s\n' "$state/worker/work" "$state/worker/uids" \
+  printf 'work_root %s\nuid_ledger %s\nfirst_uid %s\nworker_uid %s\nworker_gid %s\n' "$state/worker/work" "$state/worker/uids/claimed" \
     "$(action_uids)" "$(id -u)" "$(id -g)" > "$state/action.conf.tmp" && chmod 0444 "$state/action.conf.tmp" \
     && mv -f "$state/action.conf.tmp" "$state/action.conf" || fail "cannot write $state/action.conf"
 }

@@ -333,11 +333,18 @@ echo tool-ok
       if rm -rf '$state/worker/'\$directory 2> /dev/null && [ ! -e '$state/worker/'\$directory ]; then echo \"\$directory deleted\"; fi
     done
     echo done" 30 "$(blob_digest "$tool_root")" > /dev/null
-  rooted_action victim "exec > '$drop/victim' 2>&1; ./tool; cat data" 30 "$(blob_digest "$tool_root")" > /dev/null
+  rooted_action victim "exec > '$drop/victim' 2>&1; ./tool; cat \"\$(pwd -P)/data\"" 30 "$(blob_digest "$tool_root")" > /dev/null
   echo "the poisoning action: $(tr '\n' ' ' < "$drop/poison" 2> /dev/null); the next: $(tr '\n' ' ' < "$drop/victim" 2> /dev/null)"
   check "an action cannot write, rename or delete its inputs or anything under the worker's cas, cas.exec, cas.tmp or uids, so a later action runs the tool it was sent" \
     '[ "$(cat "$drop/poison" 2> /dev/null | grep -cE " (written|created|renamed|deleted|chmod)$")" = 0 ] && grep -qx done "$drop/poison" \
       && [ "$(cat "$drop/victim" 2> /dev/null)" = "$(printf "tool-ok\ndata-ok")" ] && [ -d "$state/worker/cas.exec" ] && [ -d "$state/worker/cas" ]'
+  # an output an action writes for itself alone (umask 077) is an input another action can read
+  private_blob="$(. tools/reapi.sh; str_hex 'private-ok
+')"
+  node_action private_output "umask 077; mkdir -p out && echo private-ok > out/f" 30 out/f > /dev/null
+  upload_blobs "$(file_node f "$private_blob")"
+  rooted_action private_input "cat f > '$drop/private' 2>&1" 30 "$(blob_digest "$(file_node f "$private_blob")")" > /dev/null
+  check "an output only its action could read is read by a later action that has it as an input" '[ "$(cat "$drop/private" 2> /dev/null)" = private-ok ]'
   # two actions at once: the second cannot reach the first's directory or processes; while they run, no mount of the worker holds a
   # private key
   (node_action holder "pwd -P > '$drop/holder.tmp'; echo mine > mine; sleep 8 & echo \$! > '$drop/holder.pid'; mv '$drop/holder.tmp' '$drop/holder'
