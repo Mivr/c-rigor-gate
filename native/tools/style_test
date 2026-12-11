@@ -92,7 +92,7 @@ many() { # many FILE TEXT COUNT LINE: the same, with one line that often
 }
 noscanner() { use=$box/nowhere; }
 scanner() { # scanner BODY: a rigor-scan that is a script, which is called with its --out as $out
-  mkdir -p "$box/stub"
+  mkdir -p "$box/stub/third_party/mbedtls/tree" "$box/stub/third_party/pcre2/tree"
   printf '#!/bin/sh\nwhile [ "$1" != --out ]; do shift; done; out=$2\n%s\n' "$1" > "$box/stub/rigor-scan"
   chmod +x "$box/stub/rigor-scan"
   use=$box/stub

@@ -4,14 +4,13 @@
 #include "arena.h"
 #include "text.h"
 
-struct regex_node;
-struct regex_first;
+struct regex_engine;
 
 struct regex {
-    const struct regex_node *root;
+    const char *pattern;
     size_t group_count;
     const char *const *group_names;
-    const struct regex_first *first;
+    struct regex_engine *engine;
 };
 
 struct regex_found {

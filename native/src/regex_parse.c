@@ -15,6 +15,7 @@ struct regex_parser {
     bool broken;
     struct buffer names;
     size_t groups;
+    struct buffer nonboundaries;
 };
 
 static struct regex_node *parse_choice(struct regex_parser *parser);
@@ -195,6 +196,18 @@ static struct regex_node *parse_group(struct regex_parser *parser)
     return node;
 }
 
+static struct regex_node *boundary(struct regex_parser *parser, bool negated)
+{
+    size_t backslash = parser->offset - 1;
+    if (negated) {
+        buffer_add(&parser->nonboundaries, (const char *)&backslash, sizeof backslash);
+    }
+    struct regex_node *node = new_node(parser, REGEX_BOUNDARY);
+    parser->offset++;
+    node->negated = negated;
+    return node;
+}
+
 static struct regex_node *escaped_atom(struct regex_parser *parser)
 {
     unsigned long letter = (unsigned char)peek(parser);
@@ -206,10 +219,7 @@ static struct regex_node *escaped_atom(struct regex_parser *parser)
         return node;
     }
     if (letter == 'b' || letter == 'B') {
-        struct regex_node *node = new_node(parser, REGEX_BOUNDARY);
-        parser->offset++;
-        node->negated = letter == 'B';
-        return node;
+        return boundary(parser, letter == 'B');
     }
     return single(parser, escaped_code_point(parser), false);
 }
@@ -314,122 +324,32 @@ static struct regex_node *parse_choice(struct regex_parser *parser)
     return node->child_count == 1 ? node->children[0] : node;
 }
 
-static void first_of(const struct regex_node *node, struct regex_first *set);
 
-static void merge_first(struct regex_first *into, const struct regex_first *part)
+static const char *without_nonboundaries(const struct regex_parser *parser)
 {
-    for (size_t i = 0; i < sizeof into->bits; i++) {
-        into->bits[i] |= part->bits[i];
+    const size_t *offsets = (const size_t *)(const void *)parser->nonboundaries.bytes;
+    size_t count = parser->nonboundaries.length / sizeof *offsets;
+    struct buffer pattern;
+    buffer_start(&pattern, parser->arena);
+    size_t copied = 0;
+    for (size_t i = 0; i < count; i++) {
+        buffer_add(&pattern, parser->pattern.bytes + copied, offsets[i] - copied);
+        buffer_add_string(&pattern, "(?!)");
+        copied = offsets[i] + 2;
     }
-    into->other = into->other || part->other;
+    buffer_add(&pattern, parser->pattern.bytes + copied, parser->pattern.length - copied);
+    buffer_add_byte(&pattern, '\0');
+    return pattern.bytes;
 }
 
-static void class_first(const struct regex_node *node, struct regex_first *set)
+bool regex_check(struct arena *arena, const char *pattern, struct regex_syntax *syntax)
 {
-    bool wide = node->negated || node->categories != 0;
-    for (unsigned long code_point = 0; code_point < 256; code_point++) {
-        unsigned char bit = (unsigned char)(regex_class_has(node, code_point) ? 1u << (code_point % 8) : 0);
-        set->bits[code_point / 8] |= bit;
-    }
-    for (size_t i = 0; i < node->range_count; i++) {
-        wide = wide || node->ranges[i].high >= 256;
-    }
-    set->other = set->other || wide;
-    set->nullable = false;
-}
-
-static void children_first(const struct regex_node *node, struct regex_first *set, bool sequence)
-{
-    bool nullable = sequence;
-    for (size_t i = 0; i < node->child_count; i++) {
-        struct regex_first part;
-        memset(&part, 0, sizeof part);
-        first_of(node->children[i], &part);
-        merge_first(set, &part);
-        nullable = sequence ? part.nullable : nullable || part.nullable;
-        if (sequence && !part.nullable) {
-            break;
-        }
-    }
-    set->nullable = nullable;
-}
-
-static void first_of(const struct regex_node *node, struct regex_first *set)
-{
-    if (node->kind == REGEX_CLASS) {
-        class_first(node, set);
-    } else if (node->kind == REGEX_SEQUENCE || node->kind == REGEX_CHOICE) {
-        children_first(node, set, node->kind == REGEX_SEQUENCE);
-    } else if (node->kind == REGEX_REPEAT || node->kind == REGEX_GROUP) {
-        children_first(node, set, true);
-        set->nullable = set->nullable || (node->kind == REGEX_REPEAT && node->minimum == 0);
-    } else {
-        set->nullable = true;
-    }
-}
-
-static const struct regex_first *known_first(struct arena *arena, const struct regex_first *set)
-{
-    if (set->nullable) {
-        return NULL;
-    }
-    struct regex_first *kept = arena_allocate(arena, sizeof *kept);
-    *kept = *set;
-    return kept;
-}
-
-static void link_after(struct arena *arena, const struct regex_node *sequence)
-{
-    struct regex_first rest;
-    memset(&rest, 0, sizeof rest);
-    rest.nullable = true;
-    for (size_t i = sequence->child_count; i > 0; i--) {
-        struct regex_first part;
-        memset(&part, 0, sizeof part);
-        sequence->children[i - 1]->after = known_first(arena, &rest);
-        first_of(sequence->children[i - 1], &part);
-        if (part.nullable) {
-            merge_first(&part, &rest);
-            part.nullable = rest.nullable;
-        }
-        rest = part;
-    }
-}
-
-static void set_first(struct arena *arena, struct regex_node *node)
-{
-    struct regex_first set;
-    memset(&set, 0, sizeof set);
-    first_of(node, &set);
-    node->first = known_first(arena, &set);
-}
-
-static void link_first(struct arena *arena, struct regex_node *node)
-{
-    if (node->kind == REGEX_SEQUENCE) {
-        link_after(arena, node);
-    }
-    for (size_t i = 0; i < node->child_count; i++) {
-        if (node->kind == REGEX_CHOICE || node->children[i]->kind == REGEX_CLASS) {
-            set_first(arena, node->children[i]);
-        }
-        link_first(arena, node->children[i]);
-    }
-}
-
-bool regex_compile(struct arena *arena, const char *pattern, struct regex *regex)
-{
-    struct regex_parser parser = {arena, text_of(pattern), 0, false, {NULL, NULL, 0, 0}, 0};
+    struct regex_parser parser = {arena, text_of(pattern), 0, false, {NULL, NULL, 0, 0}, 0, {NULL, NULL, 0, 0}};
     buffer_start(&parser.names, arena);
-    struct regex_node *root = parse_choice(&parser);
-    if (!parser.broken) {
-        set_first(arena, root);
-        link_first(arena, root);
-    }
-    regex->root = root;
-    regex->first = root->first;
-    regex->group_count = parser.groups;
-    regex->group_names = (const char *const *)(const void *)parser.names.bytes;
+    buffer_start(&parser.nonboundaries, arena);
+    parse_choice(&parser);
+    syntax->group_count = parser.groups;
+    syntax->group_names = (const char *const *)(const void *)parser.names.bytes;
+    syntax->on_empty = parser.nonboundaries.length == 0 ? pattern : without_nonboundaries(&parser);
     return !parser.broken && parser.offset == parser.pattern.length;
 }
-
