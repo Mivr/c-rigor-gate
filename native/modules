@@ -1,0 +1,190 @@
+# The modules of the C gate: one stanza per module, a key and one value on each line (docs/modules.md). native/tools/modules reads it,
+# and `native/tools/modules check` holds it to the tree.
+#   module PATH     a directory and its Buck2 package; the module owns every file below it, but those of a module below it
+#   kind KIND       library, judge, program or tests (the test harness that the tests of every module run through: a change of it is all)
+#   dep PATH        a module whose header it includes (also through another header) or whose functions it calls
+#   uses PATH       a module whose programs the tests of this one run (not linked): its change selects these tests too, one step only
+#   test NAME       a test that native/tools/test.sh --only runs: unit:NAME, cases:COLLECTION/NAME (or COLLECTION/*), script:NAME
+#   own PATH        a file, or a directory when it ends with /, outside PATH that belongs to the module: its tests and their data
+# Before the first module:
+#   whole PATH      a change of it reaches every module
+#   fixture PATH    data that looks like C: no owner is needed and its includes are not checked
+#   inert ERE       paths outside native/ that no build and no test reads: a change of only these selects no test. Any other path outside
+#                   native/ is the whole tree's
+
+whole native/BUCK
+whole native/c.bzl
+whole native/check.bzl
+whole native/tools.bzl
+whole native/compile.sh
+whole native/link.sh
+whole native/modules
+whole native/tools/
+fixture native/tests/oracle/judges/
+fixture native/generate/event_glue_tests/
+inert ^docs/.*\.md$
+
+module native/src
+kind library
+uses native/rigor
+uses native/mutate
+test unit:entropy_test
+test unit:json_test
+test unit:look_test
+test unit:pyint_test
+test unit:pyparse_test
+test unit:regex_test
+test unit:sha256_test
+test unit:toml_test
+test unit:unicode_test
+test script:scopes_cases
+test script:oracle_run
+test script:trace_test
+test script:judge_looks
+test script:unicode_check
+test cases:judge/*
+own native/tests/entropy_test.c
+own native/tests/entropy_vectors.txt
+own native/tests/json_test.c
+own native/tests/json_vectors.txt
+own native/tests/look_test.c
+own native/tests/pyint_test.c
+own native/tests/pyint_vectors.txt
+own native/tests/pyparse_test.c
+own native/tests/pyparse_vectors.txt
+own native/tests/regex_test.c
+own native/tests/regex_vectors.txt
+own native/tests/sha256_test.c
+own native/tests/toml_test.c
+own native/tests/toml_vectors.txt
+own native/tests/unicode_test.c
+own native/tests/unicode_vectors.txt
+own native/tests/unicode_check
+own native/tests/judge_looks
+own native/tests/oracle/
+own native/tests/cases/judge/
+own native/scopes_test/
+
+module native/scan
+kind program
+dep native/src
+test cases:scan/*
+test script:changed
+own native/tests/cases/scan/
+own native/tests/scan/
+
+module native/command
+kind program
+dep native/scan
+dep native/src
+uses native/rigor
+test cases:command/*
+test script:real_signer
+test script:same_steps
+own native/tests/cases/command/
+own native/tests/command/
+
+module native/generate
+kind program
+dep native/scan
+dep native/src
+test cases:tool/bin2c
+test cases:tool/enum2c
+test cases:tool/po2c
+test cases:tool/sim_merge
+test cases:tool/random-bin2c
+test cases:tool/random-enum2c
+test cases:tool/random-po2c
+test cases:tool/random-sim_merge
+test cases:tool/weakened
+test script:event_glue
+test script:changed
+own native/tests/cases/tool/bin2c.cases
+own native/tests/cases/tool/bin2c.cases.pin
+own native/tests/cases/tool/enum2c.cases
+own native/tests/cases/tool/enum2c.cases.pin
+own native/tests/cases/tool/po2c.cases
+own native/tests/cases/tool/po2c.cases.pin
+own native/tests/cases/tool/sim_merge.cases
+own native/tests/cases/tool/sim_merge.cases.pin
+own native/tests/cases/tool/random-bin2c.cases
+own native/tests/cases/tool/random-bin2c.cases.pin
+own native/tests/cases/tool/random-enum2c.cases
+own native/tests/cases/tool/random-enum2c.cases.pin
+own native/tests/cases/tool/random-po2c.cases
+own native/tests/cases/tool/random-po2c.cases.pin
+own native/tests/cases/tool/random-sim_merge.cases
+own native/tests/cases/tool/random-sim_merge.cases.pin
+
+module native/mutate
+kind program
+dep native/generate
+dep native/proctree
+dep native/scan
+dep native/src
+test cases:tool/action
+test cases:tool/mutate_gen
+test cases:tool/mutate_tool
+test cases:tool/random-mutate_gen
+test cases:tool/random-mutate_tool
+test cases:tool/weakened
+test script:changed
+own native/tests/cases/tool/action.cases
+own native/tests/cases/tool/action.cases.pin
+own native/tests/cases/tool/mutate_gen.cases
+own native/tests/cases/tool/mutate_gen.cases.pin
+own native/tests/cases/tool/mutate_tool.cases
+own native/tests/cases/tool/mutate_tool.cases.pin
+own native/tests/cases/tool/random-mutate_gen.cases
+own native/tests/cases/tool/random-mutate_gen.cases.pin
+own native/tests/cases/tool/random-mutate_tool.cases
+own native/tests/cases/tool/random-mutate_tool.cases.pin
+own native/tests/cases/tool/weakened.cases
+own native/tests/cases/tool/weakened.cases.pin
+
+module native/grade
+kind program
+dep native/command
+dep native/proctree
+dep native/scan
+dep native/src
+uses native/generate
+uses native/mutate
+uses native/rigor
+test unit:archive_test
+test script:grade_faults
+test script:lane_faults
+test script:grade_choices
+test script:grade_runs
+test script:grade_looks
+own native/tests/archive_test.c
+own native/tests/grade/
+own native/tests/grade_faults
+own native/tests/lane_faults
+own native/tests/grade_choices
+own native/tests/grade_runs
+own native/tests/grade_looks
+
+module native/rigor
+kind program
+dep native/command
+dep native/grade
+dep native/src
+test cases:judge/args
+test cases:command/*
+
+module native/tests
+kind tests
+dep native/src
+uses native/rigor
+test script:vectors_sums
+test script:replay_test
+test script:judge_archives
+
+module native/isolate
+kind library
+dep native/proctree
+test unit:isolate_test
+
+module native/proctree
+kind library
