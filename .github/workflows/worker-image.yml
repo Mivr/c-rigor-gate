@@ -1,0 +1,27 @@
+# The worker image is reproducible: built on a GitHub-hosted runner from tools/worker-image/Dockerfile, it must have the Id of
+# tools/worker-image/image.id and the file listing of tools/worker-image/files.txt.
+name: worker-image
+on:
+  push:
+    branches: [main, "check/**"]
+    paths: ["tools/worker-image/**", ".github/workflows/worker-image.yml"]
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the pushed commit (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Build the image and compare its Id and its files
+        run: |
+          start=$SECONDS
+          id="$(tools/worker-image/build.sh rigor-worker:ci)"
+          echo "built in $((SECONDS - start)) s: $id"
+          git diff --stat -- tools/worker-image/files.txt
+          git diff --quiet -- tools/worker-image/files.txt
+          [ "$id" = "$(tr -d '[:space:]' < tools/worker-image/image.id)" ]
