@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <grp.h>
 #include <linux/capability.h>
+#include <linux/openat2.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -142,7 +143,7 @@ static int operation_name_is_valid(const char *name)
     return name[operation_name_length] == '\0' || name[operation_name_length] == '/';
 }
 
-static void read_operation_name(const char *work_root, char *operation_name)
+static void read_operation_path(const char *work_root, char *operation_path)
 {
     static char working_directory[path_capacity];
     size_t root_length = strlen(work_root);
@@ -151,23 +152,56 @@ static void read_operation_name(const char *work_root, char *operation_name)
         !operation_name_is_valid(working_directory + root_length + 1)) {
         refuse("does not run in an action's directory");
     }
-    memcpy(operation_name, working_directory + root_length + 1, operation_name_length);
-    operation_name[operation_name_length] = '\0';
+    memcpy(operation_path, working_directory + root_length + 1, strlen(working_directory + root_length + 1) + 1);
+}
+
+static int open_beneath(int directory, const char *path, int flags)
+{
+    struct open_how how;
+    memset(&how, 0, sizeof how);
+    how.flags = (unsigned long long)(flags | O_CLOEXEC | O_NOFOLLOW);
+    how.resolve = RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS | RESOLVE_NO_XDEV;
+    return (int)syscall(SYS_openat2, directory, path, &how, sizeof how);
+}
+
+static int same_file(int descriptor, const char *path)
+{
+    struct stat first;
+    struct stat second;
+    return descriptor >= 0 && fstat(descriptor, &first) == 0 && stat(path, &second) == 0 && first.st_dev == second.st_dev &&
+           first.st_ino == second.st_ino;
+}
+
+static void claim_operation(const struct configuration *configuration, const char *operation_name)
+{
+    char claims[path_capacity];
+    memcpy(claims, configuration->uid_ledger, sizeof claims);
+    char *slash = strrchr(claims, '/');
+    *slash = '\0';
+    int folder = slash == claims ? -1 : open(claims, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    int claim = folder < 0 ? -1 : openat(folder, operation_name, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+    close(folder);
+    if (claim < 0) {
+        refuse("finds an action's directory that was claimed before");
+    }
+    close(claim);
 }
 
 static int open_operation(const struct configuration *configuration)
 {
-    char operation_name[operation_name_length + 1];
+    static char operation_path[path_capacity];
     struct stat status;
-    read_operation_name(configuration->work_root, operation_name);
+    read_operation_path(configuration->work_root, operation_path);
     int root = open(configuration->work_root, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-    int operation = root < 0 || fchmod(root, 0711) != 0 ? -1 : openat(root, operation_name, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-    if (root >= 0) {
-        close(root);
-    }
+    int here = root < 0 || fchmod(root, 0711) != 0 ? -1 : open_beneath(root, operation_path, O_PATH | O_DIRECTORY);
+    operation_path[operation_name_length] = '\0';
+    int operation = same_file(here, ".") ? open_beneath(root, operation_path, O_RDONLY | O_DIRECTORY) : -1;
+    close(root);
+    close(here);
     if (operation < 0 || fstat(operation, &status) != 0 || status.st_uid != configuration->worker_uid) {
-        refuse("finds an action's directory that is not the worker's");
+        refuse("finds an action's directory that is not the worker's, or reaches it through a link");
     }
+    claim_operation(configuration, operation_path);
     return operation;
 }
 
@@ -175,9 +209,7 @@ static uid_t claim_uid(const struct configuration *configuration)
 {
     int ledger = open(configuration->uid_ledger, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
     off_t claimed = ledger >= 0 && write(ledger, "u", 1) == 1 ? lseek(ledger, 0, SEEK_CUR) : -1;
-    if (ledger >= 0) {
-        close(ledger);
-    }
+    close(ledger);
     if (claimed < 1 || claimed > uid_range) {
         refuse("has no uid left for the action");
     }
@@ -188,56 +220,56 @@ static mode_t readable_by_all(mode_t mode)
 {
     mode_t readable = (mode & S_IRUSR) != 0 ? S_IRGRP | S_IROTH : 0;
     mode_t searchable = (mode & S_IXUSR) != 0 ? S_IXGRP | S_IXOTH : 0;
-    return (mode & 0777) | readable | searchable;
+    return (mode & 0755) | readable | searchable;
 }
 
-static int give_entry(int directory, const char *name, const struct stat *status, const struct ownership *ownership)
+static int change_mode(int node, const struct stat *status)
 {
-    if (S_ISDIR(status->st_mode)) {
-        return fchownat(directory, name, ownership->to_uid, ownership->to_gid, AT_SYMLINK_NOFOLLOW);
-    }
-    if (!S_ISREG(status->st_mode) || readable_by_all(status->st_mode) == (status->st_mode & 0777)) {
+    mode_t mode = readable_by_all(status->st_mode);
+    if (mode == (status->st_mode & 07777)) {
         return 0;
     }
-    return fchmodat(directory, name, readable_by_all(status->st_mode), 0);
+    return (int)syscall(SYS_fchmodat2, node, "", mode, AT_EMPTY_PATH);
 }
 
-static int take_entry(int directory, const char *name, const struct stat *status, const struct ownership *ownership)
+static int change_node(int node, const struct stat *status, const struct ownership *ownership)
 {
-    if (status->st_uid != ownership->from_uid) {
-        return 0;
-    }
-    if (fchownat(directory, name, ownership->to_uid, ownership->to_gid, AT_SYMLINK_NOFOLLOW) != 0) {
+    int owner_changes = !ownership->giving || S_ISDIR(status->st_mode);
+    if (owner_changes && fchownat(node, "", ownership->to_uid, ownership->to_gid, AT_EMPTY_PATH) != 0) {
         return -1;
     }
-    if (!S_ISREG(status->st_mode) && !S_ISDIR(status->st_mode)) {
+    if (!S_ISREG(status->st_mode) && (ownership->giving || !S_ISDIR(status->st_mode))) {
         return 0;
     }
-    return fchmodat(directory, name, readable_by_all(status->st_mode), 0);
+    return change_mode(node, status);
 }
 
 static int walk_entries(int directory, const struct ownership *ownership);
 
-static int visit_entry(int directory, const struct dirent64 *entry, const struct ownership *ownership)
+static int descend(int node, const struct ownership *ownership)
+{
+    int directory = openat(node, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (directory < 0) {
+        return -1;
+    }
+    int result = walk_entries(directory, ownership);
+    close(directory);
+    return result;
+}
+
+static int visit_entry(int directory, const char *name, const struct ownership *ownership)
 {
     struct stat status;
-    const char *name = entry->d_name;
     if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) {
         return 0;
     }
-    int (*change)(int, const char *, const struct stat *, const struct ownership *) = ownership->giving ? give_entry : take_entry;
-    if (fstatat(directory, name, &status, AT_SYMLINK_NOFOLLOW) != 0 || change(directory, name, &status, ownership) != 0) {
-        return -1;
+    int node = openat(directory, name, O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    int result = node < 0 || fstat(node, &status) != 0 ? -1 : 0;
+    if (result == 0 && (ownership->giving || status.st_uid == ownership->from_uid)) {
+        result = change_node(node, &status, ownership);
+        result = result == 0 && S_ISDIR(status.st_mode) ? descend(node, ownership) : result;
     }
-    if (!S_ISDIR(status.st_mode)) {
-        return 0;
-    }
-    int child = openat(directory, name, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-    if (child < 0) {
-        return -1;
-    }
-    int result = walk_entries(child, ownership);
-    close(child);
+    close(node);
     return result;
 }
 
@@ -249,7 +281,7 @@ static int walk_entries(int directory, const struct ownership *ownership)
     while ((length = getdents64(directory, listing, sizeof listing)) > 0) {
         for (ssize_t offset = 0; offset < length;) {
             struct dirent64 *entry = (struct dirent64 *)(void *)(listing + offset);
-            if (visit_entry(directory, entry, ownership) != 0) {
+            if (visit_entry(directory, entry->d_name, ownership) != 0) {
                 result = -1;
             }
             offset += entry->d_reclen;
@@ -262,7 +294,7 @@ static int give_tree(int operation, const struct ownership *ownership)
 {
     struct stat status;
     int owned = fstat(operation, &status) == 0 && (ownership->giving || status.st_uid == ownership->from_uid);
-    if (!owned || fchown(operation, ownership->to_uid, ownership->to_gid) != 0) {
+    if (!owned || fchown(operation, ownership->to_uid, ownership->to_gid) != 0 || (!ownership->giving && fchmod(operation, 0700) != 0)) {
         return -1;
     }
     return lseek(operation, 0, SEEK_SET) == 0 ? walk_entries(operation, ownership) : -1;

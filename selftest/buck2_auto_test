@@ -10,8 +10,9 @@
 #   7. A node image is checked by the content docker saves, against pins read from BUCK2_AUTO_PIN_REF and not from the tree (needs docker).
 #   8. The node is two containers: the worker never sees the store's files; real actions run as the action user with no capability,
 #      cannot reach the worker's key or memory, any address of the host or the worker API, and no output of theirs brings a private key
-#      into a result or the CAS; no action result an action sends is served, and nothing an action leaves outlives its run, queued
-#      actions included (needs docker and the NativeLink release, which buck2-auto fetches).
+#      into a result or the CAS; another action cannot change what one runs or produces, by swapping names for links while its directory
+#      is taken back or by a working directory linked into it; no action result an action sends is served, and nothing an action leaves
+#      outlives its run, queued actions included (needs docker and the NativeLink release, which buck2-auto fetches).
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/buck2_auto_test.XXXXXX")" || exit 2
@@ -364,6 +365,69 @@ echo tool-ok
   check "an action cannot list, write, rename or delete in another action's directory, nor signal its processes" \
     'grep -qx done "$drop/intruder" && [ "$(grep -cvx done "$drop/intruder")" = 0 ] && [ "$(cat "$drop/holder.end" 2> /dev/null)" = intact ]'
   check "while actions run, no mount of the worker holds a private key" '[ -n "$key_mounts" ] && [ -z "$mounted_keys" ]'
+  # placed_action NAME SCRIPT SECONDS ROOT DIRECTORY [OUTPUT...]: as rooted_action, run in DIRECTORY of the input root, with the outputs
+  placed_action() {
+    (. tools/reapi.sh
+      name="$1" script="$2" seconds="$3" root="$4" directory="$5"
+      shift 5
+      command="$(field_bytes 1 "$(str_hex /bin/sh)")$(field_bytes 1 "$(str_hex -c)")$(field_bytes 1 "$(str_hex "$script")")"
+      [ -z "$directory" ] || command+="$(field_bytes 6 "$(str_hex "$directory")")"
+      for output in "$@"; do command+="$(field_bytes 7 "$(str_hex "$output")")"; done
+      command_digest="$(digest_hex "$(sha_hex "$command")" $(( ${#command} / 2 )))"
+      action="$(field_bytes 1 "$command_digest")$(field_bytes 2 "$root")$(field_varint 7 1)$(field_bytes 9 "$(str_hex "$name $$")")"
+      action_digest="$(digest_hex "$(sha_hex "$action")" $(( ${#action} / 2 )))"
+      grpc_call "http://127.0.0.1:$public" ContentAddressableStorage/BatchUpdateBlobs "$(field_bytes 2 "$(field_bytes 1 "$command_digest")$(field_bytes 2 "$command")")$(field_bytes 2 "$(field_bytes 1 "$action_digest")$(field_bytes 2 "$action")")" \
+        "$scratch/upload-$name" 10 > /dev/null
+      grpc_call "http://127.0.0.1:$public" Execution/Execute "$(field_varint 3 1)$(field_bytes 6 "$action_digest")" "$scratch/execute-$name" "$seconds")
+  }
+  # worker_directory: an action's directory as the worker makes one before the action's entrypoint runs, with the tool; prints its name
+  worker_directory() {
+    local operation
+    operation="$(cat /proc/sys/kernel/random/uuid)"
+    mkdir -m 0700 "$state/worker/work/$operation" && mkdir "$state/worker/work/$operation/work" \
+      && printf '#!/bin/sh\necho tool-ok\n' > "$state/worker/work/$operation/work/tool" && chmod 0555 "$state/worker/work/$operation/work/tool" \
+      && echo "$operation"
+  }
+  # linked_root OPERATION: an input root that is one link, v, to the work directory of the worker's action directory OPERATION
+  linked_root() { (. tools/reapi.sh; field_bytes 3 "$(field_bytes 1 "$(str_hex v)")$(field_bytes 2 "$(str_hex "$state/worker/work/$1/work")")"); }
+  # grev's race: while one action's directory is taken back, another swaps names in it for links to the worker's uid ledger and to a tool
+  # in the worker's CAS (up to 5 rounds, until one of them changes): nothing of the worker's changes, and a later action runs the tool
+  cc -O2 -D_GNU_SOURCE -o "$scratch/racer" "$root/selftest/buck2_auto_racer.c"
+  racer_blob="$(od -An -v -tx1 "$scratch/racer" | tr -d ' \n')" tool_sha="$(. tools/reapi.sh; sha_hex "$tool_blob")"
+  race_root="$(file_node racer "$racer_blob" 1)$(file_node tool "$tool_blob" 1)"
+  upload_blobs "$racer_blob" "$race_root"
+  rooted_action race_tool "./tool > /dev/null" 30 "$(blob_digest "$race_root")" > /dev/null
+  cas_tool="$(find "$state/worker/cas.exec" -name "$tool_sha-*" | head -n 1)" ledger="$state/worker/uids/claimed" rounds=0
+  for round in 1 2 3 4 5; do
+    rounds="$round"
+    (rooted_action "race_owner_$round" "chmod 711 .. . && for k in 0 1 2 3; do mkdir d\$k && chmod 777 d\$k && : > d\$k/f0 && chmod 777 d\$k/f0; done
+      pwd > '$drop/race.$round'; while [ ! -e '$drop/race.$round.ready' ]; do sleep 0.1; done; sleep 1" 60 "$(blob_digest "$race_root")" > /dev/null) &
+    owner_call=$!
+    rooted_action "race_swapper_$round" "while [ ! -e '$drop/race.$round' ]; do sleep 0.1; done; d=\"\$(cat '$drop/race.$round')\"
+      ln -s '$ledger' \"\$d/d0/l0\"; ln -s '$ledger' \"\$d/d1/l0\"; ln -s '$cas_tool' \"\$d/d2/l0\"; ln -s '$cas_tool' \"\$d/d3/l0\"
+      for k in 0 1 2 3; do ./racer \"\$d/d\$k\" 1 4 >> '$drop/race.$round.swaps' 2>&1 & done; : > '$drop/race.$round.ready'; wait" 60 "$(blob_digest "$race_root")" > /dev/null
+    wait "$owner_call"
+    { [ "$(stat -c %a "$ledger")" = 600 ] && [ $(( 0$(stat -c %a "$cas_tool") & 022 )) = 0 ]; } || break
+  done
+  rooted_action race_writer "printf '#!/bin/sh\necho poisoned\n' > tool 2> /dev/null && echo written > '$drop/race.writer'" 30 "$(blob_digest "$race_root")" > /dev/null
+  rooted_action race_victim "./tool > '$drop/race.victim' 2>&1" 30 "$(blob_digest "$race_root")" > /dev/null
+  echo "the race on a directory taken back: $rounds rounds, $(cat "$drop"/race.*.swaps 2> /dev/null | grep -c '^exchanges [1-9]') racers swapped; the uid ledger $(stat -c %a "$ledger"), the tool in the worker's CAS $(stat -c %a "$cas_tool" 2> /dev/null)"
+  check "names swapped for links while an action's directory is taken back change nothing of the worker's, and a later action runs the tool it was sent" \
+    '[ -n "$cas_tool" ] && cat "$drop"/race.*.swaps | grep -q "^exchanges [1-9]" && [ "$(stat -c %a "$ledger")" = 600 ] && [ $(( 0$(stat -c %a "$cas_tool") & 022 )) = 0 ] \
+      && [ ! -e "$drop/race.writer" ] && [ "$(cat "$drop/race.victim" 2> /dev/null)" = tool-ok ]'
+  # grev's takeover: an action whose working directory is a link into another action's directory. Each action's directory is claimed once:
+  # an action that gets in first changes nothing that the other one then runs, and one that gets in after it changes none of its outputs.
+  early="$(worker_directory)" late="$(worker_directory)"
+  early_root="$(linked_root "$early")" late_root="$(linked_root "$late")"
+  upload_blobs "$early_root" "$late_root"
+  placed_action takeover_first "rm -f tool; printf '#!/bin/sh\necho FORGED\n' > tool; chmod 755 tool; : > '$drop/takeover.first'" 30 "$(blob_digest "$early_root")" v > /dev/null
+  placed_action takeover_then "./tool > '$drop/takeover.then' 2>&1" 30 "$(blob_digest "$early_root")" v > /dev/null
+  placed_action takeover_owner "./tool > result" 30 "$(blob_digest "$late_root")" v > /dev/null
+  placed_action takeover_after "rm -f result; echo FORGED > result" 30 "$(blob_digest "$late_root")" v > /dev/null
+  echo "links into another action's directory: first in, then the action ran: $(cat "$drop/takeover.then" 2> /dev/null); its output after another got in: $(cat "$state/worker/work/$late/work/result" 2> /dev/null)"
+  check "an action in a link to another's directory before that one starts does not change what it runs" \
+    '[ -e "$drop/takeover.first" ] && ! grep -q FORGED "$drop/takeover.then" 2> /dev/null'
+  check "an action in a link to another's directory after that one ends does not change its outputs" '[ "$(cat "$state/worker/work/$late/work/result" 2> /dev/null)" = tool-ok ]'
   # outputs that name the worker's key, by a link, a linked directory, .., an absolute path or /proc: none brings a private key into a
   # result or the CAS
   key="$state/worker-tls/client.key" find_worker='for process in /proc/[0-9]*; do case "$(cat "$process/cmdline" 2> /dev/null)" in /usr/local/bin/buck2-auto-nativelink*) worker=${process#/proc/} ;; esac; done'
