@@ -21,3 +21,21 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: What the files say of each other
         run: selftest/files.sh
+  green:
+    needs: [files]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out the pushed commit (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: The label ci:green when every required workflow passed (tools/ci-green)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/ci-green native files
