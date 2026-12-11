@@ -215,6 +215,66 @@ static bool read_global(struct judge_context *context, const struct json_value *
     return read_trusted(context, global, policy) && read_cast_module(context, global, policy) && read_unions(context, global, policy);
 }
 
+
+static bool is_word(struct text word)
+{
+    for (size_t i = 0; i < word.length; i++) {
+        char byte = word.bytes[i];
+        bool letter = (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || byte == '_';
+        if (!letter && !(i > 0 && byte >= '0' && byte <= '9')) {
+            return false;
+        }
+    }
+    return word.length > 0;
+}
+
+static bool is_callback_entry(struct text entry)
+{
+    for (size_t i = 0; i < entry.length; i++) {
+        if (entry.bytes[i] == '.' || entry.bytes[i] == ':') {
+            struct text owner = {entry.bytes, i};
+            struct text name = {entry.bytes + i + 1, entry.length - i - 1};
+            bool whole = entry.bytes[i] == '.' && name.length == 1 && name.bytes[0] == '*';
+            return is_word(owner) && (is_word(name) || whole);
+        }
+    }
+    return false;
+}
+
+static bool callback_list_ok(const struct json_value *listed)
+{
+    bool good = json_is_string_list(listed);
+    for (size_t i = 0; good && i < listed->count; i++) {
+        good = is_callback_entry(listed->items[i]->string);
+    }
+    return good;
+}
+
+static bool read_callbacks(struct judge_context *context, const struct json_value *document, const struct json_value **callbacks)
+{
+    const struct json_value *tables = json_get_literal(document, "module");
+    struct json_value *found = json_new(context->arena, JSON_OBJECT);
+    *callbacks = found;
+    for (size_t i = 0; tables != NULL && tables->kind == JSON_OBJECT && i < tables->count; i++) {
+        const struct json_member *module = &tables->members[i];
+        struct json_value *listed = module->value->kind == JSON_OBJECT ? json_get_literal(module->value, "callbacks") : NULL;
+        if (listed != NULL && !callback_list_ok(listed)) {
+            return refuse_key(context, "policy: a module's callbacks must be a list of \"tag.field\" or \"function:parameter\"");
+        }
+        if (listed != NULL) {
+            json_put(context->arena, found, module->key, listed);
+        }
+    }
+    return true;
+}
+
+bool structure_grade_callbacks(struct judge_context *context, const struct json_value **callbacks)
+{
+    struct grade_policy_source source = {NULL, 1};
+    struct json_value *document = NULL;
+    return judge_path(context, "policy", &source.path) && grade_policy_load(context, source, &document) && read_callbacks(context, document, callbacks);
+}
+
 bool structure_policy_read(struct judge_context *context, const char *path, struct structure_policy *policy)
 {
     struct toml_input input = {{"", 0}, 0};
@@ -226,5 +286,6 @@ bool structure_policy_read(struct judge_context *context, const char *path, stru
     if (tables != NULL && tables->kind != JSON_OBJECT) {
         return refuse_key(context, "policy: [module] must be a table of tables");
     }
-    return check_modules(context, document, &policy->listed) && read_global(context, document, policy);
+    return check_modules(context, document, &policy->listed) && read_global(context, document, policy) &&
+           read_callbacks(context, document, &policy->callbacks);
 }

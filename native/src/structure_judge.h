@@ -14,6 +14,7 @@ struct structure_policy {
     struct text_set trusted;
     struct text_set allow_unions;
     struct text cast_module;
+    const struct json_value *callbacks;
 };
 
 bool structure_judge(struct judge_context *context);
@@ -23,5 +24,6 @@ bool structure_grade_policy(struct judge_context *context, struct text_set *list
 bool structure_generated_policy(struct judge_context *context, const struct structure_labels *built, const struct text_set *allow,
                                 struct text_set *listed);
 bool structure_header_findings(struct judge_context *context, const struct json_value *plan);
+bool structure_grade_callbacks(struct judge_context *context, const struct json_value **callbacks);
 
 #endif

@@ -71,6 +71,7 @@ static const struct flag_field flag_fields[] = {
     {"completeDefinition", NODE_COMPLETE},
     {"hasElse", NODE_HAS_ELSE},
     {"isImplicit", NODE_IMPLICIT},
+    {"isArrow", NODE_ARROW},
 };
 
 static bool read_plain_member(struct work work, struct node *node, const struct json_member *member)
@@ -103,6 +104,11 @@ static void set_storage(struct node *node, struct text word)
     node->flags |= text_is(word, "static") ? NODE_STATIC : text_is(word, "extern") ? NODE_EXTERN : 0;
 }
 
+static void set_thread(struct node *node, struct text word)
+{
+    node->flags |= word.length > 0 ? NODE_THREAD : 0;
+}
+
 static void set_tag(struct node *node, struct text word)
 {
     node->tag = word;
@@ -122,6 +128,7 @@ struct word_field {
 static const struct word_field word_fields[] = {
     {"kind", set_kind},
     {"storageClass", set_storage},
+    {"tls", set_thread},
     {"tagUsed", set_tag},
     {"castKind", set_cast},
 };
