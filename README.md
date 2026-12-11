@@ -36,4 +36,4 @@ Background and evidence: [Mivr/ai-code-rigor](https://github.com/Mivr/ai-code-ri
 has one verdict and no levels, #7),
 [Mivr/lang-bench](https://github.com/Mivr/lang-bench) (C for agentic dev loops).
 
-License: MIT OR Apache-2.0.
+License: Elastic License 2.0 (ELv2); you may not offer the gate as a hosted or managed service. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Earlier versions were released under MIT OR Apache-2.0 and keep that licence.

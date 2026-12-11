@@ -1,0 +1,12 @@
+Copyright (c) Mihail Vratchanski
+
+The gate is licensed under the Elastic License 2.0 (ELv2), in the file LICENSE.
+In short: you may use, copy, modify and redistribute it, but you may not
+provide it to others as a hosted or managed service, and you may not remove
+or hide the licensing notices.
+
+Versions published before this change were released under MIT OR Apache-2.0;
+those copies keep that licence.
+
+Files from other projects keep their own licences, as stated in or next to
+those files.
