@@ -4,15 +4,16 @@
 #   remote  the farm answers and runs actions: Buck2 uses the farm (execution and cache), as configured.
 #   cache   the farm answers but runs nothing (a cache-only endpoint, or no worker): Buck2 uses a node on this host that reads the
 #           farm's cache and never writes to it.
-#   local   no answer: Buck2 uses a node on this host with a cache of its own.
+#   local   no answer: Buck2 uses a node on this host, whose cache keeps blobs and no action result.
 # The node is NativeLink (scheduler, cache and one worker) on 127.0.0.1. Its worker runs each action in a directory that holds the
 # action's declared inputs only, as a farm worker does, so local and cache results are the farm's results: no action of Buck2 runs in
 # the project tree. Only a node in the farm's worker image (BUCK2_AUTO_IMAGE, checked against [rbe] worker_image_digest) is hermetic;
 # without it buck2-auto says the result is no evidence, and in a CI job (CI set) it fails.
 # In an image the node is two containers, as on the farm: the store (CAS, AC and the scheduler, state/store, the invoking user) and the
-# worker (state/worker only, BUCK2_AUTO_ACTION_UID). The worker never sees the store's files and reaches it over 127.0.0.1; Buck2's
-# port takes no action result; and each run gets a new worker in an emptied state/worker, so no file or process of an action outlives
-# its run. The store is reused while its settings are the same.
+# worker (state/worker only, BUCK2_AUTO_ACTION_UID). The worker never sees the store's files and reaches it over 127.0.0.1. Each run
+# gets a new worker in an emptied state/worker, so no file or process of an action outlives its run; the store is reused while its
+# settings are the same. The node keeps no action result: its worker uploads none and no port takes one.
+# In mode cache it serves the farm's, read only.
 # Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so for each command
 # buck2-auto stops the daemon, writes .buckconfig.local (first line: the marker below; a file of the user's own is renamed to
 # .buckconfig.local.orig), runs tools/buck2, and on every exit, signals included, stops the daemon again and puts the user's file back.
@@ -32,7 +33,7 @@
 #   BUCK2_AUTO_JOBS      actions the node runs at once (default: the number of processors)
 #   BUCK2_AUTO_PORT      the port of the node on 127.0.0.1 (default: a free one); a fixed one lets a name in a .buckconfig that the
 #                        host maps to 127.0.0.1 reach the node, as a grading tree's copy of the gate's [buck2_re_client] does
-#   BUCK2_AUTO_CACHE_GB  the most the node's cache holds (default: 20)
+#   BUCK2_AUTO_CACHE_GB  the most the node's CAS holds (default: 20)
 #   BUCK2_AUTO_WRITES    how many blobs the node writes at once (default: 64); each write ends in an fsync, and with no limit a
 #                        project of many small files (Simple) had uploads time out after 30 s
 #   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network, by the Id checked) instead of as a process of this
@@ -146,16 +147,11 @@ upstream_store() {
   fi
 }
 
-# action_cache_store DIR: the node's own action cache; in mode cache the farm's is asked when the node's has no entry, and never written. NativeLink
-# 1.9.4 cannot copy an action result from a slow store into a fast one ("Slow store ended before the cache fill was complete"), so the
-# fast side takes updates only (fast_direction update): it is still read first, and a farm entry is streamed through, not copied.
+# action_cache_store: the node's action cache. The node keeps no action result of its own: its worker uploads none and no port takes
+# one. In mode cache it serves the farm's, read only; in mode local it has none.
 action_cache_store() {
-  local own="filesystem: { content_path: \"$1/ac\", temp_path: \"$1/ac.tmp\", eviction_policy: { max_bytes: 2000000000 } }"
-  if [ "$mode" = cache ]; then
-    printf 'fast_slow: { fast: { %s }, fast_direction: "update", slow: %s, slow_direction: "read_only" }' "$own" "$(upstream_store ac)"
-  else
-    printf '%s' "$own"
-  fi
+  local upstream
+  if [ "$mode" = cache ]; then upstream="$(upstream_store ac)" upstream="${upstream#\{ }"; printf '%s' "${upstream% \}}"; else printf 'noop: {}'; fi
 }
 
 # open_files: what the node may hold open; NativeLink queues its file operations behind this, and Buck2 uploads thousands of small blobs at once
@@ -173,20 +169,19 @@ platform_properties() {
   printf '      "container-image": { values: [""] }, "sb-gate": { values: ["1"] }, %s' "$image_property"
 }
 
-# scheduler_and_servers PUBLIC WORKERS [WRITABLE_AC]: the scheduler and the two listeners of a node. Buck2 reaches PUBLIC, where the
-# action cache only reads; the worker reaches WORKERS, which also takes the worker's uploads to CAS and, with WRITABLE_AC, to AC.
+# scheduler_and_servers PUBLIC WORKERS [STORE]: the scheduler and the two listeners of a node. Buck2 reaches PUBLIC, where the action
+# cache only reads; the worker reaches WORKERS, which for a separate worker (STORE set) also takes its uploads to CAS.
 scheduler_and_servers() {
-  local worker_stores="" read_only=false
-  [ -n "${3:-}" ] && worker_stores='cas: [{ instance_name: "", cas_store: "CAS" }], ac: [{ instance_name: "", ac_store: "AC" }],
+  local worker_stores=""
+  [ -n "${3:-}" ] && worker_stores='cas: [{ instance_name: "", cas_store: "CAS" }],
       bytestream: [{ instance_name: "", cas_store: "CAS" }],'
-  [ -n "${3:-}" ] && read_only=true
   cat << END
   schedulers: [{ name: "NODE", simple: { supported_platform_properties: {
     cpu_count: "minimum", cpu_arch: "exact", OSFamily: "priority", "container-image": "priority", "sb-gate": "exact", "sb.worker_image": "exact" } } }],
   servers: [
     { name: "public", listener: { http: { socket_address: "127.0.0.1:$1" } }, services: {
       cas: [{ instance_name: "", cas_store: "CAS" }],
-      ac: [{ instance_name: "", ac_store: "AC", read_only: $read_only }],
+      ac: [{ instance_name: "", ac_store: "AC", read_only: true }],
       execution: [{ instance_name: "", cas_store: "CAS", scheduler: "NODE" }],
       capabilities: [{ instance_name: "", remote_execution: { scheduler: "NODE" } }],
       bytestream: [{ instance_name: "", cas_store: "CAS" }],
@@ -202,7 +197,7 @@ write_node_config() {
   cat > "$state/node.json5" << END
 {
   stores: [
-    { name: "AC", $(action_cache_store "$state/node") },
+    { name: "AC", $(action_cache_store) },
     { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/node/cas", temp_path: "$state/node/cas.tmp",
         max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: $(upstream_store cas), slow_direction: "read_only" } },
   ],
@@ -211,7 +206,7 @@ $(scheduler_and_servers "$1" "$2")
     name: "buck2-auto",
     worker_api_endpoint: { uri: "grpc://127.0.0.1:$2" },
     cas_fast_slow_store: "CAS",
-    upload_action_result: { ac_store: "AC" },
+    upload_action_result: { upload_ac_results_strategy: "never" },
     work_directory: "$state/node/work",
     max_inflight_tasks: $3,
     platform_properties: { $(platform_properties "$3") } } }],
@@ -226,13 +221,13 @@ write_store_config() {
   cat > "$state/store.json5" << END
 {
   stores: [
-    { name: "AC", $(action_cache_store "$state/store") },
+    { name: "AC", $(action_cache_store) },
     { name: "CAS", verify: { verify_size: true, verify_hash: true, backend: { fast_slow: {
       fast: { filesystem: { content_path: "$state/store/cas", temp_path: "$state/store/cas.tmp",
         max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } },
       slow: $(upstream_store cas), slow_direction: "read_only" } } } },
   ],
-$(scheduler_and_servers "$1" "$2" writable)
+$(scheduler_and_servers "$1" "$2" store)
   global: { max_open_files: $(open_files) },
 }
 END
@@ -246,7 +241,6 @@ write_worker_config() {
 {
   stores: [
     { name: "STORE_CAS", grpc: { instance_name: "", $remote, store_type: "cas" } },
-    { name: "STORE_AC", grpc: { instance_name: "", $remote, store_type: "ac" } },
     { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/worker/cas", temp_path: "$state/worker/cas.tmp",
         max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: { ref_store: { name: "STORE_CAS" } } } },
   ],
@@ -254,7 +248,7 @@ write_worker_config() {
     name: "buck2-auto",
     worker_api_endpoint: { uri: "grpc://127.0.0.1:$1" },
     cas_fast_slow_store: "CAS",
-    upload_action_result: { ac_store: "STORE_AC" },
+    upload_action_result: { upload_ac_results_strategy: "never" },
     work_directory: "$state/worker/work",
     max_inflight_tasks: $2,
     platform_properties: { $(platform_properties "$2") } } }],
@@ -350,7 +344,7 @@ start_node() {
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
   case "${BUCK2_AUTO_ACTION_UID:-64000}" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_ACTION_UID must be a uid other than 0" ;; esac
-  key="node-v8 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
+  key="node-v9 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
   [ -n "${node_image:-}" ] || key="$key $jobs"
   if [ "$(cat "$state/node.key" 2> /dev/null)" != "$key" ] || ! node_answers; then
     stop_node
