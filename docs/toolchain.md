@@ -335,6 +335,30 @@ its native `c_test` `tally_test`, and `c_wasm(name = "tally_wasm", deps = [":tal
 documented compile and link flags (aquery), and demands that `stdio.h`, `stdlib.h`, `errno.h` and `unistd.h` are not
 found, that an undefined symbol and a missing export fail the link, and that a dep with `system_libs` is refused.
 
+## Where actions run: `tools/buck2-auto`
+
+`tools/buck2-auto ARGS...` is `tools/buck2 ARGS...` for hosts that may not reach the farm: hosted runners, cloud sessions, a
+workstation while the farm is down. It asks `tools/farm-probe` (at most 2 s) and picks one of three modes:
+
+| Mode | When | Where actions run | Cache |
+|---|---|---|---|
+| `remote` | the farm answers and executes | the farm | the farm's |
+| `cache` | the farm answers but does not execute (a cache-only endpoint, no worker) | a NativeLink node on 127.0.0.1 | reads the farm's, writes its own |
+| `local` | no answer within 2 s | the node | its own |
+
+The node is upstream NativeLink (pinned release and sha256 in the script) with one worker. As on the farm, that worker runs
+each action in a directory that holds only the action's declared inputs, and it advertises the same platform properties. So
+the action keys are the farm's, and no action runs in the project tree, where it could read undeclared inputs. On the
+farm and on the node, tools and test binaries load the C library and the libraries of the host that runs them (see
+"Known limits"). The node uses the runner's or the session's Ubuntu 24.04, or the image named by `BUCK2_AUTO_IMAGE`.
+Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts, so buck2-auto writes
+`.buckconfig.local` (with a marker line) and moves the user's own file to `.buckconfig.local.orig` while the node is in use.
+`tools/buck2-auto --prepare` does the same and runs nothing, so later `tools/buck2` commands of the project use the
+mode. The script's header lists its variables (mode, endpoint, jobs, state directory, image).
+
+The pinned client comes from this repository's pre-release `tools-buck2-400f5fde` (`tools/buck2-release.sh` made it).
+`tools/buck2-install DEST` downloads it and refuses any other sha256 than `tools/buck2.version`.
+
 ## Known limits (deviations)
 
 - clang has no `-Wstack-usage`; `-Wframe-larger-than=512` is used instead.

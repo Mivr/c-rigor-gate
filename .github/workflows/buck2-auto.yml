@@ -1,0 +1,62 @@
+# tools/buck2-auto on a GitHub-hosted runner in mode local: no farm, the pinned Buck2 client from tools/buck2-install, and a NativeLink node on
+# the runner that runs every action with its declared inputs only (docs/toolchain.md, "Where actions run"). It builds and tests examples/hello
+# in release and san and prints the sha256 of every output, to compare with what the farm builds. It also prints wall time, disk and peak memory.
+name: buck2-auto
+on:
+  push:
+    branches: [main, "check/**"]
+permissions:
+  contents: read
+concurrency:
+  group: buck2-auto-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  hello:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BUCK2_AUTO_MODE: local
+      BUCK2_AUTO_STATE: ${{ github.workspace }}/../buck2-auto
+      BUCK2_BIN: ${{ github.workspace }}/../buck2
+    steps:
+      - name: Check out the pushed commit (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: The pinned Buck2 client
+        run: |
+          start=$SECONDS
+          tools/buck2-install "$BUCK2_BIN"
+          echo "installed in $((SECONDS - start)) s"
+      - name: Build and test examples/hello, release and san
+        run: |
+          set -o pipefail
+          for mode in release san; do
+            start=$SECONDS
+            tools/buck2-auto build //examples/hello/... --target-platforms "toolchains//:linux_$mode" --console simple --show-full-output \
+              > "$RUNNER_TEMP/$mode.out" 2>&1 || { tail -n 80 "$RUNNER_TEMP/$mode.out"; tail -n 40 "$BUCK2_AUTO_STATE/node.log"; exit 1; }
+            grep -E 'buck2-auto:|Commands:|Cache hits:|Network:' "$RUNNER_TEMP/$mode.out"
+            echo "$mode: $((SECONDS - start)) s"
+          done
+      - name: The sha256 of every output
+        run: |
+          for mode in release san; do
+            grep -E '^root//' "$RUNNER_TEMP/$mode.out" | while read -r target path; do
+              if [ -d "$path" ]; then
+                (cd "$path" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | sed "s|-|$target (dir)|")
+              else
+                echo "$(sha256sum < "$path" | cut -d' ' -f1) $target"
+              fi
+            done | sort -k2 | tee "$RUNNER_TEMP/$mode.sha"
+            echo "$mode: $(sha256sum < "$RUNNER_TEMP/$mode.sha" | cut -c1-16) over $(wc -l < "$RUNNER_TEMP/$mode.sha") outputs"
+          done
+      - name: Disk and peak memory of the job
+        if: always()
+        run: |
+          df -h / "$GITHUB_WORKSPACE" | sed 1d
+          du -sh "$BUCK2_AUTO_STATE" buck-out 2> /dev/null || true
+          group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          while [ "$group" != /sys/fs/cgroup ] && [ ! -r "$group/memory.peak" ]; do group="$(dirname "$group")"; done
+          echo "memory.peak of $group: $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
+          echo "processors: $(nproc), memory: $(awk '/MemTotal/ { print int($2 / 1024) " MiB" }' /proc/meminfo)"
