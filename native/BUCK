@@ -15,6 +15,6 @@ export_file(
 
 gate_programs(
     name = "programs",
-    programs = dict(TOOLS, rigor = "//native/src:rigor"),
+    programs = dict(TOOLS, rigor = "//native/rigor:rigor"),
     visibility = ["PUBLIC"],
 )

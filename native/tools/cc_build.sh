@@ -42,23 +42,24 @@ command_objects=""
 for source in "$here"/command/*.c; do
   command_objects="$command_objects $out/obj/command-$(basename "$source" .c).o"
 done
-library_objects="$(echo "$objects" | tr ' ' '\n' | grep -v '/main\.o$' | tr '\n' ' ')"
+library_objects="$objects"
 scan_library_objects="$(echo "$scan_objects" | tr ' ' '\n' | grep -v '/scan-main\.o$' | tr '\n' ' ')"
 compile "grade-" "$here"/grade/*.c
 compile "proctree-" "$here"/proctree/process_tree.c
+compile "rigor-" "$here"/rigor/*.c
 tree_object="$out/obj/proctree-process_tree.o"
 grade_objects=""
 for source in "$here"/grade/*.c; do
   grade_objects="$grade_objects $out/obj/grade-$(basename "$source" .c).o"
 done
 # shellcheck disable=SC2086
-"$cc" $link -o "$out/rigor" $objects $grade_objects "$tree_object" $command_objects $scan_library_objects -lm
+"$cc" $link -o "$out/rigor" "$out/obj/rigor-main.o" $objects $grade_objects "$tree_object" $command_objects $scan_library_objects -lm
 # rigor-quick: the same program with the short limits of native/tests/grade/tree_limits_quick.c, for the fault tests of a command that hangs
 # shellcheck disable=SC2086
 "$cc" $flags $sealed -I"$here/grade" -c "$here/tests/grade/tree_limits_quick.c" -o "$out/obj/test-tree_limits_quick.o"
 quick_objects="$(echo "$grade_objects" | tr ' ' '\n' | grep -v '/grade-tree_limits\.o$' | tr '\n' ' ')"
 # shellcheck disable=SC2086
-"$cc" $link -o "$out/rigor-quick" $objects $quick_objects "$out/obj/test-tree_limits_quick.o" "$tree_object" $command_objects $scan_library_objects -lm
+"$cc" $link -o "$out/rigor-quick" "$out/obj/rigor-main.o" $objects $quick_objects "$out/obj/test-tree_limits_quick.o" "$tree_object" $command_objects $scan_library_objects -lm
 # shellcheck disable=SC2086
 "$cc" $flags $sealed $link -I"$here/src" -I"$here/command" -o "$out/command-probe" "$here/tests/command/probe.c" $command_objects $scan_library_objects \
   $library_objects -lm

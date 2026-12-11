@@ -1,0 +1,7 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "rigor",
+    srcs = ["main.c"],
+    deps = ["//native/src:rigor_lib", "//native/command:command_lib", "//native/grade:grade_lib"],
+)
