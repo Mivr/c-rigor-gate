@@ -359,13 +359,15 @@ from the pre-release `tools-worker-image-<12 hex>` when docker lacks it. One buc
 the farm's image, the node reads nothing of the farm (mode `cache` becomes `local`). Without it, actions run as processes of the host and can read its absolute
 paths, so buck2-auto prints "not hermetic: result is not evidence", and in a CI job (`CI` set) it fails.
 In an image the node is two containers, split as on the farm. The store holds CAS, AC and the scheduler and runs as the invoking user.
-The worker runs as another uid (`BUCK2_AUTO_ACTION_UID`) and sees only its own directory. Its only network is an internal docker
-network of the node: it reaches the store's workers port with a client key that it holds only until it registers, and no port of the
-host. The store publishes Buck2's port on the host's 127.0.0.1 and alone talks to the farm (a farm endpoint on the host's 127.0.0.1,
-such as a tunnel, makes mode `cache` mode `local`). The store keeps a blob only when the blob has its digest. Each run gets a new
+The worker sees only its own directory. Its NativeLink runs as the invoking user with four capabilities (SETUID, SETGID, SETPCAP,
+DAC_OVERRIDE), and starts each action through setpriv as another uid (`BUCK2_AUTO_ACTION_UID`) with no capability, an empty bounding
+set and no new privileges; the host must have `fs.protected_hardlinks` set. Its only network is an internal docker network of the node
+with no address of the host on it (no gateway, no IPv6): it reaches the store's workers port with a client key issued for that run
+alone, valid 2 hours, which it holds only until it registers. The store publishes Buck2's port on the host's 127.0.0.1 and alone
+talks to the farm (a farm endpoint on the host's 127.0.0.1, such as a tunnel, makes mode `cache` mode `local`). The store keeps a blob only when the blob has its digest. Each run gets a new
 worker in an emptied directory, and the worker is removed when the run ends, so no file or process that an action leaves outlives its
-run. The store is reused. The node keeps no action result at all:
-its worker uploads none and no port takes one. Action results that last come from the farm.
+run. The store is reused while its scheduler holds no action, so no action of one run runs in the next. The node keeps no action
+result at all: its worker uploads none and no port takes one. Action results that last come from the farm.
 Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
 buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
 `.buckconfig.local.orig`. Then it runs `tools/buck2`. On every exit, signals included, it stops the daemon again and puts the

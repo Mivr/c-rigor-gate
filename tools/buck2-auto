@@ -10,10 +10,11 @@
 # the project tree. Only a node in the farm's worker image (BUCK2_AUTO_IMAGE, checked against [rbe] worker_image_digest) is hermetic;
 # without it buck2-auto says the result is no evidence, and in a CI job (CI set) it fails.
 # In an image the node is two containers, as on the farm: the store (CAS, AC and the scheduler, state/store, the invoking user) and the
-# worker (state/worker only, BUCK2_AUTO_ACTION_UID). The worker never sees the store's files. Its only network is an internal one
-# where it reaches the store's workers port with a key it holds only until it registers, and no port of the host. Each run
-# gets a new worker in an emptied state/worker, so no file or process of an action outlives its run; the store is reused while its
-# settings are the same. The node keeps no action result: its worker uploads none and no port takes one.
+# worker (state/worker only). The worker never sees the store's files. Its NativeLink runs as the invoking user and starts each action
+# as BUCK2_AUTO_ACTION_UID with no capability. Its only network is an internal one with no address of the host, where it reaches the
+# store's workers port with a key issued for the run, which it holds only until it registers. Each run gets a new worker in an emptied
+# state/worker, so no file or process of an action outlives its run; the store is reused while its settings are the same and its
+# scheduler holds no action. The node keeps no action result: its worker uploads none and no port takes one.
 # In mode cache it serves the farm's, read only; a farm endpoint on the host's 127.0.0.1 (a tunnel) makes mode cache mode local.
 # Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so for each command
 # buck2-auto stops the daemon, writes .buckconfig.local (first line: the marker below; a file of the user's own is renamed to
@@ -30,7 +31,7 @@
 #   BUCK2_AUTO_FARM      the farm's endpoint, grpc://HOST:PORT or http://127.0.0.1:PORT (the near end of a tunnel); default: the
 #                        engine_address of the project's .buckconfig.local or .buckconfig
 #   BUCK2_AUTO_STATE     the node's directory: its configuration, cache, work and log (default: $TMPDIR/buck2-auto)
-#   BUCK2_AUTO_ACTION_UID the uid of the worker and its actions in an image, never the invoking user's (default: 64000)
+#   BUCK2_AUTO_ACTION_UID the uid of the actions in an image, never the invoking user's (default: 64000)
 #   BUCK2_AUTO_JOBS      actions the node runs at once (default: the number of processors)
 #   BUCK2_AUTO_PORT      the port of the node on 127.0.0.1 (default: a free one); a fixed one lets a name in a .buckconfig that the
 #                        host maps to 127.0.0.1 reach the node, as a grading tree's copy of the gate's [buck2_re_client] does
@@ -172,14 +173,16 @@ platform_properties() {
 
 # scheduler_and_servers PUBLIC WORKERS [STORE]: the scheduler and the two listeners of a node. Buck2 reaches PUBLIC, where the action
 # cache only reads; the worker reaches WORKERS. For the store container (STORE set) both listen on its networks, and WORKERS takes only
-# a client with the worker's key (node_tls), and the worker's uploads to CAS.
+# a client with a key of the node's CA (node_tls, worker_certificate): the worker's uploads to CAS, and the scheduler's queue that
+# buck2-auto reads before it reuses the store (store_idle).
 scheduler_and_servers() {
   local worker_stores="" address=127.0.0.1 tls=""
   if [ -n "${3:-}" ]; then
     address=0.0.0.0
     tls="tls: { cert_file: \"$state/store-tls/server.pem\", key_file: \"$state/store-tls/server.key\", client_ca_file: \"$state/store-tls/ca.pem\" },"
     worker_stores='cas: [{ instance_name: "", cas_store: "CAS" }],
-      bytestream: [{ instance_name: "", cas_store: "CAS" }],'
+      bytestream: [{ instance_name: "", cas_store: "CAS" }],
+      admin: {},'
   fi
   cat << END
   schedulers: [{ name: "NODE", simple: { supported_platform_properties: {
@@ -241,10 +244,13 @@ END
 
 # write_worker_config STORE WORKERS JOBS: the worker container (state/worker.json5): its own copy of the inputs it needs and its work
 # directory under state/worker, the store reached over WORKERS only (by the name STORE on the internal network), with the client key
-# of state/worker-tls
+# of state/worker-tls. NativeLink runs as the invoking user; each action runs through state/action.sh (setpriv) as the action user, with
+# no capability, an empty bounding set and no new privileges, so it cannot read the worker's key or memory.
 write_worker_config() {
   local keys="tls_config: { ca_file: \"$state/worker-tls/ca.pem\", cert_file: \"$state/worker-tls/client.pem\", key_file: \"$state/worker-tls/client.key\" }"
   local remote="endpoints: [{ address: \"grpcs://$1:$2\", $keys }], retry: { max_retries: 2, delay: 0.2 }"
+  printf '#!/bin/sh\nexec /usr/bin/setpriv --reuid=%s --regid=%s --clear-groups --no-new-privs --bounding-set=-all --inh-caps=-all "$@"\n' \
+    "$(action_user | cut -d: -f1)" "$(id -g)" > "$state/action.sh.tmp" && chmod 0555 "$state/action.sh.tmp" && mv -f "$state/action.sh.tmp" "$state/action.sh" || fail "cannot write $state/action.sh"
   cat > "$state/worker.json5" << END
 {
   stores: [
@@ -256,6 +262,7 @@ write_worker_config() {
     name: "buck2-auto",
     worker_api_endpoint: { uri: "grpcs://$1:$2", $keys },
     cas_fast_slow_store: "CAS",
+    entrypoint: "/usr/local/bin/buck2-auto-action",
     upload_action_result: { upload_ac_results_strategy: "never" },
     work_directory: "$state/worker/work",
     max_inflight_tasks: $3,
@@ -280,8 +287,8 @@ node_answers() {
   [ "$(grpc_call "http://127.0.0.1:$(cat "$state/node.port")" Capabilities/GetCapabilities "" "$state/health" 2)" = 0 ]
 }
 
-# action_user: the uid the worker container and its actions run as, never that of the store (the invoking user's), with the invoking
-# user's group, which owns state/worker
+# action_user: the uid and gid actions run as, never the invoking user's, which runs the store and the worker's NativeLink. Actions
+# keep the invoking user's group, so they write the directories NativeLink makes for them, and NativeLink removes what they write.
 action_user() {
   local uid
   uid="${BUCK2_AUTO_ACTION_UID:-64000}"
@@ -289,43 +296,66 @@ action_user() {
   echo "$uid:$(id -g)"
 }
 
-# node_tls: the keys of the workers port, made once per store under state/tls (never mounted): a CA, the store's server certificate
-# (state/store-tls, mounted into the store) and the worker's client certificate. Only a worker with that key reaches the workers port.
+# node_tls: the node's CA, made once per store under state/tls (never mounted), the store's server certificate (state/store-tls, mounted
+# into the store) and buck2-auto's own client certificate, with which it reads the store's queue (store_idle)
 node_tls() {
   local tls="$state/tls" store
   store="$(container_name store)"
   rm -rf "$tls" "$state/store-tls"
-  if ! mkdir -m 0700 "$tls" "$state/store-tls"; then fail "cannot make $tls"; fi
+  if ! mkdir -m 0700 "$tls" "$tls/issued" "$state/store-tls"; then fail "cannot make $tls"; fi
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj /CN=buck2-auto-ca \
     -keyout "$tls/ca.key" -out "$tls/ca.pem" 2> /dev/null || fail "openssl cannot make the node's CA"
-  issue_certificate "$tls" server "$store" serverAuth
-  issue_certificate "$tls" client buck2-auto-worker clientAuth
+  : > "$tls/index.txt"
+  echo 01 > "$tls/serial"
+  issue_certificate server "$store" serverAuth 87600
+  issue_certificate host buck2-auto-host clientAuth 87600
   cp "$tls/ca.pem" "$tls/server.pem" "$tls/server.key" "$state/store-tls/" || fail "cannot fill $state/store-tls"
 }
 
-# issue_certificate DIR NAME SUBJECT USAGE: DIR/NAME.key and DIR/NAME.pem, signed by the CA of DIR, for SUBJECT and USAGE only
+# issue_certificate NAME SUBJECT USAGE HOURS: state/tls/NAME.key and NAME.pem, signed by the node's CA for SUBJECT and USAGE only, valid
+# from a minute ago for HOURS hours
 issue_certificate() {
-  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=$3" -keyout "$1/$2.key" -out "$1/$2.csr" 2> /dev/null || fail "openssl cannot make the key of $2"
-  openssl x509 -req -days 3650 -in "$1/$2.csr" -CA "$1/ca.pem" -CAkey "$1/ca.key" -CAcreateserial -out "$1/$2.pem" \
-    -extfile <(printf 'subjectAltName=DNS:%s\nextendedKeyUsage=%s\n' "$3" "$4") 2> /dev/null || fail "openssl cannot issue $2"
+  local tls="$state/tls"
+  printf '[ca]\ndefault_ca = node\n[node]\ndatabase = %s\nnew_certs_dir = %s\nserial = %s\ndefault_md = sha256\npolicy = any\nunique_subject = no\n[any]\ncommonName = supplied\n[usage]\nsubjectAltName = DNS:%s\nextendedKeyUsage = %s\n' \
+    "$tls/index.txt" "$tls/issued" "$tls/serial" "$2" "$3" > "$tls/ca.cnf"
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=$2" -keyout "$tls/$1.key" -out "$tls/$1.csr" 2> /dev/null \
+    || fail "openssl cannot make the key of $1"
+  openssl ca -batch -notext -config "$tls/ca.cnf" -extensions usage -cert "$tls/ca.pem" -keyfile "$tls/ca.key" \
+    -startdate "$(date -u -d '-1 min' +%Y%m%d%H%M%SZ)" -enddate "$(date -u -d "+$4 hours" +%Y%m%d%H%M%SZ)" \
+    -in "$tls/$1.csr" -out "$tls/$1.pem" > "$tls/ca.log" 2>&1 || fail "openssl cannot issue $1: $(tail -c 300 "$tls/ca.log")"
 }
 
-# docker_node NAME USER WIPE CONFIG NETWORK ARGS...: a container of the node image running nativelink CONFIG on the docker network
-# NETWORK, with the farm's seccomp profile, no new privileges and the nativelink binary read only. WIPE, if set, is emptied first,
-# read-only directories an action left included.
+# docker_node NAME USER CONFIG NETWORK ARGS...: the store, a container of the node image running nativelink CONFIG on the docker network
+# NETWORK, with the farm's seccomp profile, no new privileges and the nativelink binary read only
 docker_node() {
-  local name="$1" user="$2" wipe="$3" config="$4" network="$5"
-  shift 5
+  local name="$1" user="$2" config="$3" network="$4"
+  shift 4
   # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
   docker create --name "$name" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges --security-opt "seccomp=$state/seccomp.json" \
     --network "$network" --user "$user" -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /bin/sh "$@" "$node_image" \
-    -c 'if [ -n "$1" ]; then chmod -R u+rwx "$1" 2> /dev/null; find "$1" -mindepth 1 -delete || exit 1; fi
-      exec /usr/local/bin/buck2-auto-nativelink "$2"' node "$wipe" "$config"
+    -c 'exec /usr/local/bin/buck2-auto-nativelink "$1"' node "$config"
 }
 
-# node_networks: the docker networks of a node: NAME-store-net, a bridge that publishes Buck2's port on the host's 127.0.0.1 and lets
-# the store reach the farm, and NAME-internal (--internal), the only network of the worker: it reaches the store and nothing else, no
-# port of the host's 127.0.0.1 included
+# docker_worker: the worker container, with SETUID, SETGID, SETPCAP and DAC_OVERRIDE only. It starts as root, empties state/worker
+# whatever modes and owners an action left there, and setpriv runs NativeLink as the invoking user with those four (its bounding set
+# too): it starts each action as the action user with none (write_worker_config), and removes what an action left in its directory.
+# The worker's own CAS is 0700, the invoking user's: actions read their inputs, not the worker's other blobs.
+docker_worker() {
+  local caps="-all,+setuid,+setgid,+setpcap,+dac_override"
+  # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
+  docker create --name "$(container_name worker)" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges \
+    --security-opt "seccomp=$state/seccomp.json" --network "$(container_name internal)" --user 0:0 --cap-drop ALL \
+    --cap-add SETUID --cap-add SETGID --cap-add SETPCAP --cap-add DAC_OVERRIDE -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" \
+    -v "$state/worker:$state/worker" -v "$state/worker.json5:$state/worker.json5:ro" -v "$state/worker-tls:$state/worker-tls:ro" \
+    -v "$state/action.sh:/usr/local/bin/buck2-auto-action:ro" --entrypoint /bin/sh "$node_image" -c 'find "$1" -mindepth 1 -delete || exit 1
+      exec /usr/bin/setpriv --reuid="$3" --regid="$4" --clear-groups --inh-caps="$5" --ambient-caps="$5" --bounding-set="$5" \
+        /bin/sh -c '\''umask 0002; mkdir -m 0700 "$1/cas" "$1/cas.tmp" && exec /usr/local/bin/buck2-auto-nativelink "$2"'\'' worker "$1" "$2"' \
+    worker "$state/worker" "$state/worker.json5" "$(id -u)" "$(id -g)" "$caps"
+}
+
+# node_networks: the docker networks of a node: NAME-store-net, a bridge that publishes the store's ports on the host's 127.0.0.1 and
+# lets the store reach the farm, and NAME-internal, the only network of the worker: internal, and with no address of the host on it
+# (inhibit_ipv4; docker gives its containers no IPv6), so the worker reaches the store and no address of the host
 node_networks() {
   local network
   for network in "$(container_name store-net)" "$(container_name internal)"; do
@@ -333,20 +363,29 @@ node_networks() {
   done
   docker network create "$(container_name store-net)" > /dev/null 2> "$state/node.log" \
     || fail "docker cannot make the node's network: $(tail -c 300 "$state/node.log")"
-  docker network create --internal "$(container_name internal)" > /dev/null 2> "$state/node.log" \
-    || fail "docker cannot make the node's internal network: $(tail -c 300 "$state/node.log")"
+  docker network create --internal -o com.docker.network.bridge.inhibit_ipv4=true "$(container_name internal)" > /dev/null \
+    2> "$state/node.log" || fail "docker cannot make the node's internal network: $(tail -c 300 "$state/node.log")"
 }
 
-# clear_worker: the worker container gone, with every process an action left in it. A new worker empties state/worker itself; when no
-# worker follows, a container of the action user empties it, as the files there are the action user's.
+# clear_worker [next]: the worker container gone, with every process an action left in it, and its key. A new worker (next) empties
+# state/worker itself; when none follows, a root container with DAC_OVERRIDE only empties it, as files there are the action user's too.
 clear_worker() {
   docker rm -f "$(container_name worker)" > /dev/null 2>&1
   rm -rf "$state/worker-tls"
   [ -n "${1:-}" ] || [ ! -d "$state/worker" ] || [ -z "$(ls -A "$state/worker")" ] || [ ! -s "$state/node.image" ] \
-    || docker run --rm --network none --security-opt no-new-privileges --user "$(action_user)" -v "$state/worker:$state/worker" \
-      --entrypoint /bin/sh "$(cat "$state/node.image")" -c 'chmod -R u+rwx "$1" 2> /dev/null; find "$1" -mindepth 1 -delete' clear \
-      "$state/worker" > /dev/null 2>&1
+    || docker run --rm --network none --security-opt no-new-privileges --user 0:0 --cap-drop ALL --cap-add DAC_OVERRIDE \
+      -v "$state/worker:$state/worker" --entrypoint /bin/sh "$(cat "$state/node.image")" -c 'find "$1" -mindepth 1 -delete' clear "$state/worker" > /dev/null 2>&1
   return 0
+}
+
+# store_idle: the store's scheduler holds no action, queued or running (its admin page, over WORKERS with buck2-auto's own key). An
+# action left by an earlier run would go to this run's worker, so a store that is not idle is started again.
+store_idle() {
+  local store
+  store="$(container_name store)"
+  [ "$(curl -s -m 2 --cacert "$state/tls/ca.pem" --cert "$state/tls/host.pem" --key "$state/tls/host.key" \
+    --resolve "$store:$(cat "$state/node.workers"):127.0.0.1" "https://$store:$(cat "$state/node.workers")/admin/scheduler/NODE/demand" \
+    2> /dev/null)" = "[]" ]
 }
 
 stop_node() {
@@ -386,15 +425,21 @@ seccomp_profile() {
 }
 
 # start_node: the node, reused while its key is the same and it answers. Without an image it is one process. In an image the store
-# container (state/store, the invoking user) is reused the same way, and every run gets a new worker container (start_worker).
+# container (state/store, the invoking user) is reused the same way while its scheduler holds no action (store_idle), after the last
+# run's worker is gone, and every run gets a new worker container (start_worker). An image needs fs.protected_hardlinks, so that no
+# action links a file it cannot read (the worker's key) into the outputs the worker reads for it.
 start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
   case "${BUCK2_AUTO_ACTION_UID:-64000}" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_ACTION_UID must be a uid other than 0" ;; esac
-  key="node-v10 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
+  key="node-v11 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
   [ -n "${node_image:-}" ] || key="$key $jobs"
-  if [ "$(cat "$state/node.key" 2> /dev/null)" != "$key" ] || ! node_answers; then
+  if [ -n "${node_image:-}" ] && [ "$(cat /proc/sys/fs/protected_hardlinks 2> /dev/null)" != 1 ]; then
+    fail "fs.protected_hardlinks is not 1 on this host: an action could link a file of the worker into its outputs"
+  fi
+  [ -z "${node_image:-}" ] || clear_worker next
+  if [ "$(cat "$state/node.key" 2> /dev/null)" != "$key" ] || ! node_answers || { [ -n "${node_image:-}" ] && ! store_idle; }; then
     stop_node
     public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
     [ "$public" != "$workers" ] || workers=$(( public + 1 ))
@@ -405,9 +450,9 @@ start_node() {
       node_networks
       write_store_config "$public" "$workers"
       mkdir -p "$state/store" || fail "cannot make $state/store"
-      docker_node "$(container_name store)" "$(id -u):$(id -g)" "" "$state/store.json5" "$(container_name store-net)" \
-        -p "127.0.0.1:$public:$public" -v "$state/store:$state/store" -v "$state/store.json5:$state/store.json5:ro" \
-        -v "$state/store-tls:$state/store-tls:ro" > "$state/node.container" 2> "$state/node.log" \
+      docker_node "$(container_name store)" "$(id -u):$(id -g)" "$state/store.json5" "$(container_name store-net)" \
+        -p "127.0.0.1:$public:$public" -p "127.0.0.1:$workers:$workers" -v "$state/store:$state/store" \
+        -v "$state/store.json5:$state/store.json5:ro" -v "$state/store-tls:$state/store-tls:ro" > "$state/node.container" 2> "$state/node.log" \
         || fail "docker create failed: $(tail -c 300 "$state/node.log")"
       docker network connect "$(container_name internal)" "$(container_name store)" 2>> "$state/node.log" \
         || fail "docker network connect failed: $(tail -c 300 "$state/node.log")"
@@ -430,25 +475,26 @@ start_node() {
   [ -z "${node_image:-}" ] || start_worker "$jobs"
 }
 
-# start_worker JOBS: a new worker container, after the last one and every process its actions left are gone (clear_worker). It runs
-# as the action user on the internal network only, sees state/worker, its configuration and its keys, and reaches the store's workers
-# port with its client key. The key is read when the worker starts and deleted once it has registered, before any action runs.
+# start_worker JOBS: a new worker container (docker_worker) on the internal network only. It sees state/worker, its configuration and
+# state/worker-tls, which holds a client key of this run alone: issued now, valid 2 hours, 0400 and the worker user's, so no action
+# reads it. NativeLink reads the key when it starts; once it has registered, and before any action of this run exists (the store
+# holds none: store_idle), the key is deleted, so nothing NativeLink reads for an action later can be the key.
 start_worker() {
   local tries
-  clear_worker next
   write_worker_config "$(container_name store)" "$(cat "$state/node.workers")" "$1"
-  if ! mkdir -p "$state/worker" || ! chmod 0770 "$state/worker" || ! mkdir -m 0750 "$state/worker-tls" \
-    || ! install -m 0640 "$state/tls/ca.pem" "$state/tls/client.pem" "$state/tls/client.key" "$state/worker-tls/"; then
+  issue_certificate client buck2-auto-worker clientAuth 2
+  if ! mkdir -p "$state/worker" || ! chmod 0770 "$state/worker" || ! mkdir -m 0700 "$state/worker-tls" \
+    || ! install -m 0444 "$state/tls/ca.pem" "$state/tls/client.pem" "$state/worker-tls/" \
+    || ! install -m 0400 "$state/tls/client.key" "$state/worker-tls/"; then
     fail "cannot make $state/worker and $state/worker-tls"
   fi
-  docker_node "$(container_name worker)" "$(action_user)" "$state/worker" "$state/worker.json5" "$(container_name internal)" \
-    -v "$state/worker:$state/worker" -v "$state/worker.json5:$state/worker.json5:ro" -v "$state/worker-tls:$state/worker-tls:ro" \
-    > /dev/null 2> "$state/worker.log" || fail "docker create of the worker failed: $(tail -c 300 "$state/worker.log")"
+  rm -f "$state/tls/client.key"
+  docker_worker > /dev/null 2> "$state/worker.log" || fail "docker create of the worker failed: $(tail -c 300 "$state/worker.log")"
   docker start "$(container_name worker)" > /dev/null 2> "$state/worker.log" \
     || fail "docker start of the worker failed: $(tail -c 300 "$state/worker.log")"
   for tries in $(seq 1 150); do
     if grep -q "Worker registered with scheduler" < <(docker logs "$(container_name worker)" 2>&1); then
-      rm -f "$state/worker-tls/client.key" "$state/worker-tls/client.pem"
+      rm -f "$state/worker-tls/client.key"
       return 0
     fi
     [ "$(docker inspect -f '{{.State.Running}}' "$(container_name worker)" 2> /dev/null)" = true ] || break
