@@ -24,7 +24,7 @@ echo "coverage.sh: native/tools/test.sh exit $code (log: $out/test.log)"
 "llvm-profdata$suffix" merge -sparse -o "$out/all.profdata" "$out"/profiles/*.profraw
 programs=""
 for program in "$out"/build/*; do
-  [ -f "$program" ] && [ -x "$program" ] || continue
+  if [ ! -f "$program" ] || [ ! -x "$program" ]; then continue; fi
   programs="${programs:+$programs -object }$program"
 done
 # shellcheck disable=SC2086 # one -object word pair per program
