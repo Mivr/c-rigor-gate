@@ -21,6 +21,8 @@
 #                        engine_address of the project's .buckconfig.local or .buckconfig
 #   BUCK2_AUTO_STATE     the node's directory: its configuration, cache, work and log (default: $TMPDIR/buck2-auto)
 #   BUCK2_AUTO_JOBS      actions the node runs at once (default: the number of processors)
+#   BUCK2_AUTO_PORT      the port of the node on 127.0.0.1 (default: a free one); a fixed one lets a name in a .buckconfig that the
+#                        host maps to 127.0.0.1 reach the node, as a grading tree's copy of the gate's [buck2_re_client] does
 #   BUCK2_AUTO_CACHE_GB  the most the node's cache holds (default: 20)
 #   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network) instead of as a process of this host
 #   BUCK2_AUTO_DOCKER_ARGS more arguments of docker run, split at spaces (e.g. --memory 3g --cpus 3)
@@ -197,10 +199,10 @@ start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
-  key="$mode ${farm:-} $jobs ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
+  key="$mode ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
   if [ "$(cat "$state/node.key" 2> /dev/null)" = "$key" ] && node_answers; then return 0; fi
   stop_node
-  public="$(free_port)" workers="$(free_port)"
+  public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
   [ "$public" != "$workers" ] || workers=$(( public + 1 ))
   write_node_config "$public" "$workers" "$jobs"
   mkdir -p "$state/work" || fail "cannot make $state/work"
