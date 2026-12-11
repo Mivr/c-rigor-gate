@@ -1,49 +1,65 @@
 #!/usr/bin/env bash
 # The label ci:green on the open pull requests at the pushed commit, once every required workflow has passed for that commit. A cloud reviewer
-# starts on the event "labeled". It runs as the job `green` at the end of each required workflow, on GitHub's runner, with GITHUB_TOKEN.
+# starts on the event "labeled". The job `green` at the end of each required workflow runs main's copy of this file (as the farm validator
+# runs main's tools/validate.sh, #381), so the commit being judged does not supply the code that judges it.
 #
-#   tools/ci-green WORKFLOW...   WORKFLOW names every required workflow. A run counts as passed when every job but `green` ended in success,
-#                                so whichever workflow ends last sets the label, and two that end together both do. A run that is still going
-#                                is waited for, at most CI_GREEN_WAIT seconds (default 60). The label is taken off and put on again, so each
-#                                green commit gives a new "labeled" event.
+#   tools/ci-green WORKFLOW=JOB,JOB...   one argument per required workflow, with the jobs it must have. The newest run of each WORKFLOW
+#                                        on GITHUB_SHA passes when each JOB is there (by name, or as "JOB (...)" of a matrix) and every
+#                                        job of the run but `green` ended in success; skipped counts as not passed. A run that is missing,
+#                                        has no jobs, lacks a JOB or is still going is waited for, at most CI_GREEN_WAIT seconds (default
+#                                        60), and then gives no label. When all pass, the label is taken off and put on again, so each
+#                                        green commit gives a new "labeled" event. Whichever required workflow ends last sets it.
+#   tools/ci-green --judge JOB,JOB...    read a run's jobs (the JSON of GET .../runs/ID/jobs) and print pass, fail or wait
 #
-# Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF_NAME and GITHUB_RUN_ID.
+# Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY, GITHUB_SHA and GITHUB_REF_NAME.
 set -uo pipefail
 label="ci:green"
-repo="$GITHUB_REPOSITORY"
-[ $# -gt 0 ] || { echo "usage: tools/ci-green WORKFLOW..." >&2; exit 2; }
 
-# run_state ID: pass, fail or wait, from the jobs of the run other than `green`
-run_state() {
-  gh api "repos/$repo/actions/runs/$1/jobs?per_page=100" | jq -r '
-    [.jobs[] | select(.name != "green")]
-    | if any(.status == "completed" and (.conclusion != "success" and .conclusion != "skipped")) then "fail"
-      elif all(.status == "completed") then "pass" else "wait" end'
+# judge JOB,JOB...: pass, fail or wait for the jobs JSON on stdin
+judge() {
+  jq -r --arg want "$1" '
+    ($want | split(",") | map(select(. != ""))) as $want
+    | [.jobs[]? | select(.name != "green")] as $jobs
+    | [$want[] as $name | select([$jobs[] | select(.name == $name or (.name | startswith($name + " (")))] | length == 0)] as $missing
+    | if ($jobs | length) == 0 or ($want | length) == 0 or ($missing | length) > 0 then "wait"
+      elif any($jobs[]; .status == "completed" and .conclusion != "success") then "fail"
+      elif all($jobs[]; .status == "completed") then "pass"
+      else "wait" end'
 }
 
-# verdict WORKFLOW...: pass, fail or wait for the newest run of each WORKFLOW on GITHUB_SHA
+if [ "${1:-}" = --judge ]; then judge "${2:-}"; exit 0; fi
+[ $# -gt 0 ] || { echo "usage: tools/ci-green WORKFLOW=JOB,JOB... | --judge JOB,JOB..." >&2; exit 2; }
+repo="$GITHUB_REPOSITORY"
+
+# verdict WORKFLOW=JOB,JOB...: pass, fail or wait over all required workflows
 verdict() {
-  local name id state result=pass
-  for name; do
-    id="$(gh api "repos/$repo/actions/runs?head_sha=$GITHUB_SHA&per_page=100" \
-      | jq -r --arg name "$name" '[.workflow_runs[] | select(.name == $name)] | max_by(.run_number) | .id // empty')"
-    if [ -z "$id" ]; then state=wait; elif [ "$id" = "$GITHUB_RUN_ID" ]; then state=pass; else state="$(run_state "$id")"; fi
-    case "$state" in fail) echo fail; return 0 ;; wait) result=wait ;; esac
+  local pair name id state result=pass runs
+  runs="$(gh api "repos/$repo/actions/runs?head_sha=$GITHUB_SHA&per_page=100")" || { echo wait; return 0; }
+  for pair; do
+    name="${pair%%=*}"
+    id="$(jq -r --arg name "$name" '[.workflow_runs[]? | select(.name == $name)] | max_by(.run_number) | .id // empty' <<< "$runs")"
+    if [ -z "$id" ]; then state=wait
+    else state="$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=100" | judge "${pair#*=}")" || state=wait; fi
+    echo "ci-green: $name: ${state:-wait}" >&2
+    case "$state" in fail) echo fail; return 0 ;; pass) ;; *) result=wait ;; esac
   done
   echo "$result"
 }
 
+for pair; do
+  [[ "$pair" == ?*=?* ]] || { echo "ci-green: $pair is not WORKFLOW=JOB,JOB..." >&2; exit 2; }
+done
 deadline=$((SECONDS + ${CI_GREEN_WAIT:-60}))
 while :; do
-  state="$(verdict "$@")" || state=wait
+  state="$(verdict "$@")"
   { [ "$state" != wait ] || [ "$SECONDS" -ge "$deadline" ]; } && break
   sleep 15
 done
-echo "ci-green: the required workflows ($*) on ${GITHUB_SHA:0:12}: $state"
+echo "ci-green: the required workflows on ${GITHUB_SHA:0:12}: $state"
 [ "$state" = pass ] || exit 0
 gh api "repos/$repo/pulls?state=open&per_page=100&head=${repo%%/*}:$GITHUB_REF_NAME" \
   | jq -r --arg sha "$GITHUB_SHA" '.[] | select(.head.sha == $sha) | .number' | while read -r number; do
   gh api -X DELETE "repos/$repo/issues/$number/labels/$(jq -rn --arg label "$label" '$label | @uri')" > /dev/null 2>&1
-  jq -n --arg label "$label" '{labels: [$label]}' | gh api -X POST "repos/$repo/issues/$number/labels" --input - > /dev/null \
+  jq -cn --arg label "$label" '{labels: [$label]}' | gh api -X POST "repos/$repo/issues/$number/labels" --input - > /dev/null \
     && echo "ci-green: #$number labelled $label"
 done
