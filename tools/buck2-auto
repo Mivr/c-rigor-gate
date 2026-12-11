@@ -14,6 +14,8 @@
 #   tools/buck2-auto ARGS...   run tools/buck2 ARGS... from the current directory, in the mode chosen
 #   tools/buck2-auto --mode    print the mode and the reason, start and change nothing
 #   tools/buck2-auto --prepare choose the mode and point the project at it, run nothing: a later tools/buck2 of this project uses it
+#   tools/buck2-auto --node    choose the mode and start the node if the mode needs it, and change no file: for a host that maps the
+#                              name in the project's [buck2_re_client] to 127.0.0.1 and sets BUCK2_AUTO_PORT to its port
 #   tools/buck2-auto --stop    stop this host's node (Buck2's own daemon stays: tools/buck2 kill)
 #
 #   BUCK2_AUTO_MODE      auto (default), remote, cache or local; remote and cache fall back as auto does when the probe says less
@@ -77,6 +79,10 @@ choose() {
   farm="$(farm_endpoint)"
   if [ "$wanted" = local ]; then mode=local why="asked for"; return 0; fi
   if [ -z "$farm" ]; then mode=local why="no farm endpoint is configured"; return 0; fi
+  if [ -z "${BUCK2_AUTO_FARM:-}" ] && [ -n "${BUCK2_AUTO_PORT:-}" ] && [[ "$farm" = *":$BUCK2_AUTO_PORT" ]]; then
+    mode=local why="the configured farm address has the node's port, so this host maps it to the node"
+    return 0
+  fi
   probe="$("$here/farm-probe" -v "$farm" 2> "$state/probe.why")"
   why="$(sed 's/^farm-probe: //' "$state/probe.why" | tr '\n' ' ')"
   case "$wanted:$probe" in
@@ -270,7 +276,7 @@ if [ "$mode" != remote ]; then
   nativelink="$(nativelink_binary)" || exit 2
   start_node
 fi
-point_buck2
+[ "${1:-}" = --node ] || point_buck2
 say "mode $mode ($why)"
-[ "${1:-}" = --prepare ] && exit 0
+case "${1:-}" in --prepare | --node) exit 0 ;; esac
 exec "$here/buck2" "$@"
