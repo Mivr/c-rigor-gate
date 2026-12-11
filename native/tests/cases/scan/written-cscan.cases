@@ -506,7 +506,7 @@ int g(void) { return link0() + link150(); }
 M 100644 inline chain/case/a.o
 data 0
 
-M 100644 inline nm-local-name-with-blank/case/a.i
+M 100644 inline nm-local-name-with-accent/case/a.i
 data 157
 # 1 "p/a.c"
 # 1 "sys/a.h" 1 3
@@ -515,20 +515,51 @@ static int (*const t[])(void) = {f};
 # 2 "p/a.c" 2
 int g(void) { return t[0](); }
 
-M 100644 inline nm-local-name-with-blank/case/a.o
+M 100644 inline nm-local-name-with-accent/case/a.o
 data 0
+
+M 100644 inline nm-local-name-with-accent/note
+data 149
+A symbol name with a non-ASCII letter, here U+00E9, is read as itself: only white space makes a name unreadable (#469). The gate at 64b6e93 read it.
+
+M 100644 inline nm-local-name-with-accent/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline nm-local-name-with-accent/programs/e3b3644639b0f0c2/stdout
+data 9
+g T 0 10
+
+M 100644 inline nm-local-name-with-accent/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline nm-local-name-with-accent/programs/e56d478e28360bef/stdout
+data 302
+
+
+Symbols from a.o:
+
+Name                  Value           Class        Type         Size             Line  Section
+évil               |0000000000000000|   d  |            OBJECT|0000000000000004|     |.data
+g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
+
+M 100644 inline nm-local-name-with-accent/programs/f14a1435b089120d/exit
+data 2
+0
+
+M 100644 inline nm-local-name-with-accent/programs/f14a1435b089120d/stdout
+data 209
+
+
+Symbols from a.o:
+
+Name                  Value           Class        Type         Size             Line  Section
+g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
 
 M 100644 inline nm-local-name-with-blank/note
 data 147
 A symbol name with a blank, a tab or a line break is refused (#429): split at blanks it would be read as other names. The gate at 64b6e93 read it.
-
-M 100644 inline nm-local-name-with-blank/programs/e3b3644639b0f0c2/exit
-data 2
-0
-
-M 100644 inline nm-local-name-with-blank/programs/e3b3644639b0f0c2/stdout
-data 9
-g T 0 10
 
 M 100644 inline nm-local-name-with-blank/programs/e56d478e28360bef/exit
 data 2
@@ -544,17 +575,40 @@ Name                  Value           Class        Type         Size            
 evil x              |0000000000000000|   d  |            OBJECT|0000000000000004|     |.data
 g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
 
-M 100644 inline nm-local-name-with-blank/programs/f14a1435b089120d/exit
+M 100644 inline nm-local-name-with-ideographic-space/note
+data 136
+A symbol name with a Unicode white space, here U+3000, is refused (#469) as a name with a blank is (#429). The gate at 64b6e93 read it.
+
+M 100644 inline nm-local-name-with-ideographic-space/programs/e56d478e28360bef/exit
 data 2
 0
 
-M 100644 inline nm-local-name-with-blank/programs/f14a1435b089120d/stdout
-data 209
+M 100644 inline nm-local-name-with-ideographic-space/programs/e56d478e28360bef/stdout
+data 301
 
 
 Symbols from a.o:
 
 Name                  Value           Class        Type         Size             Line  Section
+evil　x           |0000000000000000|   d  |            OBJECT|0000000000000004|     |.data
+g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
+
+M 100644 inline nm-local-name-with-no-break-space/note
+data 210
+A symbol name with a Unicode white space, here U+00A0, is refused (#469) as a name with a blank is (#429): pytext_strip treats it as white space, so the name is not read as itself. The gate at 64b6e93 read it.
+
+M 100644 inline nm-local-name-with-no-break-space/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline nm-local-name-with-no-break-space/programs/e56d478e28360bef/stdout
+data 302
+
+
+Symbols from a.o:
+
+Name                  Value           Class        Type         Size             Line  Section
+evil x             |0000000000000000|   d  |            OBJECT|0000000000000004|     |.data
 g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
 
 M 100644 inline nm-name-with-blank/programs/e3b3644639b0f0c2/exit
@@ -649,24 +703,39 @@ data 0
 C "chain-last-first/case/nm" chain/case/nm
 C "chain-last-first/programs" chain/programs
 C "chain-last-first/run" chain/run
-C "chain-last-first/case/nm" nm-local-name-with-blank/case/nm
-C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-local-name-with-blank/programs/e3b3644639b0f0c2/question
+C "chain-last-first/case/nm" nm-local-name-with-accent/case/nm
+C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-local-name-with-accent/programs/e3b3644639b0f0c2/question
+C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-accent/programs/e56d478e28360bef/question
+C "chain-last-first/programs/f14a1435b089120d/question" nm-local-name-with-accent/programs/f14a1435b089120d/question
+C "chain-last-first/run" nm-local-name-with-accent/run
+C "nm-local-name-with-accent/case" nm-local-name-with-blank/case
+C "nm-local-name-with-accent/programs/e3b3644639b0f0c2" nm-local-name-with-blank/programs/e3b3644639b0f0c2
 C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-blank/programs/e56d478e28360bef/question
-C "chain-last-first/programs/f14a1435b089120d/question" nm-local-name-with-blank/programs/f14a1435b089120d/question
+C "nm-local-name-with-accent/programs/f14a1435b089120d" nm-local-name-with-blank/programs/f14a1435b089120d
 C "chain-last-first/run" nm-local-name-with-blank/run
-C "nm-local-name-with-blank/case" nm-name-with-blank/case
+C "nm-local-name-with-accent/case" nm-local-name-with-ideographic-space/case
+C "nm-local-name-with-accent/programs/e3b3644639b0f0c2" nm-local-name-with-ideographic-space/programs/e3b3644639b0f0c2
+C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-ideographic-space/programs/e56d478e28360bef/question
+C "nm-local-name-with-accent/programs/f14a1435b089120d" nm-local-name-with-ideographic-space/programs/f14a1435b089120d
+C "chain-last-first/run" nm-local-name-with-ideographic-space/run
+C "nm-local-name-with-accent/case" nm-local-name-with-no-break-space/case
+C "nm-local-name-with-accent/programs/e3b3644639b0f0c2" nm-local-name-with-no-break-space/programs/e3b3644639b0f0c2
+C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-no-break-space/programs/e56d478e28360bef/question
+C "nm-local-name-with-accent/programs/f14a1435b089120d" nm-local-name-with-no-break-space/programs/f14a1435b089120d
+C "chain-last-first/run" nm-local-name-with-no-break-space/run
+C "nm-local-name-with-accent/case" nm-name-with-blank/case
 C "nm-local-name-with-blank/note" nm-name-with-blank/note
 C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-name-with-blank/programs/e3b3644639b0f0c2/question
 C "chain-last-first/programs/e56d478e28360bef" nm-name-with-blank/programs/e56d478e28360bef
 C "chain-last-first/programs/f14a1435b089120d" nm-name-with-blank/programs/f14a1435b089120d
 C "chain-last-first/run" nm-name-with-blank/run
-C "nm-local-name-with-blank/case" nm-name-with-line-break/case
+C "nm-local-name-with-accent/case" nm-name-with-line-break/case
 C "nm-local-name-with-blank/note" nm-name-with-line-break/note
 C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-name-with-line-break/programs/e3b3644639b0f0c2/question
 C "chain-last-first/programs/e56d478e28360bef" nm-name-with-line-break/programs/e56d478e28360bef
 C "chain-last-first/programs/f14a1435b089120d/question" nm-name-with-line-break/programs/f14a1435b089120d/question
 C "chain-last-first/run" nm-name-with-line-break/run
-C "nm-local-name-with-blank/case" nm-name-with-tab/case
+C "nm-local-name-with-accent/case" nm-name-with-tab/case
 C "nm-local-name-with-blank/note" nm-name-with-tab/note
 C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-name-with-tab/programs/e3b3644639b0f0c2/question
 C "chain-last-first/programs/e56d478e28360bef" nm-name-with-tab/programs/e56d478e28360bef
@@ -681,7 +750,7 @@ C "chain-last-first/run" self-from-gate/run
 C "chain-last-first/case/nm" self-from-product/case/nm
 C "chain-last-first/programs" self-from-product/programs
 C "chain-last-first/run" self-from-product/run
-C "nm-local-name-with-blank/case" table/case
+C "nm-local-name-with-accent/case" table/case
 C "chain-last-first/programs" table/programs
 C "chain-last-first/run" table/run
 commit refs/heads/after
@@ -712,6 +781,18 @@ M 100644 inline chain/unseen
 data 11
 d work/tmp
 
+M 100644 inline nm-local-name-with-accent/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 422
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[{"local":true,"name":"\u00e9vil","section":"data","size":4}],"defined":["g"],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_f"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+M 100644 inline nm-local-name-with-accent/exit
+data 2
+0
+
+M 100644 inline nm-local-name-with-accent/unseen
+data 11
+d work/tmp
+
 M 100644 inline nm-local-name-with-blank/exit
 data 2
 1
@@ -721,6 +802,32 @@ data 49
 cscan: unreadable nm symbol name 'evil x' in a.o
 
 M 100644 inline nm-local-name-with-blank/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline nm-local-name-with-ideographic-space/exit
+data 2
+1
+
+M 100644 inline nm-local-name-with-ideographic-space/stderr
+data 54
+cscan: unreadable nm symbol name 'evil\u3000x' in a.o
+
+M 100644 inline nm-local-name-with-ideographic-space/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline nm-local-name-with-no-break-space/exit
+data 2
+1
+
+M 100644 inline nm-local-name-with-no-break-space/stderr
+data 52
+cscan: unreadable nm symbol name 'evil\xa0x' in a.o
+
+M 100644 inline nm-local-name-with-no-break-space/unseen
 data 68
 d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
 d work/tmp
