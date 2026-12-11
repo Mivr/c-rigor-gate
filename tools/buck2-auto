@@ -26,6 +26,8 @@
 #   BUCK2_AUTO_PORT      the port of the node on 127.0.0.1 (default: a free one); a fixed one lets a name in a .buckconfig that the
 #                        host maps to 127.0.0.1 reach the node, as a grading tree's copy of the gate's [buck2_re_client] does
 #   BUCK2_AUTO_CACHE_GB  the most the node's cache holds (default: 20)
+#   BUCK2_AUTO_WRITES    how many blobs the node writes at once (default: 64); each write ends in an fsync, and with no limit a
+#                        project of many small files (Simple) had uploads time out after 30 s
 #   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network) instead of as a process of this host
 #   BUCK2_AUTO_DOCKER_ARGS more arguments of docker run, split at spaces (e.g. --memory 3g --cpus 3)
 #   BUCK2_AUTO_NATIVELINK  a nativelink binary to use instead of the pinned release below (fetched once and checked)
@@ -159,7 +161,7 @@ write_node_config() {
   stores: [
     { name: "AC", $(action_cache_store) },
     { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/cas", temp_path: "$state/cas.tmp",
-        eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: $(upstream_store cas), slow_direction: "read_only" } },
+        max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: $(upstream_store cas), slow_direction: "read_only" } },
   ],
   schedulers: [{ name: "NODE", simple: { supported_platform_properties: {
     cpu_count: "minimum", cpu_arch: "exact", OSFamily: "priority", "container-image": "priority", "sb-gate": "exact", "sb.worker_image": "exact" } } }],
@@ -233,7 +235,7 @@ start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
-  key="node-v4 $mode ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
+  key="node-v5 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
   if [ "$(cat "$state/node.key" 2> /dev/null)" = "$key" ] && node_answers; then return 0; fi
   stop_node
   public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
