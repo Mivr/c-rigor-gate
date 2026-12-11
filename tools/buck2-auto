@@ -131,6 +131,18 @@ upstream_store() {
   fi
 }
 
+# action_cache_store: the node's own action cache; in mode cache the farm's is asked when the node's has no entry, and never written. NativeLink
+# 1.9.4 cannot copy an action result from a slow store into a fast one ("Slow store ended before the cache fill was complete"), so the
+# fast side takes updates only (fast_direction update): it is still read first, and a farm entry is streamed through, not copied.
+action_cache_store() {
+  local own="filesystem: { content_path: \"$state/ac\", temp_path: \"$state/ac.tmp\", eviction_policy: { max_bytes: 2000000000 } }"
+  if [ "$mode" = cache ]; then
+    printf 'fast_slow: { fast: { %s }, fast_direction: "update", slow: %s, slow_direction: "read_only" }' "$own" "$(upstream_store ac)"
+  else
+    printf '%s' "$own"
+  fi
+}
+
 write_node_config() {
   local public="$1" workers="$2" jobs="$3" image_property="" image
   image="${image_digest:-}"
@@ -138,8 +150,7 @@ write_node_config() {
   cat > "$state/node.json5" << END
 {
   stores: [
-    { name: "AC", fast_slow: { fast: { filesystem: { content_path: "$state/ac", temp_path: "$state/ac.tmp",
-        eviction_policy: { max_bytes: 2000000000 } } }, fast_direction: "update", slow: $(upstream_store ac), slow_direction: "read_only" } },
+    { name: "AC", $(action_cache_store) },
     { name: "CAS", fast_slow: { fast: { filesystem: { content_path: "$state/cas", temp_path: "$state/cas.tmp",
         eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } }, slow: $(upstream_store cas), slow_direction: "read_only" } },
   ],
@@ -205,7 +216,7 @@ start_node() {
   local key public workers jobs tries
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
-  key="$mode ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
+  key="node-v3 $mode ${farm:-} $jobs ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${BUCK2_AUTO_IMAGE:-} $nativelink ${image_digest:-}"
   if [ "$(cat "$state/node.key" 2> /dev/null)" = "$key" ] && node_answers; then return 0; fi
   stop_node
   public="${BUCK2_AUTO_PORT:-$(free_port)}" workers="$(free_port)"
