@@ -1,7 +1,7 @@
 #include "lexer.h"
 
+#include "identifier_chars.h"
 #include "pytext.h"
-#include "unicode_normal.h"
 #include "utf8.h"
 
 #include <string.h>
@@ -52,7 +52,7 @@ static bool ends_directive_name(const struct lexer *lexer)
 {
     size_t length = 0;
     unsigned long code_point = utf8_decode(lexer->source.characters, lexer->offset, &length);
-    bool names_on = code_point == '_' || code_point == '$' || unicode_is_alnum(code_point);
+    bool names_on = identifier_continues(code_point);
     return (lexer->last == 'r' || lexer->last == 'g') && !names_on && line_state_is_raw(&lexer->state);
 }
 

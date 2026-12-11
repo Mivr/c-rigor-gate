@@ -566,6 +566,14 @@ or `#pragma` line by the source rule (also after such white space or `%:`), and 
 writes its own (`# N "file" flags` at the start of the line): a wider reading would follow one the compiler did not
 write.
 
+**Where a word ends (#339).** The lexer's two word tests, whether `__has_include`, `__has_include_next` or `__has_embed`
+starts a word and whether the name `error` or `warning` of a directive has ended, use the set of characters that continue
+an identifier in clang's C17 mode: ASCII letters, digits, `_`, `$` and the ranges of C11 Annex D.1
+(`native/scan/identifier_chars.c`). So `x́__has_include(<a/*b>)`, with U+0301, U+200D or U+1F600 after the `x`, is one
+identifier and its `/*` opens a comment, and `#erroŕ` is no `#error` directive, as with clang 18
+(`native/tests/cases/scan/identifier-end.cases`). clang 18 also continues an identifier with a character outside these
+ranges that is not ASCII and not white space (U+00D7, U+2E2F), with no diagnostic in a directive; the lexer does not.
+
 **Its cost (#335).** The lexer costs time linear in the length of its text, also on one long logical line: it keeps what
 it knows of the line read so far (one deterministic automaton of whether it is `#error` or `#warning` text and whether
 a `<` after it starts a header name, built as lines reach its states, fewer than 2 000) instead of searching the
