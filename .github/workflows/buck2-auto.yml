@@ -28,11 +28,6 @@ jobs:
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
           git checkout -q FETCH_HEAD
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main:refs/remotes/origin/main
-          if ! git cat-file -e origin/main:tools/worker-image/image.id 2> /dev/null; then
-            git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" check/679-worker-image:refs/remotes/origin/worker-image
-            echo "BUCK2_AUTO_PIN_REF=origin/worker-image" >> "$GITHUB_ENV"
-            echo "main has no tools/worker-image/image.id yet: the image pins come from check/679-worker-image (until #681 merges)"
-          fi
       - name: The pinned Buck2 client
         run: |
           start=$SECONDS
