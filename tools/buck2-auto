@@ -30,13 +30,17 @@
 #   BUCK2_AUTO_CACHE_GB  the most the node's cache holds (default: 20)
 #   BUCK2_AUTO_WRITES    how many blobs the node writes at once (default: 64); each write ends in an fsync, and with no limit a
 #                        project of many small files (Simple) had uploads time out after 30 s
-#   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network) instead of as a process of this host; its Id
-#                        must be [rbe] worker_image_digest or tools/worker-image/image.id. "pinned" is the latter, loaded from this
-#                        repository's pre-release when docker lacks it. Without an image the result is no evidence, and CI fails.
+#   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network, by the Id checked) instead of as a process of this
+#                        host. The sha256 of the configuration that docker saves for it must be one of the pins (BUCK2_AUTO_PIN_REF).
+#                        "pinned" is rigor-worker:<12 hex> of tools/worker-image/image.id, loaded from this repository's pre-release
+#                        when docker lacks it. Without an image the result is no evidence, and CI fails.
+#   BUCK2_AUTO_PIN_REF   the git ref whose .buckconfig ([rbe] worker_image_digest, [buck2_auto] worker_image) and
+#                        tools/worker-image/image.id pin the images a node may run (default: origin/main); never the tree being built
+#   BUCK2_AUTO_LOCK_WAIT seconds to wait for another buck2-auto in the same project (default: 7200)
 #   BUCK2_AUTO_DOCKER_ARGS more arguments of docker run, split at spaces (e.g. --memory 3g --cpus 3)
 #   BUCK2_AUTO_NATIVELINK  a nativelink binary to use instead of the pinned release below (fetched once and checked)
 #
-# Needs bash, curl with HTTP/2, od, sha256sum, tar and gzip; docker with BUCK2_AUTO_IMAGE, and zstd to load the pinned image.
+# Needs bash, curl with HTTP/2, od, sha256sum, tar, gzip, git and flock; docker, jq and zstd with BUCK2_AUTO_IMAGE.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -248,7 +252,7 @@ start_node() {
   mkdir -p "$state/work" || fail "cannot make $state/work"
   if [ -n "${node_image:-}" ]; then
     # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
-    docker run -d --name "$(container_name)" ${BUCK2_AUTO_DOCKER_ARGS:-} --network host --user "$(id -u):$(id -g)" -v "$state:$state" \
+    docker run -d --name "$(container_name)" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges --network host --user "$(id -u):$(id -g)" -v "$state:$state" \
       -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" --entrypoint /usr/local/bin/buck2-auto-nativelink \
       "$node_image" "$state/node.json5" > "$state/node.container" 2> "$state/node.log" || fail "docker run failed: $(tail -c 300 "$state/node.log")"
   else
@@ -266,7 +270,7 @@ start_node() {
 
 # restart_buck2: a running Buck2 daemon of the project keeps the address it started with, even when .buckconfig.local changes (measured), so
 # it is stopped before the file changes in either direction; the next command starts a new one
-restart_buck2() { (cd "$root" && "$here/buck2" kill) > /dev/null 2>&1; return 0; }
+restart_buck2() { (cd "$root" && "$here/buck2" kill {lock_fd}>&-) > /dev/null 2>&1; return 0; }
 
 # point_buck2: .buckconfig.local sends Buck2 to ADDRESS. The daemon stops first; a file of the user's own is renamed to .orig, so its bytes
 # stay as they were, and restore_buck2 renames it back.
@@ -292,42 +296,86 @@ restore_buck2() {
   return 0
 }
 
-# image_id IMAGE: the digest of IMAGE's configuration. Docker's classic store shows it as .Id; the containerd store shows the manifest's
-# digest there and this one as the annotation config.digest of .Descriptor
-image_id() {
-  local id
-  id="$(docker image inspect -f '{{with .Descriptor}}{{index .annotations "config.digest"}}{{end}}' "$1" 2> /dev/null)" || return 1
-  [ -n "$id" ] || id="$(docker image inspect -f '{{.Id}}' "$1" 2> /dev/null)" || return 1
+# pins: the image Ids a node may run, read from BUCK2_AUTO_PIN_REF (default origin/main) of the project, never from the tree being built:
+# [rbe] worker_image_digest (the farm's image) and [buck2_auto] worker_image (the project's own) of .buckconfig, and
+# tools/worker-image/image.id (the gate's slim image). An Id is the sha256 of the image's configuration, as docker save writes it.
+pins() {
+  local ref="${BUCK2_AUTO_PIN_REF:-origin/main}" config pin
+  config="$(git -C "$root" show "$ref:.buckconfig" 2> /dev/null)" \
+    || fail "cannot read .buckconfig at $ref, where the image pins come from: fetch it (git fetch origin main)"
+  for pin in "$(config_value <(printf '%s\n' "$config") rbe worker_image_digest)" \
+    "$(config_value <(printf '%s\n' "$config") buck2_auto worker_image)" \
+    "$(git -C "$root" show "$ref:tools/worker-image/image.id" 2> /dev/null | tr -d '[:space:]')"; do
+    [[ "$pin" =~ ^sha256:[0-9a-f]{64}$ ]] && echo "$pin"
+  done
+  return 0
+}
+
+# saved_image_config TAR: the sha256 of the configuration of the one image in TAR, as docker save writes it, once its layers have the
+# sha256s that configuration names (rootfs.diff_ids). Only content counts: no name, annotation or index is believed.
+saved_image_config() {
+  local tar="$1" manifest config digest i
+  [ -z "$(tar -tf "$tar" | sort | uniq -d)" ] || return 1
+  manifest="$(tar -xOf "$tar" manifest.json 2> /dev/null)" || return 1
+  [ "$(jq 'length' <<< "$manifest" 2> /dev/null)" = 1 ] || return 1
+  config="$(jq -r '.[0].Config' <<< "$manifest")"
+  digest="sha256:$(tar -xOf "$tar" "$config" | sha256sum | cut -c1-64)"
+  local -a layers diff_ids
+  mapfile -t layers < <(jq -r '.[0].Layers[]' <<< "$manifest")
+  mapfile -t diff_ids < <(tar -xOf "$tar" "$config" | jq -r '.rootfs.diff_ids[]')
+  [ "${#layers[@]}" -gt 0 ] && [ "${#layers[@]}" = "${#diff_ids[@]}" ] || return 1
+  for i in "${!layers[@]}"; do
+    [ "sha256:$(tar -xOf "$tar" "${layers[$i]}" | sha256sum | cut -c1-64)" = "${diff_ids[$i]}" ] || return 1
+  done
+  echo "$digest"
+}
+
+# verified_image IMAGE PIN...: the Id under which docker holds IMAGE, if the configuration that docker saves for that Id has the sha256 of
+# a PIN (saved_image_config). The node runs by that Id, never by a name. The digest found is kept per Id (state/image-<Id>), which docker
+# derives from the content.
+verified_image() {
+  local image="$1" id digest
+  shift
+  id="$(docker image inspect -f '{{.Id}}' "$image" 2> /dev/null)" || return 1
+  [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  digest="$(cat "$state/image-${id#sha256:}" 2> /dev/null)"
+  if [ -z "$digest" ]; then
+    docker save -o "$state/image.tar" "$id" || return 1
+    digest="$(saved_image_config "$state/image.tar")"
+    rm -f "$state/image.tar"
+    [ -n "$digest" ] || return 1
+    echo "$digest" > "$state/image-${id#sha256:}"
+  fi
+  printf '%s\n' "$@" | grep -qxF "$digest" || return 1
   echo "$id"
 }
 
-# pinned_image: rigor-worker:<12 hex>, the image of tools/worker-image/image.id; when docker lacks it, it is loaded from this
-# repository's pre-release tools-worker-image-<12 hex> (tools/worker-image/release.sh). hermetic checks its Id.
+# pinned_image: rigor-worker:<12 hex> of the slim image pinned in tools/worker-image/image.id; when docker lacks it, the pre-release
+# tools-worker-image-<12 hex> (tools/worker-image/release.sh) is fetched, checked by content and loaded. verified_image checks it again.
 pinned_image() {
-  local id hex name dir url
-  id="$(tr -d '[:space:]' < "$here/worker-image/image.id" 2> /dev/null)"
-  [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "no image Id in $here/worker-image/image.id"
+  local id hex dir url
+  id="$(git -C "$root" show "${BUCK2_AUTO_PIN_REF:-origin/main}:tools/worker-image/image.id" 2> /dev/null | tr -d '[:space:]')"
+  [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "no tools/worker-image/image.id at ${BUCK2_AUTO_PIN_REF:-origin/main}"
   hex="${id#sha256:}"
-  name="rigor-worker:${hex:0:12}"
-  [ "$(image_id "$name")" = "$id" ] && { echo "$name"; return 0; }
-  dir="$state/worker-image-${hex:0:12}"
-  url="https://github.com/Mivr/c-rigor-gate/releases/download/tools-worker-image-${hex:0:12}"
-  mkdir -p "$dir" || fail "cannot make $dir"
-  curl -fsSL --retry 3 --max-time 600 -o "$dir/worker-image.tar.zst" "$url/worker-image.tar.zst" \
-    && curl -fsSL --retry 3 --max-time 60 -o "$dir/SHA256SUMS" "$url/SHA256SUMS" || fail "cannot fetch the worker image from $url"
-  (cd "$dir" && grep ' worker-image.tar.zst$' SHA256SUMS | sha256sum -c --quiet -) || fail "the worker image does not have the sha256 of its SHA256SUMS"
-  zstd -dc "$dir/worker-image.tar.zst" | docker load -q > /dev/null || fail "docker load of the worker image failed"
-  rm -rf "$dir"
-  echo "$name"
+  if ! verified_image "rigor-worker:${hex:0:12}" "$id" > /dev/null; then
+    dir="$state/worker-image-${hex:0:12}"
+    url="https://github.com/Mivr/c-rigor-gate/releases/download/tools-worker-image-${hex:0:12}"
+    mkdir -p "$dir" || fail "cannot make $dir"
+    curl -fsSL --retry 3 --max-time 600 -o "$dir/worker-image.tar.zst" "$url/worker-image.tar.zst" || fail "cannot fetch the worker image from $url"
+    zstd -q -d -f -o "$dir/worker-image.tar" "$dir/worker-image.tar.zst" || fail "the worker image does not unpack"
+    [ "$(saved_image_config "$dir/worker-image.tar")" = "$id" ] || fail "the worker image fetched is not $id"
+    docker load -q -i "$dir/worker-image.tar" > /dev/null || fail "docker load of the worker image failed"
+    rm -rf "$dir"
+  fi
+  echo "rigor-worker:${hex:0:12}"
 }
 
-# hermetic: sets node_image. A node outside a pinned worker image runs actions as processes of this host, which can read its absolute
-# paths: its result is no evidence (docs/agents.md). It says so, and a CI job (CI set, as GitHub Actions does) fails. The node's image must
-# be the farm's ([rbe] worker_image_digest), the one of tools/worker-image/image.id, or the project's own ([buck2_auto] worker_image of
-# its .buckconfig, for a project whose actions need more than the gate's). While it is not the farm's, the node reads nothing of the farm
-# (mode cache becomes local), so its results and the farm's never mix.
+# hermetic: sets node_image to the Id the node runs. A node outside a pinned worker image runs actions as processes of this host, which
+# can read its absolute paths: its result is no evidence (docs/agents.md). It says so, and a CI job (CI set, as GitHub Actions does)
+# fails. While the image is not the farm's, the node reads nothing of the farm (mode cache becomes local), so the results never mix.
 hermetic() {
-  local id own="" project
+  local image farm_pin
+  local -a accepted
   node_image=""
   if [ "$mode" = remote ]; then return 0; fi
   if [ -z "${BUCK2_AUTO_IMAGE:-}" ]; then
@@ -335,19 +383,14 @@ hermetic() {
     if [ -n "${CI:-}" ] && [ "${CI:-}" != false ]; then fail "a CI job must set BUCK2_AUTO_IMAGE (pinned: tools/worker-image/image.id)"; fi
     return 0
   fi
-  [ -r "$here/worker-image/image.id" ] && own="$(tr -d '[:space:]' < "$here/worker-image/image.id")"
-  project="$(config_value "$root/.buckconfig" buck2_auto worker_image)"
-  if [ "$BUCK2_AUTO_IMAGE" = pinned ]; then
-    node_image="$(pinned_image)" || exit 2
-  else
-    node_image="$BUCK2_AUTO_IMAGE"
-    docker image inspect "$node_image" > /dev/null 2>&1 || docker pull -q "$node_image" > /dev/null || fail "cannot pull $node_image"
+  mapfile -t accepted < <(pins)
+  [ "${#accepted[@]}" -gt 0 ] || fail "no image is pinned at ${BUCK2_AUTO_PIN_REF:-origin/main}"
+  farm_pin="$(git -C "$root" show "${BUCK2_AUTO_PIN_REF:-origin/main}:.buckconfig" 2> /dev/null | config_value /dev/stdin rbe worker_image_digest)"
+  if [ "$BUCK2_AUTO_IMAGE" = pinned ]; then image="$(pinned_image)" || exit 2; else image="$BUCK2_AUTO_IMAGE"; fi
+  node_image="$(verified_image "$image" "${accepted[@]}")" || fail "the image check failed for $image: its content is none of the pinned images"
+  if [ "$mode" = cache ] && [ "$(cat "$state/image-${node_image#sha256:}")" != "$farm_pin" ]; then
+    mode=local why="the node's image is not the farm's, so it reads nothing of the farm"
   fi
-  id="$(image_id "$node_image")"
-  if [ -n "$image_digest" ] && [ "$id" = "$image_digest" ]; then return 0; fi
-  { [ -n "$own" ] && [ "$id" = "$own" ]; } || { [ -n "$project" ] && [ "$id" = "$project" ]; } \
-    || fail "$node_image is $id: not the farm's worker image ($image_digest), nor tools/worker-image/image.id, nor [buck2_auto] worker_image"
-  if [ "$mode" = cache ]; then mode=local why="the node's image is not the farm's, so it reads nothing of the farm"; fi
   return 0
 }
 
@@ -357,8 +400,19 @@ mkdir -p "$state" || fail "cannot make $state"
 state="$(cd "$state" && pwd)"
 image_digest="$(config_value "$root/.buckconfig" rbe worker_image_digest)"
 
+# lock: one buck2-auto at a time in a project, so that no run stops the Buck2 daemon or rewrites .buckconfig.local under another; the
+# lock lives in buck-out and is held until this process ends (the node closes its copy: close_inherited)
+lock() {
+  mkdir -p "$root/buck-out" || fail "cannot make $root/buck-out"
+  exec {lock_fd}> "$root/buck-out/.buck2-auto.lock" || fail "cannot open $root/buck-out/.buck2-auto.lock"
+  flock -n "$lock_fd" && return 0
+  say "waiting for another buck2-auto in $root"
+  flock -w "${BUCK2_AUTO_LOCK_WAIT:-7200}" "$lock_fd" || fail "another buck2-auto in $root held its lock too long"
+}
+
 case "${1:-}" in
   --stop)
+    lock
     nativelink="${BUCK2_AUTO_NATIVELINK:-$state/nativelink-$nativelink_version/nativelink}"
     stop_node
     restore_buck2
@@ -370,6 +424,7 @@ case "${1:-}" in
     exit 0 ;;
 esac
 
+lock
 choose
 hermetic
 if [ "$mode" != remote ]; then
@@ -397,7 +452,7 @@ else
   if [ "$mode" = remote ]; then address="$farm"; else address="grpc://127.0.0.1:$(cat "$state/node.port")"; fi
   point_buck2 "${address/#http:/grpc:}"
 fi
-"$here/buck2" "$@" 0<&0 &
+"$here/buck2" "$@" 0<&0 {lock_fd}>&- &
 child=$!
 wait "$child"
 code=$?

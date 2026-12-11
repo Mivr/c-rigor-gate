@@ -20,11 +20,12 @@ jobs:
       BUCK2_AUTO_STATE: ${{ github.workspace }}/../buck2-auto
       BUCK2_BIN: ${{ github.workspace }}/../buck2
     steps:
-      - name: Check out the pushed commit (plain git, no third-party action)
+      - name: Check out the pushed commit, and main for the image pins (plain git, no third-party action)
         run: |
           git init -q .
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
           git checkout -q FETCH_HEAD
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main:refs/remotes/origin/main
       - name: The pinned Buck2 client
         run: |
           start=$SECONDS
