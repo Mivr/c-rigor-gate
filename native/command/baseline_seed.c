@@ -8,7 +8,8 @@
 static const char header_start[] = "# The violations of check `";
 static const char header_rest[] = "` this product is still allowed, with their measures (docs/baselines.md).\n"
                                   "# Written by `rigor baseline seed`. Removing an entry or lowering a measure needs nothing; adding or raising\n"
-                                  "# one needs a version the human signed (an approval of kind `ratchet`, countersigned, #270).\n";
+                                  "# one needs a version the human signed (an approval of kind `ratchet`, countersigned, #270).\n"
+                                  "# A new signed version replaces the old approval, which is removed: the approvals name one version (#343).\n";
 
 static int compare_seeded(const void *left, const void *right)
 {
