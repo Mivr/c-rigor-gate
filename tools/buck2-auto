@@ -325,7 +325,6 @@ hermetic() {
     if [ -n "${CI:-}" ] && [ "${CI:-}" != false ]; then fail "a CI job must set BUCK2_AUTO_IMAGE (pinned: tools/worker-image/image.id)"; fi
     return 0
   fi
-  [ -n "$image_digest" ] || fail "the project pins no [rbe] worker_image_digest"
   [ -r "$here/worker-image/image.id" ] && own="$(tr -d '[:space:]' < "$here/worker-image/image.id")"
   if [ "$BUCK2_AUTO_IMAGE" = pinned ]; then
     node_image="$(pinned_image)" || exit 2
@@ -334,7 +333,7 @@ hermetic() {
     docker image inspect "$node_image" > /dev/null 2>&1 || docker pull -q "$node_image" > /dev/null || fail "cannot pull $node_image"
   fi
   id="$(docker image inspect -f '{{.Id}}' "$node_image" 2> /dev/null)"
-  if [ "$id" = "$image_digest" ]; then return 0; fi
+  if [ -n "$image_digest" ] && [ "$id" = "$image_digest" ]; then return 0; fi
   [ -n "$own" ] && [ "$id" = "$own" ] || fail "$node_image is $id: neither the farm's worker image ($image_digest) nor tools/worker-image/image.id"
   if [ "$mode" = cache ]; then mode=local why="the node's image is tools/worker-image's, not yet the farm's, so it reads nothing of the farm"; fi
   return 0
