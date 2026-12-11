@@ -30,7 +30,7 @@
 # without it no grade is a PASS. Change it only together with the workers; a value no worker advertises queues every
 # action.
 [rbe]
-  worker_image_digest = sha256:892a09406704c30b69329b6f6e2e528daf65fb7925ad17d31d61e17f6a8fea07
+  worker_image_digest = sha256:8ce6ea38e2d4a50d7e5c8dabcc00cfeb60131f7b9a6b5f9b47cbf063f8571f86
 
 [buck2_re_client]
 engine_address = grpc://forge.internal:9092
