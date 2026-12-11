@@ -29,7 +29,7 @@ TOOLS = {name: "//native/{}:{}".format(package, name) for package, names in {"ge
 
 SCANNERS = {"rigor-scan": "//native/scan:rigor-scan", "scan-probe": "//native/tests/scan:scan-probe"}
 
-COMMANDS = {"command-probe": "//native/tests/command:command-probe", "rigor": "//native/src:rigor"}
+COMMANDS = {"command-probe": "//native/tests/command:command-probe", "rigor": "//native/rigor:rigor"}
 
 [
     script_check(
@@ -39,7 +39,7 @@ COMMANDS = {"command-probe": "//native/tests/command:command-probe", "rigor": "/
         args = [cases],
         data = glob(["cases/*/*.cases", "cases/*/*.cases.pin"]),
     )
-    for collection, programs in {"command": COMMANDS, "judge": {"rigor": "//native/src:rigor"}, "scan": SCANNERS, "tool": TOOLS}.items()
+    for collection, programs in {"command": COMMANDS, "judge": {"rigor": "//native/rigor:rigor"}, "scan": SCANNERS, "tool": TOOLS}.items()
     for cases in glob(["cases/{}/*.cases".format(collection)])
 ]
 
