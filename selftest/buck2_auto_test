@@ -9,8 +9,8 @@
 #   6. Two runs in one project take turns.
 #   7. A node image is checked by the content docker saves, against pins read from BUCK2_AUTO_PIN_REF and not from the tree (needs docker).
 #   8. The node is two containers: the worker never sees the store's files; real actions run as the action user with no capability,
-#      in a network and an IPC namespace of their own, cannot reach the worker's key or memory, any address of the host or the worker API,
-#      nor find what another action running at the same time makes, and no output of theirs brings a private key
+#      in a network and an IPC namespace of their own, without the LSM attribute calls, cannot reach the worker's key or memory, any
+#      address of the host or the worker API, nor find what another action running at the same time makes, and no output of theirs brings a private key
 #      into a result or the CAS; another action cannot change what one runs or produces, by swapping names for links while its directory
 #      is taken back or by a working directory linked into it; no action result an action or a client sends is served, the results of the
 #      worker are served for as long as the store lives and no longer, and nothing an action leaves
@@ -512,6 +512,10 @@ echo tool-ok
   echo "what another found while it ran: $(tr '\n' ' ' < "$drop/found" 2> /dev/null)"
   check "what an action makes in /tmp, /var/tmp, /dev/shm, /run/lock, IPC or sockets, another action running at the same time cannot find" \
     'grep -q holding "$drop/made" && [ "$(grep -c " absent$" "$drop/found" 2> /dev/null)" = 10 ]'
+  rooted_action lsm_calls "./probe calls > '$drop/calls'" 30 "$(blob_digest "$probe_root")" > /dev/null
+  echo "the lsm calls of an action: $(tr '\n' ' ' < "$drop/calls" 2> /dev/null)"
+  check "an action's lsm_get_self_attr, lsm_set_self_attr and lsm_list_modules are refused" \
+    '[ "$(grep -c " refused$" "$drop/calls" 2> /dev/null)" = 3 ]'
   node_action plant "for dir in /tmp /var/tmp /dev/shm /run/lock; do echo planted > \$dir/plant; done" 30 > /dev/null
   read -r ran seen < <(cached_action seen "cat /tmp/plant /var/tmp/plant /dev/shm/plant /run/lock/plant > '$drop/seen' 2> /dev/null; true")
   check "a cacheable action does not see what another action planted for it" '[ "$ran" = 0 ] && [ -e "$drop/seen" ] && ! grep -q planted "$drop/seen"'
