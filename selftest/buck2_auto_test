@@ -192,6 +192,8 @@ else
   [ "$code" = 0 ] || cat "$scratch/err"
   state="$BUCK2_AUTO_STATE" name="buck2-auto-$(printf '%s' "$BUCK2_AUTO_STATE" | sha256sum | cut -c1-12)"
   workers="$(cat "$state/node.workers")" public="$(cat "$state/node.port")"
+  check "the scheduler gives its one worker 600 s before it re-queues the worker's actions (a re-queued action would fail its claim)" \
+    'grep -q "worker_timeout_s: 600," "$state/store.json5"'
   # node_action NAME SCRIPT SECONDS [OUTPUT...]: SCRIPT run by sh -c as an action of the node, with no input, the output paths OUTPUT and
   # never cached; the Execute call waits at most SECONDS and prints its grpc-status ("conn" when it gave up)
   node_action() {
