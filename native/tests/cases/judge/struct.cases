@@ -633,6 +633,16 @@ data 858
 M 100644 inline struct-int-casts/case/structure/001.json
 data 595
 {"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "srcs": ["util/util.c"], "units": [{"src": "util/util.c", "files": [{"path": "util/util.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f_util", "key": "f_util", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "int_casts": [{"file": "core/core.c", "line": 4, "kind": "narrowing", "from": "long", "to": "int"}]}]}
+M 100644 inline struct-keep-bytes-huge/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-keep-bytes-huge/case/structure/000.json
+data 653
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 9223372036854775807, "bytes": 123456789012345678901234567890, "longest_line": 9223372036854775807}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 9223372036854775807, "end_line": 5, "body_lines": 9223372036854775807, "split": false, "macro": false, "params": 9223372036854775807, "nesting": 9223372036854775807, "cyclomatic": 9223372036854775807, "statements": 9223372036854775807, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-keep-bytes-huge/note
+data 286
+A number of a facts file must fit in a signed 64-bit integer (#421), so a structure file whose file entry has 123456789012345678901234567890 bytes is refused by name. That value was the large number of structure_keep_test's fixture before #421; the fixture now uses 9223372036854775807.
 M 100644 inline struct-key-collides-with-binary-node/case/plan.json
 data 138
 {"every": ["//app:one", "//core:core"], "header_only": [], "modules": ["//app:one", "//core:core"], "built": ["//app:one", "//core:core"]}
@@ -2331,6 +2341,10 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-int-casts/case/manifest.
 C "struct-duplicate-across-modules-64/case/plan.json" struct-int-casts/case/plan.json
 C "struct-binary-same-main/run" struct-int-casts/run
 C "struct-binary-same-main/work" struct-int-casts/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-keep-bytes-huge/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-keep-bytes-huge/case/plan.json
+C "struct-binary-same-main/run" struct-keep-bytes-huge/run
+C "struct-binary-same-main/work" struct-keep-bytes-huge/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-key-collides-with-binary-node/case/manifest.json
 C "struct-binary-same-main/run" struct-key-collides-with-binary-node/run
 C "struct-binary-same-main/work" struct-key-collides-with-binary-node/work
@@ -3859,6 +3873,22 @@ d case/tree
 M 100644 inline struct-int-casts/work/out.json
 data 1031
 {"findings":[{"cast":"narrowing","file":"core/core.c","line":2,"module":"//core:core","rule":"unchecked-narrowing-cast","severity":"error","source":"long","target":"int"},{"cast":"narrowing","file":"core/core.c","line":4,"module":"//core:core","rule":"unchecked-narrowing-cast","severity":"error","source":"long","target":"int"},{"cast":"narrowing","file":"core/core.c","line":4,"module":"//util:util","rule":"unchecked-narrowing-cast","severity":"error","source":"long","target":"int"},{"cast":"to-bool","file":"core/core.c","line":4,"module":"//core:core","rule":"unchecked-narrowing-cast","severity":"error","source":"long","target":"_Bool"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-keep-bytes-huge/exit
+data 2
+2
+
+M 100644 inline struct-keep-bytes-huge/stderr
+data 102
+rigor: internal error: InternalError: @CASE@/structure/000.json: bytes must be a non-negative integer
+
+M 100644 inline struct-keep-bytes-huge/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-keep-bytes-huge/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: bytes must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline struct-key-collides-with-binary-node/exit
 data 2
