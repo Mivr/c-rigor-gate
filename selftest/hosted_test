@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # selftest/hosted_test: every selftest of tools/validate.sh runs on the hosted runners, or is on the farm-only list below. Reads the files
 # only, with no network and no Buck2, so it runs in native's job "scripts". ROOT (default: this checkout) is the tree it reads. Prints TAP.
-#   1. Each selftest of validate.sh's lanes is a job of .github/workflows/selftests.yml, or farm-only.
+#   1. Each selftest that validate.sh runs (as its dry run lists them) is a job of .github/workflows/selftests.yml, or farm-only.
 #   2. Each farm-only selftest is a selftest of validate.sh, and no job of selftests.yml.
 #   3. Each job of selftests.yml runs a selftest of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
+#   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
 # Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/hosted_test.XXXXXX")" || exit 2
+trap 'rm -rf -- "$scratch"' EXIT
 farm_only=(perf canaries no_py_image)
 number=0 failed=0
 
@@ -20,15 +23,23 @@ check() { # check NAME COMMAND...: the command succeeds
   failed=$((failed + 1))
 }
 
-lanes() { # the selftests of validate.sh's lanes, one per line
-  sed -n -E 's/^(root_lane|other_lanes)=\((.*)\)$/\2/p' "$root/tools/validate.sh" | tr ' ' '\n' | sed '/^$/d'
+lanes() { # the selftests that validate.sh runs, one per line, as its dry run lists them
+  (cd "$root" && TMPDIR="$scratch" tools/validate.sh --dry-run --root-lanes 1 HEAD) | sed -n -E 's/^  ([a-z_0-9]+): .*/\1/p'
+}
+
+strategy() { # the lines of the shard job's matrix
+  sed -n '/^      matrix:$/,/^    name:/p' "$root/.github/workflows/selftests.yml" | sed '1d;$d'
+}
+
+plain() { # the matrix has only the keys that matrix() reads: only, part and include, no exclude and no other key
+  local keys='^        only: \[|^               [a-z_0-9, ]+\]?$|^        part: \[""\]$|^        include:$|^          - \{ only: [a-z_0-9]+, part: "[0-9]+" \}$'
+  [ "$(strategy | grep -c '^        only: \[')" = 1 ] && ! strategy | grep -v -E "$keys"
 }
 
 matrix() { # the selftests.yml jobs as "SELFTEST NAME", one per line
-  local file="$root/.github/workflows/selftests.yml"
-  awk '/^ *only: \[/ { list = 1 } list { print } list && /\]/ { exit }' "$file" | sed -E 's/.*only: \[//; s/\].*//' | tr ',' '\n' \
+  strategy | awk '/^ *only: \[/ { list = 1 } list { print } list && /\]/ { exit }' | sed -E 's/.*only: \[//; s/\].*//' | tr ',' '\n' \
     | sed -E 's/^ +//; s/ +$//; /^$/d; s/.*/& &/'
-  sed -n -E 's/^ *- \{ only: ([a-z_0-9]+), part: "([0-9]+)" \}$/\1 \1 \2/p' "$file"
+  strategy | sed -n -E 's/^ *- \{ only: ([a-z_0-9]+), part: "([0-9]+)" \}$/\1 \1 \2/p'
 }
 
 required() { # the selftests jobs in tools/ci-green's required list, one per line
@@ -42,6 +53,7 @@ listed() { # listed WORD LIST: WORD is a line of LIST
 steps="$(lanes)" jobs="$(matrix)" farm="$(printf '%s\n' "${farm_only[@]}")"
 hosted="$(cut -d' ' -f1 <<< "$jobs" | sort -u)" names="$(cut -d' ' -f2- <<< "$jobs" | sort)"
 check "validate.sh has selftests and selftests.yml has jobs" test -n "$steps" -a -n "$jobs"
+check "the matrix of selftests.yml has one list of selftests, parts and include lines, and no other key (exclude included)" plain
 for step in $steps; do
   if listed "$step" "$farm"; then check "$step: farm-only" true
   else check "$step: a hosted job runs it" listed "$step" "$hosted"; fi
