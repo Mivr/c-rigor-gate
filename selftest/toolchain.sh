@@ -334,46 +334,39 @@ done
 [ "$seen" -gt 0 ] || fail "$CUR: no command"
 echo "checked $seen action commands"
 
-begin "every compile and link action of native/ gets exactly the flags of native/tools/cc_build.sh, release and san (#561); a per-file flag is red, whatever its shape, and so is a toolchain path with .."
-# flag_actions PLATFORM SCOPE TARGET...: the C actions of TARGET... (and their deps) on PLATFORM, compared by selftest/cc_build_flags.jq
-flag_actions() {
-  local platform="$1" scope="$2" mode="${1#linux_}"; shift 2
-  "${B[@]}" aquery --target-platforms "toolchains//:$platform" "deps(set($*))" --output-all-attributes > "$out/flags.json" 2> "$out/flags.log" ||
-    fail "$CUR: aquery failed" "$out/flags.log"
-  jq --arg scope "$scope" --argjson compile "$(sh native/tools/cc_build.sh flags "$mode" | jq -R 'split(" ")')" \
-    --argjson link "$(sh native/tools/cc_build.sh link "$mode" | jq -R 'split(" ")')" -f selftest/cc_build_flags.jq "$out/flags.json" > "$out/flags.result" ||
-    fail "$CUR: the actions could not be compared" "$out/flags.result"
+begin "every C target of native/ is built by the rules of native/c.bzl (#561, #460): each compile runs native/compile.sh and each link native/link.sh, so all take c.bzl's one set of flags; any other C action of native/ is red"
+# c_actions PLATFORM SCOPE TARGET...: the run actions of TARGET... and their deps on PLATFORM, sorted out by selftest/native_c_actions.jq
+c_actions() {
+  local platform="$1" scope="$2"; shift 2
+  "${B[@]}" aquery --target-platforms "toolchains//:$platform" "deps(set($*))" --output-all-attributes > "$out/c_actions.json" 2> "$out/c_actions.log" ||
+    fail "$CUR: aquery failed" "$out/c_actions.log"
+  jq --arg scope "$scope" -f selftest/native_c_actions.jq "$out/c_actions.json" > "$out/c_actions.result" ||
+    fail "$CUR: the actions could not be sorted out" "$out/c_actions.result"
 }
 packages="$(git ls-files 'native/*BUCK' ':!native/tests/oracle' | sed 's#^#//#; s#/BUCK$#:#' | tr '\n' ' ')"
 for platform in linux_release linux_san; do
-  must_pass cquery --target-platforms "toolchains//:$platform" "kind('cxx_(library|binary)', set($packages))"
-  mapfile -t targets < <(grep -o '^root//native/[^ ]*' "$out/$step.log" | sed 's/^root//' | sort -u)
-  [ "${#targets[@]}" -gt 20 ] || fail "$CUR: these are not all the C targets of native/" "$out/$step.log"
-  flag_actions "$platform" 'root//native/' "${targets[@]}"
-  jq -e '.compiles > 400 and .links > 15 and .wrong == []' "$out/flags.result" > /dev/null || fail "$CUR: $platform" "$out/flags.result"
-  jq -r '"\(.compiles) compiles and \(.links) links"' "$out/flags.result"
+  "${B[@]}" cquery --target-platforms "toolchains//:$platform" "set($packages)" --output-attribute buck.type > "$out/kinds.json" 2> "$out/kinds.log" ||
+    fail "$CUR: cquery failed" "$out/kinds.log"
+  mapfile -t targets < <(jq -r 'keys[] | sub(" .*"; "") | sub("^root"; "")' "$out/kinds.json")
+  binaries="$(jq '[.[] | select(.["buck.type"] == "_rigor_binary")] | length' "$out/kinds.json")"
+  [ "${#targets[@]}" -gt 100 ] && [ "$binaries" -gt 20 ] || fail "$CUR: these are not all the targets of native/" "$out/kinds.json"
+  c_actions "$platform" 'root//native' "${targets[@]}"
+  jq -e --argjson binaries "$binaries" '.compiles > 40 and .links == $binaries and .wrong == []' "$out/c_actions.result" > /dev/null ||
+    fail "$CUR: $platform" "$out/c_actions.result"
+  jq -r '"  '"$platform"': \(.compiles) compiles through compile.sh, \(.links) links through link.sh, nothing else"' "$out/c_actions.result"
 done
 mkdir -p "$scratch"
-# Per-file flags, two of them in the shape of the toolchain's own arguments (lane 2): each must be the one difference of its file.
+# A program of the prelude's own C rule, with flags of its own, beside one of native/c.bzl: only the first is wrong, at its compile and its link.
 cat > "$scratch/BUCK" <<'BUCK'
-load("//native:c.bzl", "rigor_c_library")
-rigor_c_library(name = "x", srcs = ["a.c", ("b.c", ["-w"]), ("c.c", ["-isystem", "buck-out/v2/art/toolchains/x"]), ("d.c", ["-nostdinc"])])
+load("//native:c.bzl", "rigor_c_binary")
+rigor_c_binary(name = "through", srcs = ["through.c"])
+cxx_binary(name = "around", srcs = ["around.c"], compiler_flags = ["-w"])
 BUCK
-for name in a b c d; do printf 'int scratch_%s(void);\nint scratch_%s(void) { return 1; }\n' "$name" "$name" > "$scratch/$name.c"; done
-flag_actions linux_release 'root//selftest/scratch:' //selftest/scratch:x
-sh native/tools/cc_build.sh flags release | jq -R 'split(" ")' > "$out/compile.json"
-jq -e --slurpfile compile "$out/compile.json" '.compiles == 4 and ([.wrong[] | {file, left}] | sort_by(.file)) == [
-    {file: "selftest/scratch/b.c", left: ($compile[0] + ["-w"])},
-    {file: "selftest/scratch/c.c", left: ($compile[0] + ["-isystem", "buck-out/v2/art/toolchains/x"])},
-    {file: "selftest/scratch/d.c", left: ($compile[0] + ["-nostdinc"])}]' "$out/flags.result" > /dev/null ||
-  fail "$CUR: the per-file flags of b.c, c.c and d.c are not the three differences" "$out/flags.result"
-# The toolchain's own arguments are left out only where the wrapper puts them, and only with their own paths: one `..` makes a.c wrong.
-jq '(.[] | select(.category == "c_compile" and (.cmd | endswith("selftest/scratch/a.c]"))) | .cmd) |= sub("/usr/include, -o, "; "/usr/include/../../../../native/src, -o, ")' \
-  "$out/flags.json" > "$out/flags_dots.json"
-jq --arg scope 'root//selftest/scratch:' --argjson compile "$(cat "$out/compile.json")" --argjson link '[]' -f selftest/cc_build_flags.jq "$out/flags_dots.json" > "$out/flags_dots.result" ||
-  fail "$CUR: the actions with a .. could not be compared" "$out/flags_dots.result"
-jq -e '[.wrong[] | select(.left == null) | .file] == ["selftest/scratch/a.c"]' "$out/flags_dots.result" > /dev/null ||
-  fail "$CUR: a .. in a path of the toolchain's -isystem is not wrong" "$out/flags_dots.result"
+for name in through around; do printf 'int main(void) { return 0; }\n' > "$scratch/$name.c"; done
+c_actions linux_release 'root//selftest/scratch:' //selftest/scratch:through //selftest/scratch:around
+jq -e '.compiles == 1 and .links == 1 and ([.wrong[].owner] | unique) == ["root//selftest/scratch:around"] and ([.wrong[].category] | length) >= 2' \
+  "$out/c_actions.result" > /dev/null || fail "$CUR: a prelude cxx_binary is not wrong, or a c.bzl one is" "$out/c_actions.result"
+jq -r '"  planted: \([.wrong[].category] | unique | join(", ")) of the prelude cxx_binary are wrong, the c.bzl binary is not"' "$out/c_actions.result"
 rm -rf "$scratch"
 
 begin "warm: a second build executes 0 actions"
