@@ -22,7 +22,7 @@
 set -uo pipefail
 label="ci:green"
 required=(native=build-and-test,scripts files=files
-  "selftests=product_checks,profiles,require,ctest,toolchain,android,fuzz,sanmodes,structure,mutate,third_party,files,grade,tripwires,check_classes,sim 1,sim 2")
+  "selftests=product_checks,profiles,require,ctest,toolchain,android,fuzz,sanmodes,structure,mutate,third_party,files,grade,tripwires,check_classes,debt,sim 1,sim 2")
 
 # judge JOB,JOB...: pass, fail or wait for the jobs JSON on stdin
 judge() {
