@@ -3,6 +3,7 @@
 # a directory only this user can write (BUCK2_COPY_DIR, by default .buck2-client/ of the project), read-only, named by its pinned hash; the
 # copy is opened once, the hash is taken of that open file and the same open file is run. Nobody else can change the copy, so what
 # runs is what was hashed, whatever happens to the binary at its own path after the copy.
+# Copies of other pins, and copies left half made, are removed once a day has passed since a run last used them.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bin="${BUCK2_BIN:-/usr/local/bin/buck2}"
@@ -20,6 +21,8 @@ if [ ! -f "$copy" ]; then
   chmod 500 "$fresh"
   mv -f "$fresh" "$copy"
 fi
+touch "$copy"
+find "$dir" -maxdepth 1 \( -name 'buck2-*' -o -name '.buck2.*' \) ! -name "buck2-$want" -mmin +1440 -delete
 exec {binary}< "$copy"
 have="$(sha256sum <&"$binary" | cut -d' ' -f1)"
 if [ "$have" != "$want" ]; then
