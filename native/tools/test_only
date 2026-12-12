@@ -45,8 +45,8 @@ fi
 run_script() {
   case "$1" in
     vectors_sums) (cd "$tests" && sha256sum -c --quiet vectors.sums) ;;
-    scopes_cases) "$out/scopes_cases" "$here/scopes_test/cases" ;;
-    events_cases) "$out/events_cases" "$here/events_test/cases" ;;
+    scopes_cases) "$out/scopes_cases" "$here/scopes_test/cases" > "$out/scopes_cases.tap" || { grep -v "^ok" "$out/scopes_cases.tap"; return 1; } ;;
+    events_cases) "$out/events_cases" "$here/events_test/cases" > "$out/events_cases.tap" || { grep -v "^ok" "$out/events_cases.tap"; return 1; } ;;
     catalog_cases) "$out/catalog_cases" "$here/scan/catalog_tests" > "$out/catalog_cases.tap" || { grep -v "^ok" "$out/catalog_cases.tap"; return 1; } ;;
     catalog_compile) "$here/scan/catalog_tests/compile_check" ;;
     judge_archives) prove "$tests/judge_archives" ;;

@@ -79,14 +79,16 @@ streams="$(ls native/tests/cases/*/*.cases | wc -l)"
 floor 1 "compile_check of the catalog" '^compile_check: ok$'
 taps 100 "catalog_cases" catalog_cases.tap
 floor 14 "unit tests (== NAME_test)" '^== [a-z_0-9]+_test$'
-floor 100 "scopes_cases and events_cases" '^ok   [a-z0-9-]+$'
+taps 40 "scopes_cases" scopes_cases.tap
+taps 60 "events_cases" events_cases.tap
 floor "$streams" "streams replayed" '/native/tests/cases/[a-z_]+/[a-z0-9_-]+\.cases \.+ ok$'
 floor 1 "judge_archives" 'judge_archives \.+ ok$'
 floor 1 "replay_test" 'replay_test \.+ ok$'
 floor 1 "oracle/run" 'oracle/run \.+ ok$'
 taps 16 "event_glue_tests" event_glue_tests.tap
 floor 4 "grade_faults, lane_faults, grade_choices, grade_runs" '/(grade_faults|lane_faults|grade_choices|grade_runs) \.+ ok$'
-floor 1 "changed" '^changed: 300 of 300 runs'
+changed="$(sed -n -E 's/^changed: ([0-9]+) of \1 runs.*/\1/p' "$log" | head -n 1)"
+[ "${changed:-0}" -ge 300 ] || fail "$CUR: changed: ${changed:-no} runs all passing, want at least 300" "$log"
 floor 1 "judge_scale (release)" '/judge_scale \.+ ok$'
 floor 3 "trace_test, grade_looks, judge_looks named as not run" '^test_only: (trace_test|grade_looks|judge_looks) needs the trace shims; not run'
 floor 1 "arena_poison skipped, the san part" '^test_only: arena_poison needs a san build; skipped in a release build$'

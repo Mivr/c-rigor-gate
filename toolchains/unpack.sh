@@ -24,8 +24,8 @@ deb_data() { # deb_data DEB OUT: the member data.tar.xz of the ar archive DEB, i
     name=${name%% *} size=${size%% *}
     [[ "$size" =~ ^[0-9]+$ ]] || { echo "unpack: a bad member header in $1" >&2; return 1; }
     offset=$((offset + 60))
-    if [ "${name%/}" = data.tar.xz ]; then tail -c +$((offset + 1)) "$1" | head -c "$size" > "$2"; return 0; fi
-    offset=$((offset + size + size % 2))
+    if [ "${name%/}" = data.tar.xz ]; then tail -c +$((offset + 1)) "$1" | head -c "$((10#$size))" > "$2"; return 0; fi
+    offset=$((offset + 10#$size + 10#$size % 2))
   done
   echo "unpack: no data.tar.xz in $1" >&2
   return 1
