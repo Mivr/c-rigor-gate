@@ -36,6 +36,7 @@ test unit:pyint_test
 test unit:pyparse_test
 test unit:regex_test
 test unit:sha256_test
+test unit:structure_keep_test
 test unit:toml_test
 test unit:unicode_test
 test script:scopes_cases
@@ -58,6 +59,8 @@ own native/tests/pyparse_vectors.txt
 own native/tests/regex_test.c
 own native/tests/regex_vectors.txt
 own native/tests/sha256_test.c
+own native/tests/structure_keep_test.c
+own native/tests/structure_keep/
 own native/tests/toml_test.c
 own native/tests/toml_vectors.txt
 own native/tests/unicode_test.c
