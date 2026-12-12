@@ -1,0 +1,5 @@
+directory  usr
+directory  usr/lib
+directory  usr/lib/x86_64-linux-gnu
+link to libxml2.so.2.9.10  usr/lib/x86_64-linux-gnu/libxml2.so.2
+de16bc86208c37b90cee06ec653144cbe9ccfbdcef3fa41c74287f8f37662d3d  usr/lib/x86_64-linux-gnu/libxml2.so.2.9.10

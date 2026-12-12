@@ -161,6 +161,28 @@ done > "$out/drift/uses"
 printf 'refused\n%.0s' 1 2 3 4 > "$out/known"
 same "$out/drift/uses" "$out/known"
 
+begin "native/tools/test.sh and test_only run a part only on its build, as OUT_DIR/mode says: a release build without the trace shims runs no part of a san build"
+box="$out/modes"
+mkdir -p "$box/native/tools" "$box/build"
+cp native/tools/test_only "$box/native/tools/"
+printf '%s\n' '#!/bin/sh' > "$box/native/tools/modules"
+printf '%s\n' '#!/bin/sh' 'echo ran >> "$(dirname "$0")/ran"' 'echo use-after-poison' > "$box/build/arena_test"
+chmod +x "$box/native/tools/modules" "$box/build/arena_test"
+for mode in none 'release 0' 'san 0' 'release 2'; do
+  rm -f "$box/build/ran" "$box/build/mode"
+  [ "$mode" = none ] || echo "$mode" > "$box/build/mode"
+  code=0
+  sh "$box/native/tools/test_only" "$box/build" script:arena_poison script:trace_test script:grade_looks script:judge_looks > "$box/said" 2>&1 || code=$?
+  echo "$mode: exit $code, arena_test $([ -e "$box/build/ran" ] && echo ran || echo 'not run'), $(grep -c 'skipped\|not run' "$box/said") skipped"
+done > "$box/results"
+rm -f "$box/build/mode"
+code=0
+sh native/tools/test.sh "$box/build" > /dev/null 2>&1 || code=$?
+echo "test.sh without a mode: exit $code" >> "$box/results"
+printf '%s\n' 'none: exit 2, arena_test not run, 0 skipped' 'release 0: exit 0, arena_test not run, 4 skipped' \
+  'san 0: exit 0, arena_test ran, 3 skipped' 'release 2: exit 2, arena_test not run, 0 skipped' 'test.sh without a mode: exit 2' > "$out/known"
+same "$box/results" "$out/known"
+
 begin "the budgets of rules/fuzz.bzl are those of the C: the floor of a declared runs, those of the tiers, and the maximum"
 numbers rules/fuzz.bzl FUZZ_FLOOR_RUNS FUZZ_MERGE_RUNS FUZZ_NIGHTLY_RUNS FUZZ_MAX_RUNS > "$out/rule"
 numbers native/src/fuzz.h FUZZ_FLOOR_RUNS FUZZ_MERGE_RUNS FUZZ_NIGHTLY_RUNS FUZZ_MAX_RUNS > "$out/c"

@@ -9,7 +9,7 @@
 # Review any change to a manifest line by line: it is the root of trust of every toolchain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-trees=(llvm sysroot ndk android_build_tools android_platform jdk)
+trees=(llvm sysroot ndk android_build_tools android_platform jdk libxml2 icu)
 list=$(mktemp)
 trap 'rm -f -- "$list"' EXIT
 targets=("${trees[@]/#/toolchains//:}")

@@ -1,0 +1,7 @@
+directory  usr
+directory  usr/lib
+directory  usr/lib/x86_64-linux-gnu
+link to libicudata.so.67.1  usr/lib/x86_64-linux-gnu/libicudata.so.67
+link to libicuuc.so.67.1  usr/lib/x86_64-linux-gnu/libicuuc.so.67
+daecc24ce07ac15b77833042bd07fa5c62e8b82f5d2c38361b45fe76658b0e45  usr/lib/x86_64-linux-gnu/libicudata.so.67.1
+650d19e2164b13dbcac1f1cd493dbc01f0e3d873086e3a718d9ca09ddd59f2fd  usr/lib/x86_64-linux-gnu/libicuuc.so.67.1

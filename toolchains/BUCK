@@ -2,7 +2,7 @@ load("@prelude//toolchains:remote_test_execution.bzl", "remote_test_execution_to
 load("@prelude//tests:test_toolchain.bzl", "noop_test_toolchain")
 load("@prelude//toolchains:genrule.bzl", "system_genrule_toolchain")
 load("@prelude//toolchains:python.bzl", "system_python_bootstrap_toolchain")
-load(":fetch.bzl", "fetched_tree", "fetched_zip_tree", "tree_ref", "verified_tree")
+load(":fetch.bzl", "fetched_deb_tree", "fetched_tree", "fetched_zip_tree", "tree_ref", "verified_tree")
 load(":platforms.bzl", "exec_platform", "re_properties", "target_platform")
 load(":select.bzl", "cxx_select")
 load(":tools.bzl", "clang_cc", "clang_ld", "libc_symbols", "llvm_bin", "java_jar", "ndk_cc", "ndk_ld", "ndk_roots", "system_roots", "tree_bin", "wasm_cc", "wasm_ld")
@@ -227,6 +227,31 @@ fetched_tree(
     **_UNPACK
 )
 
+# The shared libraries that the pinned ld.lld needs at run time and a bare image lacks: libxml2 and the ICU it is built with, from Debian
+# bullseye, the release family of the sysroot (docs/toolchain.md, "Run-time libraries of the pinned tools"). Only the libraries; a tool that
+# runs ld.lld outside a worker puts this directory first on LD_LIBRARY_PATH (selftest/native_tests.sh checks that both resolve from it).
+fetched_deb_tree(
+    name = "libxml2",
+    manifest = "libxml2.manifest",
+    url = "https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/libx/libxml2/libxml2_2.9.10%2Bdfsg-6.7%2Bdeb11u10_amd64.deb",
+    sha256 = "49cbe78b1d76b75a47824637507d7847c21203a1bf649e183aaace1de9cc836c",
+    size_bytes = 694696,
+    members = [_UL + "libxml2.so.2*"],
+    visibility = ["PUBLIC"],
+    **_UNPACK
+)
+
+fetched_deb_tree(
+    name = "icu",
+    manifest = "icu.manifest",
+    url = "https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/i/icu/libicu67_67.1-7%2Bdeb11u1_amd64.deb",
+    sha256 = "ecfff52234ff7c806073f42f1f1c7181f557fd2cd4e7313c8578aaf7e6c19146",
+    size_bytes = 8624436,
+    members = [_UL + "libicuuc.so.67*", _UL + "libicudata.so.67*"],
+    visibility = ["PUBLIC"],
+    **_UNPACK
+)
+
 # Android NDK r29 (clang 21, bionic sysroot). A zip: unpacked on RE by `fetched_zip_tree`, members only (`dir/**` is a directory with all it holds).
 _NDK = "android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/"
 _NDK_ABI = _NDK + "sysroot/usr/lib/aarch64-linux-android/"
@@ -372,7 +397,7 @@ export_file(name = "android_debug.cert.sha256", visibility = ["PUBLIC"])
             visibility = ["PUBLIC"],
         ),
     )
-    for t in ["llvm", "sysroot", "ndk", "android_build_tools", "android_platform", "jdk"]
+    for t in ["llvm", "sysroot", "ndk", "android_build_tools", "android_platform", "jdk", "libxml2", "icu"]
 ]
 
 # ---------------------------------------------------------------------------

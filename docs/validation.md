@@ -11,7 +11,7 @@ Nothing is left out for a small change. A whole run is mostly cache hits, and a 
 | Lane | Selftests |
 |---|---|
 | root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party` |
-| one lane each, because they build in their own clones or not at all | `files`, `grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`) |
+| one lane each, because they build in their own clones or worktrees, or not at all | `files`, `grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`), `native_tests` (`--jobs 4` and the revision) |
 
 With `--root-lanes 2`, the default, the selftests of `second_root` (`toolchain android fuzz sim sanmodes structure mutate`) leave the root lane and run, in the same
 order, from a second worktree of the branch at `$TMPDIR/validate/root2`. That is another project root, so another Buck2 daemon and another
@@ -23,9 +23,12 @@ a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this 
 
 `--only NAME,...` runs only those selftests, each in its lane as above. `VALIDATE_CANARY_JOBS` and `VALIDATE_TRIPWIRE_JOBS` set how many grades the canaries and the
 tripwires run at once (32 and 12 by default), and `VALIDATE_SIM_PART` (1 or 2) runs that part of `selftest/sim.sh`. `.github/workflows/selftests.yml` runs
-every selftest that way on GitHub-hosted runners, one job each and `sim` in two, through `tools/buck2-auto` in mode local, except three: `perf` needs a
-hardware instruction counter that the runners lack, the canaries run the perf gate, and the pinned slim image has none of the interpreter programs that
-`no_py_image` replaces (#696). `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither a job of that workflow nor on its
+every selftest that way on GitHub-hosted runners, one job each and `sim` in two, through `tools/buck2-auto` in mode local, except four: `perf` needs a
+hardware instruction counter that the runners lack, the canaries run the perf gate, the pinned slim image has none of the interpreter programs that
+`no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, but at the pushed head, not on the merge result.
+`native_tests` runs `native/tools/test.sh` in full on a release build made with the pinned clang, lld and sysroot, but without the trace shims
+(`CC_BUILD_TRACE=0`: they do not build against the glibc 2.31 sysroot yet, #738). So `trace_test`, `grade_looks` and `judge_looks`, and the san build,
+are covered only at the head, by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither a job of that workflow nor on its
 farm-only list, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes in both. The farm's `farm` status stays the required
 result.
 

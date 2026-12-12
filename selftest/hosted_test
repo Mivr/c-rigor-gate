@@ -7,12 +7,15 @@
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
 #   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) has any to write.
-# Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
+# Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696), native_tests (native.yml replays
+# the same cases on the hosted runners at the head; the farm replays them on the merge result). native_tests runs native/tools/test.sh in full
+# on a release build with the pinned toolchain, but for what native.yml covers at the head only: the parts that need the trace shims
+# (trace_test, grade_looks and judge_looks; #738) and the san build.
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/hosted_test.XXXXXX")" || exit 2
 trap 'rm -rf -- "$scratch"' EXIT
-farm_only=(perf canaries no_py_image)
+farm_only=(perf canaries no_py_image native_tests)
 number=0 failed=0
 
 check() { # check NAME COMMAND...: the command succeeds

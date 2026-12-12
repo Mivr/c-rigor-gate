@@ -16,10 +16,21 @@ compiling or linking: no host clang, no `/usr/include`, no `/usr/lib`.
 | Android platform 35 r02 (`android.jar`) | `https://dl.google.com/android/repository/platform-35_r02.zip` | `0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0` |
 | Temurin JDK 21.0.6+7 (linux x64; java for apksigner, d8 and javac, keytool) | `https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jdk_x64_linux_hotspot_21.0.6_7.tar.gz` | `a2650fba422283fbed20d936ce5d2a52906a5414ec17b2f7676dddb87201dbae` |
 | glibc sysroot (Chromium Debian bullseye amd64) | `https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e` | `f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e` |
+| libxml2 2.9.10+dfsg-6.7+deb11u10 (Debian bullseye amd64 `.deb`; `toolchains//:libxml2`, only `libxml2.so.2*`) | `https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/libx/libxml2/libxml2_2.9.10%2Bdfsg-6.7%2Bdeb11u10_amd64.deb` | `49cbe78b1d76b75a47824637507d7847c21203a1bf649e183aaace1de9cc836c` |
+| ICU 67.1-7+deb11u1 (Debian bullseye amd64 `.deb`; `toolchains//:icu`, only `libicuuc.so.67*` and `libicudata.so.67*`) | `https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/i/icu/libicu67_67.1-7%2Bdeb11u1_amd64.deb` | `ecfff52234ff7c806073f42f1f1c7181f557fd2cd4e7313c8578aaf7e6c19146` |
 
 `toolchains/fetch.bzl` (`fetched_tree`) downloads each archive (hash-checked) and runs `tar` on RE to unpack only
 the listed members, so the 7 GB LLVM release becomes a ~0.9 GB tree and each action sees only the sub-paths it
 names (`toolchains/tools.bzl`, `.project(...)`). A pattern that matches nothing fails the build.
+
+### Run-time libraries of the pinned tools
+
+The pinned `ld.lld` is linked against `libxml2.so.2`, which the workers have and a bare image (the farm's validator) does not. `toolchains//:libxml2`
+and `toolchains//:icu` (the ICU 67 that this libxml2 is built with) pin those libraries from Debian bullseye, the release family of the sysroot,
+from snapshot.debian.org's permanent archive (the table above). `fetched_deb_tree` takes the package's `data.tar.xz` out of its ar archive
+without `ar` (the workers have none) and unpacks only the listed libraries, compared with `libxml2.manifest` and `icu.manifest` like every
+other tree. Link actions on the workers do not use them. `selftest/native_tests.sh` runs the pinned `ld.lld` with both on `LD_LIBRARY_PATH`, and is
+red unless `libxml2.so.2`, `libicuuc.so.67` and `libicudata.so.67` all resolve from the pinned trees, so a host copy cannot stand in.
 
 ## Verified reuse for `--uncached` grades (T030)
 
