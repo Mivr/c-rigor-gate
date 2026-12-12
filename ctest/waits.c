@@ -120,6 +120,7 @@ static signed char g_descends[PROC_CAP];
 static int32_t g_walk[PROC_CAP];
 static int32_t g_slots[SLOT_CAP];
 static int32_t g_count;
+static int32_t g_seen;
 
 enum { DESCENDS_UNKNOWN = -1, DESCENDS_NO = 0, DESCENDS_YES = 1, DESCENDS_ON_WALK = 2 };
 
@@ -138,7 +139,7 @@ static int32_t index_of(pid_t pid) {
     return g_slots[slot] - 1;
 }
 
-/* Adds the process named by a /proc entry; 0 = added or gone, -1 = more processes than PROC_CAP. */
+/* Adds the process named by a /proc entry; 0 = added or gone, 1 = the table is full. */
 static int add_process(const char *name) {
     static long long fields[STAT_FIELDS + 1];
     long long ticks = 0;
@@ -146,7 +147,7 @@ static int add_process(const char *name) {
         return 0;
     }
     if (g_count == PROC_CAP) {
-        return -1;
+        return 1;
     }
     for (int i = STAT_TIME_FIELD; i <= STAT_FIELDS; i++) {
         ticks += fields[i];
@@ -160,7 +161,8 @@ static int add_process(const char *name) {
     return 0;
 }
 
-/* Reads every process in /proc. 0 = read, -1 = /proc cannot be read or holds more than PROC_CAP processes. */
+/* Reads every process in /proc, and counts them in g_seen. 0 = read, 1 = more than PROC_CAP (the table holds the first
+ * ones), -1 = /proc cannot be read. */
 static int read_processes(void) {
     struct dirent *entry;
     int status = 0;
@@ -170,9 +172,11 @@ static int read_processes(void) {
     }
     memset(g_slots, 0, sizeof g_slots);
     g_count = 0;
-    while (status == 0 && (entry = readdir(proc)) != NULL) {
+    g_seen = 0;
+    while ((entry = readdir(proc)) != NULL) {
         if (numeric(entry->d_name)) {
-            status = add_process(entry->d_name);
+            g_seen++;
+            status = status == 0 ? add_process(entry->d_name) : status;
         }
     }
     (void)closedir(proc);
@@ -235,10 +239,48 @@ int ctest_tree_usage(pid_t root, int64_t *waited_ms, int64_t *cpu_ms) {
     return 0;
 }
 
+/* 1 when root is an ancestor of the process named by a /proc entry, by reading its parents one by one. A chain longer
+ * than the number of processes in /proc is a loop. Only for a /proc too large for the table: it costs a read per parent. */
+static int descends_by_reads(const char *name, pid_t root) {
+    static long long fields[STAT_FIELDS + 1];
+    static char at[PATH_CAP];
+    long pid = strtol(name, NULL, 10);
+    for (int32_t step = 0; step <= g_seen && pid > 1; step++) {
+        (void)snprintf(at, sizeof at, "%ld", pid);
+        if (stat_fields(at, fields) != 0) {
+            return 0;
+        }
+        pid = (long)fields[STAT_PARENT_FIELD];
+        if (pid == (long)root) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* ctest_tree_kill for a /proc too large for the table: how many it found, or -1. */
+static int kill_by_reads(pid_t root) {
+    int found = 0;
+    struct dirent *entry;
+    DIR *proc = opendir("/proc");
+    if (proc == NULL) {
+        return -1;
+    }
+    while ((entry = readdir(proc)) != NULL) {
+        if (numeric(entry->d_name) && descends_by_reads(entry->d_name, root)) {
+            (void)kill((pid_t)strtol(entry->d_name, NULL, 10), SIGKILL);
+            found++;
+        }
+    }
+    (void)closedir(proc);
+    return found;
+}
+
 int ctest_tree_kill(pid_t root) {
     int found = 0;
-    if (read_processes() != 0) {
-        return -1;
+    int status = read_processes();
+    if (status != 0) {
+        return status < 0 ? -1 : kill_by_reads(root);
     }
     for (int32_t i = 0; i < g_count; i++) {
         if (descends(i, root)) {

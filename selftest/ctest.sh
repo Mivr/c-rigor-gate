@@ -621,6 +621,52 @@ static void t_three(ctest_t *t) { works_1s(t); }
 
 CTEST_SUITE("starved", { "one", t_one }, { "two", t_two }, { "three", t_three })
 C
+# A copy of ctest whose walk of /proc keeps only 16 processes, so every walk overflows, and whose first walk waits 1 s, so
+# the test builds its tree first: 31 busy processes 80 levels down that left its session. The run must fail and end them.
+mkdir -p "$scratch/timing_small/ctest"
+cp ctest/ctest.c ctest/ctest.h ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_small/ctest/"
+sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
+sed -i 's/^    timing.start = now_ms();$/    timing.start = now_ms();\n    timing.read_at = timing.start;/' "$scratch/timing_small/ctest/ctest.c"
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
+  > "$scratch/timing_small/ctest/BUCK"
+printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "deep_escapes", srcs = ["deep_escapes.c"], deps = ["//%s/timing_small/ctest:ctest"])\n' \
+  "$scratch" > "$scratch/timing_small/BUCK"
+cat > "$scratch/timing_small/deep_escapes.c" <<C
+#include <sys/wait.h>
+#include <unistd.h>
+#include "$scratch/timing_small/ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static void spin(void) {
+    for (;;) {
+        g_spin = g_spin + 1;
+    }
+}
+
+static void t_deep_escapes(ctest_t *t) {
+    CHECK(t, 1);
+    if (fork() == 0) {
+        for (int depth = 1; depth < 80; depth++) {
+            pid_t child = fork();
+            if (child != 0) {
+                (void)waitpid(child, NULL, 0);
+                _exit(0);
+            }
+        }
+        for (int i = 0; i < 31; i++) {
+            if (fork() == 0) {
+                (void)setsid();
+                spin();
+            }
+        }
+        spin();
+    }
+    spin();
+}
+
+CTEST_SUITE("small", { "deep_escapes", t_deep_escapes })
+C
 
 # --------------------------------------------------------------------------------------
 # Expectations. Each case: id -> status, asserts, and the regular expression that is the whole reason
@@ -773,6 +819,11 @@ for name in slow starved; do
   run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_scaled:$name" --show-output || fail "$CUR: timing_scaled:$name" "$out/bin.log"
   printf -v "scaled_${name}_bin" '%s' "$root/$(out_of "$out/bin.log" "timing_scaled:$name")"
 done
+grep -q '^enum { PROC_CAP = 16, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_small/ctest/waits.c" &&
+  grep -q '^    timing.read_at = timing.start;$' "$scratch/timing_small/ctest/ctest.c" ||
+  fail "$CUR: the table size of waits.c or the first walk of ctest.c is not where the small copy expects it"
+run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_small:deep_escapes" --show-output || fail "$CUR: timing_small:deep_escapes" "$out/bin.log"
+small_bin="$root/$(out_of "$out/bin.log" "timing_small:deep_escapes")"
 # load CPU COUNT: COUNT busy shells on CPU, their pids in $loads
 loads=()
 load() { for _ in $(seq "$2"); do taskset -c "$1" bash -c 'while :; do :; done' & loads+=($!); done; }
@@ -828,6 +879,18 @@ for cmdline in /proc/[0-9]*/cmdline; do
   [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$deep_bin" ] && left=$((left + 1))
 done
 [ "$left" = 0 ] || fail "$CUR: $left processes 80 levels below a test outlived it"
+# A walk of /proc that overflows its table: the run is the product's failure (a framework error, exit 2, no results),
+# and every process of the test is still ended, those that left its session 80 levels down included.
+small_dir="$(mktemp -d)"
+( cd "$small_dir" && taskset -c "$last" "$small_bin" --out "$out/small.jsonl" > /dev/null 2> "$out/small.err"; echo $? > "$out/small.rc" )
+rm -rf "$small_dir"
+[ "$(cat "$out/small.rc")" = 2 ] && grep -q '^ctest: framework error$' "$out/small.err" && [ ! -s "$out/small.jsonl" ] ||
+  fail "$CUR: a run whose walk of /proc overflows is not a framework error (exit $(cat "$out/small.rc"))" "$out/small.err"
+left=0
+for cmdline in /proc/[0-9]*/cmdline; do
+  [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$small_bin" ] && left=$((left + 1))
+done
+[ "$left" = 0 ] || fail "$CUR: $left processes outlived a run whose walk of /proc overflowed"
 # Busy processes that ended and were reaped by the runner: their CPU counts too.
 [ "$(cat "$out/orphans.rc")" = 1 ] &&
   jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/orphans.jsonl" > /dev/null ||
