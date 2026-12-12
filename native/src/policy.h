@@ -48,6 +48,7 @@ struct policy_reader {
     struct regex symbol;
     struct regex perf_name;
     struct text_set deny;
+    const struct json_value *modules;
 };
 
 extern const char *const policy_guarded_builtins[];

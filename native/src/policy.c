@@ -252,6 +252,7 @@ bool policy_load(struct arena *arena, const char *path, struct policy *policy, s
         return false;
     }
     reader.deny = policy->deny;
+    reader.modules = tables;
     if (!parse_modules(&reader, tables, policy) || !trusted_not_listed(&reader, policy)) {
         return false;
     }

@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *const target_keys[] = {"class", "srcs", "sizes", "seed"};
+static const char *const target_keys[] = {"class", "srcs", "sizes", "seed", "deps"};
 static const char *const cost_classes[] = {"O(1)", "O(log n)", "O(n)", "O(n log n)"};
 
 struct perf_parse {
@@ -101,13 +101,67 @@ static bool sizes_increase(const struct json_value *sizes)
     return valid;
 }
 
+static bool known_module(const struct perf_parse *parse, struct text dep)
+{
+    const struct json_value *modules = parse->reader->modules;
+    return modules != NULL && modules->kind == JSON_OBJECT && json_get(modules, dep) != NULL;
+}
+
+static bool named_before(const struct json_value *deps, size_t index)
+{
+    bool found = false;
+    for (size_t i = 0; i < index; i++) {
+        found = found || text_equal(deps->items[i]->string, deps->items[index]->string);
+    }
+    return found;
+}
+
+static bool check_dep(const struct perf_parse *parse, const struct json_value *deps, size_t index)
+{
+    struct text dep = deps->items[index]->string;
+    if (!text_starts_with(dep, text_of("//")) || memchr(dep.bytes, ':', dep.length) == NULL) {
+        return fail_target(parse, "dep ", &dep, " must be a label //package:name of the product");
+    }
+    if (!known_module(parse, dep)) {
+        return fail_target(parse, "dep ", &dep, " is not a module of the policy");
+    }
+    if (text_equal(dep, parse->label) || named_before(deps, index)) {
+        return fail_target(parse, "dep ", &dep, " is the module itself or named twice");
+    }
+    return true;
+}
+
+static bool check_deps(const struct perf_parse *parse, const struct json_value *deps)
+{
+    if (deps == NULL) {
+        return true;
+    }
+    if (!json_is_string_list(deps)) {
+        return fail_target(parse, "deps must be a list of labels", NULL, "");
+    }
+    bool good = true;
+    for (size_t i = 0; good && i < deps->count; i++) {
+        good = check_dep(parse, deps, i);
+    }
+    return good;
+}
+
+static bool has_keys(const struct json_value *entry)
+{
+    struct name_list allowed = {target_keys, 5};
+    bool found = pycheck_only_keys(entry, allowed);
+    for (size_t i = 0; found && i < 4; i++) {
+        found = json_get_literal(entry, target_keys[i]) != NULL;
+    }
+    return found;
+}
+
 static bool check_shape(const struct perf_parse *parse, const struct json_value *entry)
 {
-    struct name_list keys = {target_keys, 4};
     if (!regex_fullmatch(&parse->reader->perf_name, parse->name)) {
         return fail_target(parse, "a perf target name matches [a-z][a-z0-9_]*", NULL, "");
     }
-    return pycheck_exact_keys(entry, keys) || fail_target(parse, "needs exactly the keys class, seed, sizes, srcs", NULL, "");
+    return has_keys(entry) || fail_target(parse, "needs the keys class, seed, sizes, srcs, and may have deps", NULL, "");
 }
 
 static bool check_target(const struct perf_parse *parse, const struct json_value *entry)
@@ -129,7 +183,7 @@ static bool check_target(const struct perf_parse *parse, const struct json_value
     if (!pyint_is_unsigned_word(json_get_literal(entry, "seed"))) {
         return fail_target(parse, "seed must be in [0, 2^64)", NULL, "");
     }
-    return true;
+    return check_deps(parse, json_get_literal(entry, "deps"));
 }
 
 bool policy_perf_parse(const struct policy_reader *reader, struct text label, const struct json_value *table)

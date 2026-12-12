@@ -263,6 +263,7 @@ its targets `//gate-perf:<name>_perf`, and the macro reads the module (`//json:j
 class = "O(log n)"                       # O(1) | O(log n) | O(n) | O(n log n)
 sizes = [2000, 8000]                     # 2 to 8 increasing positive sizes; the first and the last are judged
 seed = 3
+deps = ["//text:text"]                  # optional: other product modules the driver needs, each a [module] of this policy
 [module."//json:json".perf.lookup.srcs]  # generator + driver (ctest/perf.h API): file name -> text
 "lookup.c" = '''
 ...C source, a literal multi-line string...
@@ -273,7 +274,11 @@ driver is bound with the class, and the product cannot change either. (The spec 
 `perf."//x:y_perf"`; target names are generated, hence the name here and the label `//gate-perf:<name>_perf`.) The
 perf bundle (`--perf DIR`) adds its targets under the name `bundle_<id>` (ids use `-`, names `_`) with `linear` read
 as O(n) and `nlogn` as O(n log n); a name used twice is exit 2. The driver includes its module's public header by
-its package path (`#include "core/core.h"`).
+its package path (`#include "core/core.h"`). `deps` (#492) lists product libraries the driver needs beyond what the module
+exports, such as a simulated clock or file system; the generated `c_perf` call gets them as `deps`, and the mutants of
+the module link them for perf kills (they are deps of the perf binary). Each entry is a label `//package:name` that has
+a `[module]` table in the same policy, named once, and not the module itself; anything else is exit 2. They stay gate-owned:
+the product cannot widen what a perf driver links.
 
 **The thresholds.** `c1` and `c2` are the counts at the first and the last size
 (`n1`, `n2`, `k = n2 / n1`, normally 4), for `instructions` and for `libc_bytes`; either counter above its limit fails:
@@ -321,4 +326,5 @@ baseline and the mutant runs of perf kills.
 
 **Perf kills.** The same targets run for the mutants that survive the tests: `docs/mutate.md`, "Perf kills".
 Canary `perf-class-exceeded`: an O(n^2) driver declared O(n) (`canaries/perf-class-exceeded/policy.toml`), red in
-`perf` only; `control` has no perf targets and stays green.
+`perf` only; `control` has no perf targets and stays green. Canaries `perf-deps-missing` and `perf-deps-given`
+(#492): a driver that needs `//util:util`, red without the row's `deps` and green with them.
