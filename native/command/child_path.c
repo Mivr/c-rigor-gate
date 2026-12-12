@@ -3,7 +3,6 @@
 #include "buffer.h"
 #include "pytext.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 static const char setting[] = "PATH=";
@@ -17,20 +16,9 @@ static struct text take_entry(struct text *left)
     return entry;
 }
 
-struct text child_path(struct arena *arena)
+struct text child_path(void)
 {
-    const char *given = getenv("PATH");
-    struct text left = text_of(given == NULL ? "" : given);
-    struct buffer path;
-    buffer_start(&path, arena);
-    while (left.length > 0) {
-        struct text entry = take_entry(&left);
-        if (text_starts_with(entry, text_of("/"))) {
-            buffer_add_string(&path, path.length == 0 ? "" : ":");
-            buffer_add_text(&path, entry);
-        }
-    }
-    return path.length == 0 ? text_of("/usr/bin:/bin") : buffer_text(&path);
+    return text_of("/usr/local/bin:/usr/bin:/bin");
 }
 
 char **child_path_candidates(struct arena *arena, struct text path, struct text program)

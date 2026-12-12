@@ -41,6 +41,8 @@ A case is a directory:
 Everything below the directory is compared, also the files that the program should leave alone. Where bubblewrap can run (`native/tests/replay sandbox` says `bwrap`), each case runs in a sandbox of its own: it can write only to its `case`, `work` and `programs` and to a `/dev/shm` of its own, which is gone when it ends; it has no network but loopback and no IPC shared with the host; and a write anywhere else fails, so the case is red (#448). CI requires it with `REPLAY_SANDBOX=bwrap`. Without the sandbox, a file written beside the cases in the scratch directory is red, and what a program writes elsewhere is not seen. A process that a case leaves behind is red (it is stopped). `@CASE@` and `@WORK@` stand for the two names, and `.rigor-XXXXXX` for the
 name of a temporary file.
 
+A command case's own `bin` (stand-ins of `ssh-keygen` and `git`) is `/usr/local/bin` in its sandbox, as rigor runs those programs only from `/usr/local/bin`, `/usr/bin` and `/bin` (#450). Such a case needs the sandbox: where bubblewrap cannot run, the run bails out and says so.
+
 A case of `tool` or `scan` may start other programs: the compiler, the linker, the test it links, `llvm-nm`. They are `native/tests/cases/stand_in`, and their answers
 are in the directory `programs` of the case, one directory for each question:
 
