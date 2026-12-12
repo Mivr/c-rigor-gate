@@ -173,6 +173,24 @@ unit int_cast p/a.c
   scope 
   linkage 
   flag false
+catalog p/a.c
+  line 2
+  kind 
+  name people_catalog
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
+catalog_cast p/a.c
+  line 9
+  kind size
+  name 
+  from 
+  target struct person
+  scope 
+  linkage 
+  flag false
 structure //p:b
   kind c_test
   src p/b.c

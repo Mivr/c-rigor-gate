@@ -153,6 +153,8 @@ static void walk_unit(struct walk *walk, const struct structure_unit *unit)
     walk_facts(walk, "declared_type", &unit->declared_types);
     put_texts(walk, "gate_file", unit->gate_files, unit->gate_file_count);
     walk_facts(walk, "unit int_cast", &unit->int_casts);
+    walk_facts(walk, "catalog", &unit->catalogs);
+    walk_facts(walk, "catalog_cast", &unit->catalog_casts);
 }
 
 static void walk_structure(struct walk *walk, const struct structure *structure)
