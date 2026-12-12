@@ -285,7 +285,7 @@ trees only for a product with a target of an Android kind; a tree it left out wo
 
 ## The sealed environment
 `rigor grade` gives Buck2, git and `ssh-keygen` an environment of its own: `HOME=<work>/home` (made empty), `TMPDIR=<work>/tmp`, `PATH=/usr/local/bin:/usr/bin:/bin`, `LANG=C.UTF-8`. No `BUCK*`, `XDG_*`, `LD_*`, `SSH_*`, `GIT_*` or proxy variable is
-inherited, apart from `BUCK2_BIN`, whose file the wrapper checks. Buck2 would otherwise read `$HOME/.buckconfig.local` and `$HOME/.buckconfig.d/*` on top of the project's configuration. `/etc/buckconfig*` is outside the gate's control.
+inherited, and no `BUCK2_BIN` is passed on either, so the grade's `gate/tools/buck2` always runs the client at `/usr/local/bin/buck2`, which must be the pinned client of [toolchain.md](toolchain.md) (the wrapper checks its sha256). Buck2 would otherwise read `$HOME/.buckconfig.local` and `$HOME/.buckconfig.d/*` on top of the project's configuration. `/etc/buckconfig*` is outside the gate's control.
 `selftest/grade.sh` plants hostile configuration and requires the same `core_sha256`.
 
 ## The verdict and the inputs it binds
