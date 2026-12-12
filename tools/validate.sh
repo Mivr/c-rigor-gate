@@ -9,6 +9,7 @@
 #   --only NAME,...: only these selftests, each in its lane as always (a hosted runner runs a shard of them; .github/workflows/selftests.yml)
 #   VALIDATE_CANARY_JOBS (32) and VALIDATE_TRIPWIRE_JOBS (12): the grades that canaries and tripwires run at once
 #   VALIDATE_SIM_PART (unset): 1 or 2 runs only that part of selftest/sim.sh (sim.sh --part), as a hosted shard does
+#   VALIDATE_NATIVE_JOBS (4): the recorded-case streams that native_tests replays at once
 #
 # Logs: $TMPDIR/validate/<selftest>.log (TMPDIR defaults to /var/tmp). Exit 0 only if every selftest exited 0.
 # Needs bash and git. See docs/validation.md.
@@ -47,7 +48,7 @@ root_lane=(product_checks profiles require ctest perf toolchain android fuzz sim
 # With --root-lanes 2 these leave the root lane and run, in the same order, from a second worktree of the branch: another project
 # root, so another Buck2 daemon and another `buck2 log what-ran`. Each list takes about half of the root lane's time on the farm.
 second_root=(toolchain android fuzz sim sanmodes structure mutate)
-other_lanes=(files grade canaries tripwires no_py_image)
+other_lanes=(files grade canaries tripwires no_py_image native_tests)
 selected=("${root_lane[@]}" "${other_lanes[@]}")
 first_root=("${root_lane[@]}")
 if [ "$root_lanes" = 2 ]; then
@@ -71,6 +72,7 @@ command_of() {
     tripwires) echo "selftest/tripwires.sh --jobs ${VALIDATE_TRIPWIRE_JOBS:-12}" ;;
     no_py_image) echo "selftest/no_py_image.sh --or-skip" ;;
     sim) echo "selftest/sim.sh${VALIDATE_SIM_PART:+ --part $VALIDATE_SIM_PART}" ;;
+    native_tests) echo "selftest/native_tests.sh --jobs ${VALIDATE_NATIVE_JOBS:-4} $head" ;;
     *) echo "selftest/$1.sh" ;;
   esac
 }
