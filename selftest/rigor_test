@@ -391,15 +391,25 @@ cat > "$pinned/bin/sha256sum" <<END
 #!/bin/bash
 $(command -v sha256sum) "\$@"
 [ ! -e "$pinned/next" ] || mv -f "$pinned/next" "$pinned/buck2"
+[ ! -e "$pinned/inside" ] || { cat "$pinned/inside" > "$pinned/buck2"; rm -f "$pinned/inside"; }
 END
 chmod +x "$pinned/bin/sha256sum"
-pinned_client() { # pinned_client BINARY [NEXT]: tools/buck2 with BUCK2_BIN=BINARY; NEXT takes the place of the binary while its hash is taken
-  [ -z "${2:-}" ] || cp "$2" "$pinned/next"
-  BUCK2_BIN=$1 PATH=$pinned/bin:$PATH bash "$pinned/tools/buck2" build x
+pinned_client() { # pinned_client BINARY [NEXT [INSIDE]]: tools/buck2 with BUCK2_BIN=BINARY; NEXT takes the place of the binary while its hash is
+  # taken; INSIDE (any word) writes NEXT's bytes into the binary's own file instead, so the open file changes
+  if [ -n "${3:-}" ]; then cp "$2" "$pinned/inside"; elif [ -n "${2:-}" ]; then cp "$2" "$pinned/next"; fi
+  rm -rf "$pinned/copies"
+  BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$1 PATH=$pinned/bin:$PATH bash "$pinned/tools/buck2" build x
 }
 check 'tools/buck2 runs the binary whose hash is pinned' 'checked build x' pinned_client "$pinned/buck2"
 check 'tools/buck2 refuses a binary with another hash' 'tools/buck2: sha256 of * expected *' pinned_client "$pinned/other"
 check 'tools/buck2 runs the file it checked when another takes its place after the check' 'checked build x' pinned_client "$pinned/buck2" "$pinned/other"
+printf '#!/bin/bash\necho checked "$@"\n' > "$pinned/buck2"
+check 'tools/buck2 runs the bytes it checked when the file itself is rewritten after the check' 'checked build x' pinned_client "$pinned/buck2" "$pinned/other" inside
+shared_copies() { # tools/buck2 with a copy directory that others may write
+  mkdir -p "$pinned/shared" && chmod 777 "$pinned/shared"
+  BUCK2_COPY_DIR=$pinned/shared BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x
+}
+check 'tools/buck2 refuses a copy directory that others can write' 'tools/buck2: * is not this user'"'"'s alone' shared_copies
 
 echo "1..$number"
 [ "$failed" = 0 ]
