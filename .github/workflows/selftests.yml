@@ -8,6 +8,10 @@
 # 15 min here. no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696)
 # (on the farm it skips for want of docker).
 # The job `selftests green` passes only when every shard did. The label ci:green comes from label.yml (main's file, on workflow_run).
+# Where a job runs: the label in the repository variable CI_RUNNER (this repository's own self-hosted runners) for a push or a pull request
+# from this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, and always for a pull request from a fork. The shards
+# take the label in CI_RUNNER_RE instead: runners that reach the farm under the name in [buck2_re_client], where Buck2 uses the farm as
+# configured (no node, no docker) and the steps that need sudo are skipped. Steps marked github-hosted or self-hosted run only there.
 name: selftests
 on:
   push:
@@ -19,7 +23,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   shard:
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && vars.CI_RUNNER_RE || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -45,6 +51,7 @@ jobs:
           git fetch -q "https://github.com/${GITHUB_REPOSITORY}" main:refs/remotes/origin/main
           git checkout -q validate
       - name: The pinned Buck2 client, bubblewrap, and the farm's name mapped to this runner
+        if: runner.environment == 'github-hosted'
         run: |
           start=$SECONDS
           tools/buck2-install "$RUNNER_TEMP/buck2"
@@ -58,7 +65,22 @@ jobs:
           echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           echo "set up in $((SECONDS - start)) s"
       - name: The node
+        if: runner.environment == 'github-hosted'
         run: BUCK2_AUTO_STATE="$RUNNER_TEMP/buck2-auto" tools/buck2-auto --node
+      - name: The pinned Buck2 client, and the farm under the name in [buck2_re_client] (self-hosted, no sudo, no node)
+        if: runner.environment == 'self-hosted'
+        run: |
+          start=$SECONDS
+          if [ "$(sha256sum < /usr/local/bin/buck2 | cut -d' ' -f1)" != "$(tr -d '[:space:]' < tools/buck2.version)" ]; then
+            tools/buck2-install "$RUNNER_TEMP/buck2"
+            echo "BUCK2_BIN=$RUNNER_TEMP/buck2" >> "$GITHUB_ENV"
+          fi
+          address="$(awk '/^\[buck2_re_client\]/ { on = 1; next } /^\[/ { on = 0 } on && $1 == "engine_address" { print $3 }' .buckconfig)"
+          mode="$(tools/farm-probe -v "$address")"
+          echo "farm at $address: $mode"
+          [ "$mode" = remote ] || echo "::warning::the farm's probe says $mode, not remote: Buck2 still uses it as configured"
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "set up in $((SECONDS - start)) s"
       - name: tools/validate.sh --only ${{ matrix.only }}
         env:
           ONLY: ${{ matrix.only }}
@@ -86,7 +108,9 @@ jobs:
     name: selftests green
     needs: [shard]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green)

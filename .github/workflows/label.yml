@@ -2,6 +2,8 @@
 # branch holds, and this one runs main's tools/ci-green, which judges the run's commit against its own list of required workflows.
 # It runs on every completed run, red ones included, so a new head loses the label of the old one as soon as one of its runs ends.
 # No other workflow may write to pull requests (selftest/hosted_test checks the permissions of every workflow).
+# Where it runs: the label in the repository variable CI_RUNNER (this repository's own self-hosted runners) when the completed run's head
+# is in this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, or the head is in a fork.
 name: label
 on:
   workflow_run:
@@ -15,7 +17,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ci-green:
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.event.workflow_run.head_repository.full_name == github.repository && vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       actions: read
