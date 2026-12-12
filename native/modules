@@ -82,6 +82,7 @@ dep native/src
 test cases:scan/*
 test script:changed
 test script:catalog_cases
+test script:catalog_compile
 own native/tests/cases/scan/
 own native/tests/scan/
 
