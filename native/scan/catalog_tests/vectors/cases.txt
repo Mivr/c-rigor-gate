@@ -59,6 +59,11 @@ fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef unsig
 fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef struct { int pad; } uint16_t; enum { ORDERS_SCOPE = 2,
 fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	struct orders_pad { int pad; } uint16_t; enum { ORDERS_SCOPE = 2,
 fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef enum { ORDERS_PAD } uint8_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef struct __attribute__((aligned(2))) { unsigned char low; unsigned char high; } uint16_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef struct orders_pad __attribute__((aligned(2))) { int pad; } uint16_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef struct [[gnu::aligned(2)]] { int pad; } uint16_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef enum : unsigned char { ORDERS_PAD } uint8_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef enum orders_pad : unsigned char { ORDERS_PAD } uint8_t; enum { ORDERS_SCOPE = 2,
 fault	floating	shop.orders	ok-basic	int32_t amount;	float amount;
 fault	union	shop.orders	ok-basic	    struct {	    union {
 fault	nested-type	shop.orders	ok-basic	uint8_t kind;	enum { ORDERS_K } kind;

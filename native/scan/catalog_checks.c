@@ -36,22 +36,78 @@ static bool is_record_word(const struct catalog_source *source, size_t index)
     return catalog_token_is(source, index, "struct") || catalog_token_is(source, index, "union") || catalog_token_is(source, index, "enum");
 }
 
-static bool closes_record(const struct catalog_source *source, size_t index)
+static const char *const decoration_words[] = {"__attribute__", "__attribute", "_Alignas", "alignas", "__declspec"};
+
+static bool is_bracket(struct text spelling, const char *first, const char *second, const char *third)
+{
+    return text_is(spelling, first) || text_is(spelling, second) || text_is(spelling, third);
+}
+
+static size_t opening_before(const struct catalog_source *source, size_t close)
 {
     size_t depth = 0;
-    while (index > 0) {
-        depth += catalog_token_is(source, index, "}") ? 1 : 0;
-        depth -= catalog_token_is(source, index, "{") ? 1 : 0;
-        if (depth == 0) {
-            break;
+    for (size_t index = close + 1; index > 0; index--) {
+        struct text spelling = source->tokens[index - 1].text;
+        bool opens = is_bracket(spelling, "{", "(", "[");
+        depth = is_bracket(spelling, "}", ")", "]") ? depth + 1 : opens ? depth - 1 : depth;
+        if (opens && depth == 0) {
+            return index - 1;
         }
+    }
+    return source->count;
+}
+
+static size_t decoration_start(const struct catalog_source *source, size_t last)
+{
+    bool parenthesised = catalog_token_is(source, last, ")");
+    if (!parenthesised && !catalog_token_is(source, last, "]")) {
+        return source->count;
+    }
+    size_t open = opening_before(source, last);
+    if (open == source->count || open == 0) {
+        return source->count;
+    }
+    if (parenthesised) {
+        bool named = is_one_of(source->tokens[open - 1].text, decoration_words, sizeof decoration_words / sizeof decoration_words[0]);
+        return named ? open - 1 : source->count;
+    }
+    bool doubled = catalog_token_is(source, last, "]") && catalog_token_is(source, last - 1, "]") && catalog_token_is(source, open + 1, "[");
+    return doubled ? open : source->count;
+}
+
+static size_t before_decorations(const struct catalog_source *source, size_t limit)
+{
+    while (limit > 0) {
+        size_t start = decoration_start(source, limit - 1);
+        if (start == source->count) {
+            return limit;
+        }
+        limit = start;
+    }
+    return limit;
+}
+
+static size_t before_enum_base(const struct catalog_source *source, size_t limit)
+{
+    size_t index = limit;
+    while (index > 0 && catalog_token_kind_is(source, index - 1, CATALOG_NAME) && !is_record_word(source, index - 1)) {
         index--;
     }
-    if (depth != 0 || index == 0) {
+    bool based = index < limit && index > 0 && catalog_token_is(source, index - 1, ":");
+    return based ? index - 1 : limit;
+}
+
+static bool closes_record(const struct catalog_source *source, size_t index)
+{
+    size_t open = opening_before(source, index);
+    if (open == source->count || !catalog_token_is(source, open, "{")) {
         return false;
     }
-    bool tagged = catalog_token_kind_is(source, index - 1, CATALOG_NAME) && index > 1 && is_record_word(source, index - 2);
-    return is_record_word(source, index - 1) || tagged;
+    size_t limit = before_decorations(source, before_enum_base(source, before_decorations(source, open)));
+    if (limit > 0 && catalog_token_kind_is(source, limit - 1, CATALOG_NAME) && !is_record_word(source, limit - 1)) {
+        limit = before_decorations(source, limit - 1);
+    }
+    return limit > 0 && is_record_word(source, limit - 1);
 }
 
 static bool ends_specifiers(const struct catalog_source *source, size_t index)
