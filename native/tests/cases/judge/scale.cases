@@ -353,8 +353,8 @@ M 100644 inline scale-fuzz-rows/case/manifest.json
 data 192
 {"gate": "fuzz", "inputs": {"applicability": null, "facts": "facts", "plan": "plan.json", "policy": "policy.toml", "regressions": null, "results": "results", "task": "TASK.toml"}, "schema": 1}
 M 100644 inline scale-fuzz-rows/case/plan.json
-data 83
-{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "product"}
+data 100
+{"query": "ok", "targets": ["root//p:fz"], "failed": [], "product_cell": "product", "tier": "merge"}
 M 100644 inline scale-fuzz-rows/case/policy.toml
 data 2007
 [module."//p:parse"]
@@ -373,8 +373,8 @@ M 100644 inline scale-fuzz-rows/case/results/t0.report
 data 0
 
 M 100644 inline scale-fuzz-rows/case/results/t0.stats.json
-data 99
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000}
+data 140
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline scale-fuzz-rows/case/results/t0.verdict
 data 5
 pass
