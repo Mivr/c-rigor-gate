@@ -1049,8 +1049,13 @@ one_compare() {
   while read -r name; do
     grep -q "\"id\":\"$(head -n 1 "$work/list")/$name\"" "$work/whole.kept" || continue
     scratch_dir="$(mktemp -d "$work/ctest.XXXXXX")"
-    # In a group whose stderr is /dev/null, bash's note of a test that died by a signal goes there too; $? is 128 + N.
-    { ( cd "$work/one" && TMPDIR="$scratch_dir" exec "$bin" --one "$name" --report "$work/reports/$name" --nonce 7 < /dev/null 1>&2 ); } 2> /dev/null
+    # As in a whole run, the test's parent is a runner that holds no file of the action, and its grandparent a shell whose working
+    # directory is the test's. This script's bash holds itself open on fd 255, so it is neither: a subshell in $work/one is the shell
+    # and a fresh bash the runner, each ending in exit so that neither is replaced by its last command. In a group whose stderr is
+    # /dev/null, bash's note of a test that died by a signal goes there too; $? is 128 + N.
+    { ( cd "$work/one" || exit 4
+        TMPDIR="$scratch_dir" bash -c '"$@"; rc=$?; exit "$rc"' runner "$bin" --one "$name" --report "$work/reports/$name" --nonce 7 < /dev/null 1>&2
+        rc=$?; exit "$rc" ); } 2> /dev/null
     rc=$?
     rm -rf "$scratch_dir"
     one_line "$(head -n 1 "$work/list")" "$name" "$rc" "$work/reports/$name" >> "$work/one.jsonl"
