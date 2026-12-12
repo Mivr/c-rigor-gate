@@ -22,7 +22,9 @@ jobs:
       - name: What the files say of each other
         run: selftest/files.sh
   green:
+    name: files green
     needs: [files]
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -30,6 +32,12 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - name: Every job of this workflow passed (a skipped or cancelled one is not green)
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
       - name: The label ci:green when every required workflow passed (main's tools/ci-green, not the pushed commit's)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,4 +46,5 @@ jobs:
           git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main
           git -C "$RUNNER_TEMP/main" show FETCH_HEAD:tools/ci-green > "$RUNNER_TEMP/ci-green" 2> /dev/null \
             || { echo "main has no tools/ci-green yet: no label"; exit 0; }
-          bash "$RUNNER_TEMP/ci-green" native=build-and-test,scripts files=files
+          bash "$RUNNER_TEMP/ci-green" native=build-and-test,scripts files=files \
+            "selftests=product_checks,profiles,require,ctest,toolchain,android,fuzz,sanmodes,structure,mutate,third_party,files,grade,tripwires,sim 1,sim 2"

@@ -6,6 +6,8 @@
 #   4. A required workflow with no run: no label.
 #   5. A run without a required job: no label.
 #   6. A failed job: no label; a job still going: no label.
+#   7. The aggregator jobs named "native green", "files green" and "selftests green", still going, are not judged: the label is set;
+#      a failed selftests shard, or no selftests run, gives no label.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/ci_green_test.XXXXXX")" || exit 2
@@ -39,15 +41,17 @@ runs() { # runs NAME:ID...
   echo "{\"workflow_runs\": [$list]}"
 }
 
-# scenario NAME EXPECT RUNS NATIVE_JOBS FILES_JOBS: run ci-green for native=build-and-test,scripts files=files
+# scenario NAME EXPECT RUNS NATIVE_JOBS FILES_JOBS [SELFTESTS_JOBS]: run ci-green for native=build-and-test,scripts files=files, and
+# selftests=sanmodes,sim 1 when SELFTESTS_JOBS is given (run 33)
 scenario() {
-  local name="$1" expect="$2" dir="$scratch/$1"
+  local name="$1" expect="$2" dir="$scratch/$1" extra=()
   mkdir -p "$dir"
   echo "$3" > "$dir/runs.json"
   echo "{\"jobs\": [$4]}" > "$dir/jobs-11.json"
   echo "{\"jobs\": [$5]}" > "$dir/jobs-22.json"
+  if [ $# -ge 6 ]; then echo "{\"jobs\": [$6]}" > "$dir/jobs-33.json"; extra=("selftests=sanmodes,sim 1"); fi
   : > "$dir/log"
-  CI_GREEN_TEST_DIR="$dir" "$root/tools/ci-green" native=build-and-test,scripts files=files > "$dir/out" 2>&1
+  CI_GREEN_TEST_DIR="$dir" "$root/tools/ci-green" native=build-and-test,scripts files=files "${extra[@]}" > "$dir/out" 2>&1
   local labelled=no
   grep -q '^POST .*/issues/7/labels {' "$dir/log" && labelled=yes
   if [ "$labelled" = "$expect" ]; then echo "ok: $name: label $labelled"; else echo "FAIL: $name: label $labelled, want $expect"; sed 's/^/    /' "$dir/out"; failures=$((failures + 1)); fi
@@ -64,6 +68,13 @@ scenario missing-workflow no "$(runs native:11)" "$ok_native" "$ok_files"
 scenario missing-job no "$both" "$(job 'build-and-test (release)' completed '"success"'),$(job green in_progress null)" "$ok_files"
 scenario failed-job no "$both" "$ok_native" "$(job files completed '"failure"')"
 scenario job-still-going no "$both" "$ok_native" "$(job files in_progress null)"
+named_native="$(job 'build-and-test (release)' completed '"success"'),$(job 'build-and-test (san)' completed '"success"'),$(job scripts completed '"success"'),$(job 'native green' in_progress null)"
+named_files="$(job files completed '"success"'),$(job 'files green' in_progress null)"
+three="$(runs native:11 files:22 selftests:33)"
+ok_selftests="$(job sanmodes completed '"success"'),$(job 'sim 1' completed '"success"'),$(job 'selftests green' in_progress null)"
+scenario named-aggregators yes "$three" "$named_native" "$named_files" "$ok_selftests"
+scenario failed-shard no "$three" "$named_native" "$named_files" "$(job sanmodes completed '"failure"'),$(job 'sim 1' completed '"success"'),$(job 'selftests green' in_progress null)"
+scenario missing-selftests no "$both" "$named_native" "$named_files" "$ok_selftests"
 grep -q '"labels":\["ci:green"\]\|"labels": \["ci:green"\]' "$scratch/all-passed/log" \
   || { echo "FAIL: the label set is not ci:green"; failures=$((failures + 1)); }
 

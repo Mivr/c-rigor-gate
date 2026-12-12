@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # The label ci:green on the open pull requests at the pushed commit, once every required workflow has passed for that commit. A cloud reviewer
-# starts on the event "labeled". The job `green` at the end of each required workflow runs main's copy of this file (as the farm validator
-# runs main's tools/validate.sh, #381), so the commit being judged does not supply the code that judges it.
+# starts on the event "labeled". The aggregator job at the end of each required workflow (`files green`, `native green`, `selftests green`)
+# runs main's copy of this file (as the farm validator runs main's tools/validate.sh, #381), so the commit being judged does not supply
+# the code that judges it.
 #
 #   tools/ci-green WORKFLOW=JOB,JOB...   one argument per required workflow, with the jobs it must have. The newest run of each WORKFLOW
 #                                        on GITHUB_SHA passes when each JOB is there (by name, or as "JOB (...)" of a matrix) and every
-#                                        job of the run but `green` ended in success; skipped counts as not passed. A run that is missing,
-#                                        has no jobs, lacks a JOB or is still going is waited for, at most CI_GREEN_WAIT seconds (default
-#                                        60), and then gives no label. When all pass, the label is taken off and put on again, so each
-#                                        green commit gives a new "labeled" event. Whichever required workflow ends last sets it.
+#                                        job of the run but its aggregator (`green` or `* green`) ended in success; skipped counts as not
+#                                        passed. A run that is missing, has no jobs, lacks a JOB or is still going is waited for, at most
+#                                        CI_GREEN_WAIT seconds (default 60), and then gives no label. When all pass, the label is taken off
+#                                        and put on again, so each green commit gives a new "labeled" event. Whichever required workflow
+#                                        ends last sets it.
 #   tools/ci-green --judge JOB,JOB...    read a run's jobs (the JSON of GET .../runs/ID/jobs) and print pass, fail or wait
 #
 # Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY, GITHUB_SHA and GITHUB_REF_NAME.
@@ -19,7 +21,7 @@ label="ci:green"
 judge() {
   jq -r --arg want "$1" '
     ($want | split(",") | map(select(. != ""))) as $want
-    | [.jobs[]? | select(.name != "green")] as $jobs
+    | [.jobs[]? | select(.name != "green" and (.name | endswith(" green") | not))] as $jobs
     | [$want[] as $name | select([$jobs[] | select(.name == $name or (.name | startswith($name + " (")))] | length == 0)] as $missing
     | if ($jobs | length) == 0 or ($want | length) == 0 or ($missing | length) > 0 then "wait"
       elif any($jobs[]; .status == "completed" and .conclusion != "success") then "fail"
