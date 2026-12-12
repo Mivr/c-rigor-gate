@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publish the pinned Buck2 client (tools/buck2.version) as a pre-release of this repository, so that hosted runners and cloud sessions
-# can fetch it with tools/buck2-install. The build (id 28efcdc) was made from facebook/buck2 with changes and is on no other site.
+# can fetch it with tools/buck2-install. The build (id 6e0c046) was made from the fork Mivr/buck2 (rigor/main f885bb2: facebook/buck2 with
+# changes) with the Cargo.lock of facebook/buck2 6f14a6e2 (compression-codecs 0.4.43), and is on no other site.
 #
 #   tools/buck2-release.sh BINARY     BINARY must have the sha256 of tools/buck2.version; needs gh (logged in, write access) and zstd
 #
@@ -21,6 +22,6 @@ for licence in LICENSE-MIT LICENSE-APACHE; do
 done
 (cd "$work" && sha256sum buck2-x86_64-linux.zst buck2-x86_64-linux > SHA256SUMS)
 rm "$work/buck2-x86_64-linux"
-gh release create "$tag" --repo Mivr/c-rigor-gate --target main --prerelease --latest=false --title "$tag" \
-  --notes "Modified build of facebook/buck2 (build id 28efcdc) used by tools/buck2; verified by sha256 $pin; MIT OR Apache-2.0" \
+gh release create "$tag" --repo SimpleSoftwareOrg/c-rigor-gate --target main --prerelease --latest=false --title "$tag" \
+  --notes "Modified build of facebook/buck2 (build id 6e0c046) used by tools/buck2; verified by sha256 $pin; MIT OR Apache-2.0" \
   "$work/buck2-x86_64-linux.zst" "$work/SHA256SUMS" "$work/LICENSE-MIT" "$work/LICENSE-APACHE"

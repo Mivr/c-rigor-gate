@@ -16,6 +16,13 @@ refuse() {
   echo "tools/buck2: $1" >&2
   exit 1
 }
+# Before 0.4.42, compression-codecs called zstd again with no input while a compressed CAS read waited for data, and zstd 1.5.6 and later
+# fail such a read after 16 calls ("Operation made no progress over multiple calls"): large blobs failed to download now and then.
+least_codecs=0.4.42
+codecs_new_enough() { # codecs_new_enough BINARY: the compression-codecs that BINARY was built with (in $codecs) is at least $least_codecs
+  codecs="$(LC_ALL=C grep -aoE 'compression-codecs-[0-9]+\.[0-9]+\.[0-9]+' "$1" | sed 's/^compression-codecs-//' | sort -uV | tail -n 1)"
+  [ -n "$codecs" ] && [ "$(printf '%s\n' "$least_codecs" "$codecs" | sort -V | head -n 1)" = "$least_codecs" ]
+}
 make_copy() {
   local fresh have
   fresh="$(mktemp "$dir/.buck2.XXXXXX")"
@@ -23,6 +30,7 @@ make_copy() {
   chmod 500 "$fresh"
   have="$(sha256sum < "$fresh" | cut -d' ' -f1)"
   [ "$have" = "$want" ] || { rm -f "$fresh"; refuse "sha256 of $bin is $have, expected $want"; }
+  codecs_new_enough "$fresh" || { rm -f "$fresh"; refuse "$bin has compression-codecs ${codecs:-of no version}, older than $least_codecs"; }
   ln "$fresh" "$copy" 2> /dev/null || :
   rm -f "$fresh"
 }

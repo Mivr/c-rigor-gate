@@ -383,8 +383,8 @@ three three slow *' overtaken 'set -- ; "$gate/gate/rigor" grade --uncached > /d
 pinned=$scratch/pinned
 mkdir -p "$pinned/tools" "$pinned/bin"
 cp "$here/../tools/buck2" "$pinned/tools/buck2"
-printf '#!/bin/bash\necho checked "$@"\n' > "$pinned/buck2"
-printf '#!/bin/bash\necho other "$@"\n' > "$pinned/other"
+printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
+printf '#!/bin/bash\necho other "$@"\n# compression-codecs-0.4.43\n' > "$pinned/other"
 chmod +x "$pinned/buck2" "$pinned/other"
 sha256sum < "$pinned/buck2" | cut -d' ' -f1 > "$pinned/tools/buck2.version"
 cat > "$pinned/bin/sha256sum" <<END
@@ -403,7 +403,7 @@ pinned_client() { # pinned_client BINARY [NEXT [INSIDE]]: tools/buck2 with BUCK2
 check 'tools/buck2 runs the binary whose hash is pinned' 'checked build x' pinned_client "$pinned/buck2"
 check 'tools/buck2 refuses a binary with another hash' 'tools/buck2: sha256 of * expected *' pinned_client "$pinned/other"
 check 'tools/buck2 runs the file it checked when another takes its place after the check' 'checked build x' pinned_client "$pinned/buck2" "$pinned/other"
-printf '#!/bin/bash\necho checked "$@"\n' > "$pinned/buck2"
+printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
 check 'tools/buck2 runs the bytes it checked when the file itself is rewritten after the check' 'checked build x' pinned_client "$pinned/buck2" "$pinned/other" inside
 shared_copies() { # tools/buck2 with a copy directory that others may write
   mkdir -p "$pinned/shared" && chmod 777 "$pinned/shared"
@@ -411,7 +411,7 @@ shared_copies() { # tools/buck2 with a copy directory that others may write
 }
 check 'tools/buck2 refuses a copy directory that others can write' 'tools/buck2: * is not this user'"'"'s alone' shared_copies
 old_copies() { # tools/buck2 with a copy of another pin last used two days ago, one used now, and a copy left half made
-  printf '#!/bin/bash\necho checked "$@"\n' > "$pinned/buck2"
+  printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
   rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
   touch "$pinned/copies/buck2-recent" && touch -d '2 days ago' "$pinned/copies/buck2-old" "$pinned/copies/.buck2.half"
   BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x > /dev/null
@@ -428,7 +428,7 @@ racing() { # racing N: N cold starts of tools/buck2 at once on one empty copy di
   local race=$pinned/race number
   rm -rf "$race" && mkdir -p "$race/tools"
   cp "$pinned/tools/buck2" "$race/tools/buck2"
-  { printf '#!/bin/bash\nsleep 1\ncase $(readlink "$0") in *deleted*) echo deleted ;; *) echo ran ;; esac\nexit\n'; head -c 48000000 /dev/zero; } > "$race/client"
+  { printf '#!/bin/bash\nsleep 1\ncase $(readlink "$0") in *deleted*) echo deleted ;; *) echo ran ;; esac\nexit\n# compression-codecs-0.4.43\n'; head -c 48000000 /dev/zero; } > "$race/client"
   sha256sum < "$race/client" | cut -d' ' -f1 > "$race/tools/buck2.version"
   for number in $(seq "$1"); do
     BUCK2_COPY_DIR=$race/copies BUCK2_BIN=$race/client bash "$race/tools/buck2" > "$race/said.$number" 2>&1 &
@@ -447,6 +447,24 @@ bad_copy() { # tools/buck2 with a copy of the pin whose bytes are wrong: it runs
   find "$pinned/copies" -inum "$inode" -name '.buck2.*' -printf 'kept aside\n'
 }
 check 'tools/buck2 renames a copy with the wrong hash aside, never deletes it, and runs a good one' 'checked build x*kept aside' bad_copy
+codecs() { # codecs VERSION...: tools/buck2 with a pinned client that names these compression-codecs versions, and " copy" if it made a copy
+  local box=$pinned/codecs version
+  rm -rf "$box" && mkdir -p "$box/tools"
+  cp "$pinned/tools/buck2" "$box/tools/buck2"
+  { printf '#!/bin/bash\necho ran\n'; for version; do printf '# compression-codecs-%s/src\n' "$version"; done; } > "$box/client"
+  chmod +x "$box/client"
+  sha256sum < "$box/client" | cut -d' ' -f1 > "$box/tools/buck2.version"
+  BUCK2_COPY_DIR=$box/copies BUCK2_BIN=$box/client bash "$box/tools/buck2"
+  find "$box/copies" -name 'buck2-*' -printf ' copy\n'
+}
+check 'tools/buck2 refuses a client with compression-codecs 0.4.41 and makes no copy' \
+  'tools/buck2: * has compression-codecs 0.4.41, older than 0.4.42' codecs 0.4.41
+check 'tools/buck2 refuses a client that names no compression-codecs' 'tools/buck2: * has compression-codecs of no version, older than 0.4.42' codecs
+check 'tools/buck2 runs a client with compression-codecs 0.4.42' 'ran
+ copy' codecs 0.4.42
+check 'tools/buck2 takes the newest of the compression-codecs a client names, in version order' 'ran
+ copy' codecs 0.4.41 0.4.100
+check 'tools/buck2 refuses a client whose newest compression-codecs is too old' 'tools/buck2: * has compression-codecs 0.4.9, older than 0.4.42' codecs 0.4.9 0.4.3
 
 echo "1..$number"
 [ "$failed" = 0 ]
