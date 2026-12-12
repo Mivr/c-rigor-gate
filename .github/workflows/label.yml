@@ -31,4 +31,5 @@ jobs:
           git init -q "$RUNNER_TEMP/main"
           git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main
           git -C "$RUNNER_TEMP/main" show FETCH_HEAD:tools/ci-green > "$RUNNER_TEMP/ci-green"
+          [ -n "$CI_GREEN_SHA" ] || { echo "label: the completed run names no commit" >&2; exit 1; }
           bash "$RUNNER_TEMP/ci-green"
