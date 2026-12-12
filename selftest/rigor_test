@@ -410,6 +410,14 @@ shared_copies() { # tools/buck2 with a copy directory that others may write
   BUCK2_COPY_DIR=$pinned/shared BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x
 }
 check 'tools/buck2 refuses a copy directory that others can write' 'tools/buck2: * is not this user'"'"'s alone' shared_copies
+old_copies() { # tools/buck2 with a copy of another pin last used two days ago, one used now, and a copy left half made
+  printf '#!/bin/bash\necho checked "$@"\n' > "$pinned/buck2"
+  rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
+  touch "$pinned/copies/buck2-recent" && touch -d '2 days ago' "$pinned/copies/buck2-old" "$pinned/copies/.buck2.half"
+  BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x > /dev/null
+  ls -A "$pinned/copies" | sed "s/$(cat "$pinned/tools/buck2.version")/PIN/" | tr '\n' ' '
+}
+check 'tools/buck2 removes copies of other pins unused for a day, and half-made ones' 'buck2-PIN buck2-recent ' old_copies
 
 echo "1..$number"
 [ "$failed" = 0 ]
