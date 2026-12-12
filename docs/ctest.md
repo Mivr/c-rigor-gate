@@ -111,7 +111,9 @@ failure, cached like any other.
 
 **The processes of a test** are every process it starts, whatever group or session they move to: the runner is their
 subreaper (`PR_SET_CHILD_SUBREAPER`), so a process whose parent ends stays under the runner, which reaps it and keeps its
-processor time. After each test the runner kills every process left under it.
+processor time. After each test the runner kills every process left under it. It finds them at any depth below it with one
+walk of `/proc` per read, which keeps up to 65536 processes; on a host with more, it reads each process's parents one by
+one instead, which is slower and gives the same result.
 
 Two **farm bounds** in wall time end a run the farm, not the product, is to blame for: 120 s for one test, and 1800 s for
 the whole binary while its tests are still within their 900 s. At one of them the runner sums the processor time of the

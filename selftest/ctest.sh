@@ -621,8 +621,8 @@ static void t_three(ctest_t *t) { works_1s(t); }
 
 CTEST_SUITE("starved", { "one", t_one }, { "two", t_two }, { "three", t_three })
 C
-# A copy of ctest whose walk of /proc keeps only 16 processes, so every walk overflows, and whose first walk waits 1 s, so
-# the test builds its tree first: 31 busy processes 80 levels down that left its session. The run must fail and end them.
+# A copy of ctest whose walk of /proc keeps only 16 processes, so every walk overflows and reads process by process, and
+# whose first walk waits 1 s, so the test builds its tree first: 31 busy processes 80 levels down that left its session.
 mkdir -p "$scratch/timing_small/ctest"
 cp ctest/ctest.c ctest/ctest.h ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_small/ctest/"
 sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
@@ -879,13 +879,14 @@ for cmdline in /proc/[0-9]*/cmdline; do
   [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$deep_bin" ] && left=$((left + 1))
 done
 [ "$left" = 0 ] || fail "$CUR: $left processes 80 levels below a test outlived it"
-# A walk of /proc that overflows its table: the run is the product's failure (a framework error, exit 2, no results),
-# and every process of the test is still ended, those that left its session 80 levels down included.
+# A walk of /proc that overflows its table reads process by process: the busy processes 80 levels down that left the
+# test's session still count, so the test is its own failure, and every one of them is still ended.
 small_dir="$(mktemp -d)"
 ( cd "$small_dir" && taskset -c "$last" "$small_bin" --out "$out/small.jsonl" > /dev/null 2> "$out/small.err"; echo $? > "$out/small.rc" )
 rm -rf "$small_dir"
-[ "$(cat "$out/small.rc")" = 2 ] && grep -q '^ctest: framework error$' "$out/small.err" && [ ! -s "$out/small.jsonl" ] ||
-  fail "$CUR: a run whose walk of /proc overflows is not a framework error (exit $(cat "$out/small.rc"))" "$out/small.err"
+[ "$(cat "$out/small.rc")" = 1 ] &&
+  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/small.jsonl" > /dev/null ||
+  fail "$CUR: a test whose walk of /proc overflows is not its own failure (exit $(cat "$out/small.rc"))" "$out/small.err"
 left=0
 for cmdline in /proc/[0-9]*/cmdline; do
   [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$small_bin" ] && left=$((left + 1))

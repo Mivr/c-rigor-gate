@@ -219,26 +219,6 @@ static int descends(int32_t i, pid_t root) {
     return answer == DESCENDS_YES;
 }
 
-int ctest_tree_usage(pid_t root, int64_t *waited_ms, int64_t *cpu_ms) {
-    long ticks = sysconf(_SC_CLK_TCK);
-    long long cpu_ticks = 0;
-    if (ticks <= 0 || read_processes() != 0) {
-        return -1;
-    }
-    *waited_ms = 0;
-    for (int32_t i = 0; i < g_count; i++) {
-        int64_t waited;
-        if (!descends(i, root)) {
-            continue;
-        }
-        cpu_ticks += g_ticks[i];
-        waited = ctest_waited_ms(g_pids[i]);
-        *waited_ms = waited > *waited_ms ? waited : *waited_ms;
-    }
-    *cpu_ms = (int64_t)(cpu_ticks * 1000 / ticks);
-    return 0;
-}
-
 /* 1 when root is an ancestor of the process named by a /proc entry, by reading its parents one by one. A chain longer
  * than the number of processes in /proc is a loop. Only for a /proc too large for the table: it costs a read per parent. */
 static int descends_by_reads(const char *name, pid_t root) {
@@ -255,6 +235,57 @@ static int descends_by_reads(const char *name, pid_t root) {
             return 1;
         }
     }
+    return 0;
+}
+
+/* The processor time (ticks) and the longest wait of one process that descends from root, added to the totals. */
+static void add_usage(const char *name, long long *cpu_ticks, int64_t *waited_ms) {
+    static long long fields[STAT_FIELDS + 1];
+    int64_t waited;
+    if (stat_fields(name, fields) != 0) {
+        return;
+    }
+    for (int i = STAT_TIME_FIELD; i <= STAT_FIELDS; i++) {
+        *cpu_ticks += fields[i];
+    }
+    waited = ctest_waited_ms((pid_t)strtol(name, NULL, 10));
+    *waited_ms = waited > *waited_ms ? waited : *waited_ms;
+}
+
+/* ctest_tree_usage for a /proc too large for the table: the same totals, from reads of each process's parents. */
+static int usage_by_reads(pid_t root, long long *cpu_ticks, int64_t *waited_ms) {
+    struct dirent *entry;
+    DIR *proc = opendir("/proc");
+    if (proc == NULL) {
+        return -1;
+    }
+    while ((entry = readdir(proc)) != NULL) {
+        if (numeric(entry->d_name) && descends_by_reads(entry->d_name, root)) {
+            add_usage(entry->d_name, cpu_ticks, waited_ms);
+        }
+    }
+    (void)closedir(proc);
+    return 0;
+}
+
+int ctest_tree_usage(pid_t root, int64_t *waited_ms, int64_t *cpu_ms) {
+    long ticks = sysconf(_SC_CLK_TCK);
+    long long cpu_ticks = 0;
+    int status = ticks <= 0 ? -1 : read_processes();
+    *waited_ms = 0;
+    if (status < 0 || (status > 0 && usage_by_reads(root, &cpu_ticks, waited_ms) != 0)) {
+        return -1;
+    }
+    for (int32_t i = 0; status == 0 && i < g_count; i++) {
+        int64_t waited;
+        if (!descends(i, root)) {
+            continue;
+        }
+        cpu_ticks += g_ticks[i];
+        waited = ctest_waited_ms(g_pids[i]);
+        *waited_ms = waited > *waited_ms ? waited : *waited_ms;
+    }
+    *cpu_ms = (int64_t)(cpu_ticks * 1000 / ticks);
     return 0;
 }
 

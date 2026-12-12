@@ -15,8 +15,8 @@ int64_t ctest_waited_ms(pid_t pid);
 
 /* Over every process that descends from root at any depth (by parent ids, from one walk of /proc; root itself is not
  * counted): the longest wait of any of its threads, and the processor time of the processes with that of the children
- * they reaped, both in ms. 0 = filled in, -1 = /proc cannot be read or holds more processes than one walk keeps (the
- * caller then fails the run). */
+ * they reaped, both in ms. A /proc with more processes than one walk keeps is read process by process instead: the same
+ * totals, more slowly. 0 = filled in, -1 = /proc cannot be read. */
 int ctest_tree_usage(pid_t root, int64_t *waited_ms, int64_t *cpu_ms);
 
 /* Sends SIGKILL to every process that descends from root, at any depth, also when /proc holds more processes than one
