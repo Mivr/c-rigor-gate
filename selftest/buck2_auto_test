@@ -219,12 +219,16 @@ else
   for address in $(ip -o -4 addr show | awk '$2 != "lo" { sub(/\/.*/, "", $4); print $4 }'); do addresses+=" $address:$listen_port"; done
   for address in $(ip -o -6 addr show scope global | awk '{ sub(/\/.*/, "", $4); print $4 }'); do addresses+=" [$address]:$listen_port"; done
   for address in $(ip -o -6 addr show dev "$bridge" 2> /dev/null | awk '{ sub(/\/.*/, "", $4); print $4 }'); do addresses+=" [$address%25eth0]:$listen_port"; done
-  reachable=0
-  for _ in 1 2 3 4 5 6 7 8 9 10; do
-    curl -s -m 1 -o /dev/null "http://$(ip -o -4 addr show | awk '$2 != "lo" { sub(/\/.*/, "", $4); print $4; exit }'):$listen_port/status" && { reachable=1; break; }
+  # the listener is ready once it accepts on loopback (at most 30 s, less if it exits); only then is the host's own address asked, once
+  for _ in $(seq 1 150); do
+    (: < "/dev/tcp/127.0.0.1/$listen_port") 2> /dev/null && break
+    [ -d "/proc/$(cat "$scratch/listen.pid")" ] || break
     sleep 0.2
   done
+  reachable=0
+  curl -s -m 5 -o /dev/null "http://$(ip -o -4 addr show | awk '$2 != "lo" { sub(/\/.*/, "", $4); print $4; exit }'):$listen_port/status" && reachable=1
   check "the host's listener answers on the host's own address" '[ "$reachable" = 1 ]'
+  [ "$reachable" = 1 ] || cat "$scratch/listen.log"
   check "the internal network has no gateway, so no IPv4 address of the host is on it" \
     '! docker network inspect -f "{{json .IPAM.Config}}" "$name-internal" | grep -q Gateway && [ "$(docker network inspect -f "{{.Internal}} {{.EnableIPv6}}" "$name-internal")" = "true false" ]'
   # actions write what they see under drop, which the test makes (sticky, as /tmp): they own nothing else of state/worker
