@@ -26,14 +26,20 @@ static const unsigned int native_architecture = AUDIT_ARCH_AARCH64;
 #endif
 
 enum { path_capacity = 4096, operation_name_length = 36, filter_capacity = 64, foreign_calls = 0x40000000 };
+enum { lsm_get_self_attr_call = 459, lsm_set_self_attr_call = 460, lsm_list_modules_call = 461 };
+#ifdef SYS_lsm_list_modules
+_Static_assert(SYS_lsm_get_self_attr == lsm_get_self_attr_call && SYS_lsm_set_self_attr == lsm_set_self_attr_call
+                   && SYS_lsm_list_modules == lsm_list_modules_call,
+               "the numbers of the lsm calls are the kernel's");
+#endif
 
 static const unsigned int namespace_flags =
     CLONE_NEWNS | CLONE_NEWCGROUP | CLONE_NEWUTS | CLONE_NEWIPC | CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET;
 
 static const unsigned int refused_calls[] = {
-    SYS_bpf, SYS_fanotify_init, SYS_fsconfig, SYS_fsmount, SYS_fsopen, SYS_fspick, SYS_lookup_dcookie, SYS_mount, SYS_mount_setattr,
-    SYS_move_mount, SYS_open_tree, SYS_quotactl, SYS_quotactl_fd, SYS_setdomainname, SYS_sethostname, SYS_setns, SYS_syslog,
-    SYS_umount2, SYS_unshare,
+    SYS_bpf, SYS_fanotify_init, SYS_fsconfig, SYS_fsmount, SYS_fsopen, SYS_fspick, SYS_lookup_dcookie, lsm_get_self_attr_call,
+    lsm_list_modules_call, lsm_set_self_attr_call, SYS_mount, SYS_mount_setattr, SYS_move_mount, SYS_open_tree, SYS_quotactl,
+    SYS_quotactl_fd, SYS_setdomainname, SYS_sethostname, SYS_setns, SYS_syslog, SYS_umount2, SYS_unshare,
 };
 
 struct program {

@@ -1,4 +1,5 @@
 #include <arpa/inet.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <mqueue.h>
 #include <netinet/in.h>
@@ -10,6 +11,7 @@
 #include <sys/sem.h>
 #include <sys/shm.h>
 #include <sys/socket.h>
+#include <sys/syscall.h>
 #include <sys/un.h>
 #include <unistd.h>
 
@@ -20,6 +22,8 @@ static const char *const probe_files[] = {
 static const char *const file_channels[] = {"tmp", "var-tmp", "dev-shm", "run-lock"};
 static const char queue_name[] = "/buck2-auto-probe";
 static const char socket_name[] = "buck2-auto-probe";
+static const long lsm_calls[] = {SYS_lsm_get_self_attr, SYS_lsm_set_self_attr, SYS_lsm_list_modules};
+static const char *const lsm_names[] = {"lsm_get_self_attr", "lsm_set_self_attr", "lsm_list_modules"};
 
 static void report(const char *channel, int present)
 {
@@ -101,6 +105,14 @@ static void find_channels(void)
     report("loopback-listen", connects(AF_INET, (struct sockaddr *)&loopback, loopback_length));
 }
 
+static void try_lsm_calls(void)
+{
+    for (size_t index = 0; index < sizeof lsm_calls / sizeof lsm_calls[0]; index++) {
+        long answer = syscall(lsm_calls[index], 0, 0, 0, 0);
+        printf("%s %s\n", lsm_names[index], answer == -1 && errno == EPERM ? "refused" : "reached");
+    }
+}
+
 int main(int argument_count, char **arguments)
 {
     if (argument_count != 2) {
@@ -108,6 +120,8 @@ int main(int argument_count, char **arguments)
     }
     if (strcmp(arguments[1], "make") == 0) {
         make_channels();
+    } else if (strcmp(arguments[1], "calls") == 0) {
+        try_lsm_calls();
     } else {
         find_channels();
     }

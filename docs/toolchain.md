@@ -366,8 +366,11 @@ fixed file, never from the environment. The entrypoint opens the action's direct
 claims it once (a second entrypoint in the same directory refuses), and gives its directories to a uid and gid of the action's own
 (`BUCK2_AUTO_ACTION_UID` and up, never reused within a run), runs it with no supplementary group, no capability, an empty bounding set
 and no new privileges, in a network namespace with only its own loopback and an IPC namespace of its own, with `TMPDIR`
-an empty directory of its own and a seccomp filter that refuses what docker's default refuses without SYS_ADMIN (namespaces, mounts), so
-no action reaches another action, the store or the network, and the actions of a run share no place they can write. It then stops every process of that uid and gives what the action left back to the worker, with no write for
+an empty directory of its own and a seccomp filter that refuses what docker's default refuses without SYS_ADMIN (namespaces, mounts) and the
+LSM attribute calls (`lsm_get_self_attr`, `lsm_set_self_attr`, `lsm_list_modules`), so no action reaches another action, the store or the
+network, and the actions of a run share no place they can write. The root file system is read-only, so a tool that ignores `TMPDIR` and
+writes to `/tmp`, `/var/tmp`, `/dev/shm` or `/run/lock` fails in an action: give it a flag for its scratch directory, pointed at `$TMPDIR`.
+After the action the entrypoint stops every process of that uid and gives what the action left back to the worker, with no write for
 group or others. Both walks change only what they opened without following a link, by descriptor. The host must have
 `fs.protected_hardlinks` set, and buck2-auto needs a C compiler that links statically. Its only network is an internal docker network of the node
 with no address of the host on it (no gateway, no IPv6): it reaches the store's workers port with a client key issued for that run
