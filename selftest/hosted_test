@@ -57,7 +57,13 @@ guarded() { # guarded FILE: FILE sets its token's permissions at the top, and ha
   # it is label.yml
   grep -q '^permissions:' "$1" || return 1
   [ "${1##*/}" = label.yml ] && return 0
-  ! grep -q -w write "$1" && ! grep -q -E '\\[xuU]' "$1" && awk '{ sub(/\r$/, "") } /\\$/ { if (gsub(/"/, "&") % 2) bad = 1 } END { exit bad }' "$1"
+  ! grep -q -w write "$1" && ! grep -q -E '\\[xuU]' "$1" && ! continued "$1"
+}
+
+continued() { # continued FILE: a line of FILE ends in a backslash outside a block scalar (| or >), where YAML could join two lines
+  awk 'BEGIN { block = -1 } { sub(/\r$/, ""); match($0, /^ */); indent = RLENGTH }
+    block >= 0 && ($0 ~ /^[[:space:]]*$/ || indent > block) { next }
+    { block = -1 } /\\$/ { found = 1 } /:[[:space:]]*[|>][-+0-9]*[[:space:]]*$/ { block = indent } END { exit !found }' "$1"
 }
 
 spelled() { # spelled TEXT: guarded passes a workflow that starts "permissions:TEXT"
@@ -90,11 +96,14 @@ writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\''
   $' {}\njobs: { x: { name: \'n #\', permissions: { contents: write }, runs-on: r } }'
   $' {}\nenv: { a: \' #\', b: &w write }\njobs:\n  x:\n    permissions:\n      contents: *w'
   $'\n  contents: "wr\\x69te"' $'\n  contents: "\\u0077rite"' $'\n  contents: "\\U00000077rite"' $'\n  contents: "wr\\\n    ite"'
-  $'\n  contents: "wr\\\r\n    ite"')
+  $'\n  contents: "wr\\\r\n    ite"'
+  $' {}\njobs: { x: { name: \'"\', contents: "wr\\\n  ite" } }' $' {}\njobs: { x: { name: a"b, contents: "wr\\\n  ite" } }'
+  $' {}\njobs:\n  x:\n    steps:\n      - run: echo \\\n          done')
 reads=($'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}' $' read-all # only label.yml labels'
-  $' {}\njobs:\n  x:\n    steps:\n      - run: |\n          echo "$x" \\\n            done')
+  $' {}\njobs:\n  x:\n    steps:\n      - run: |\n          echo "$x" \\\n            done'
+  $' {}\njobs:\n  x:\n    steps:\n      - run: >-\n          a \\\n\n          b \\\n            c\n      - run: |+\n          d \\\n          e')
 for text in "${writes[@]}"; do
-  check "permissions:${text//$'\n'/ } names write" eval '! spelled "$text"'
+  check "permissions:${text//$'\n'/ } is refused" eval '! spelled "$text"'
 done
 for text in "${reads[@]}"; do
   check "permissions:${text//$'\n'/ } is allowed" spelled "$text"
