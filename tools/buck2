@@ -22,8 +22,13 @@ if [ ! -f "$copy" ]; then
   mv -f "$fresh" "$copy"
 fi
 touch "$copy"
-find "$dir" -maxdepth 1 \( -name 'buck2-*' -o -name '.buck2.*' \) ! -name "buck2-$want" -mmin +1440 -delete
+find "$dir" -maxdepth 1 \( -name 'buck2-*' -o -name '.buck2.*' \) ! -name "buck2-$want" -mmin +1440 -ignore_readdir_race -delete
 exec {binary}< "$copy"
+read -r owner mode < <(stat -L -c '%u %a' "/proc/self/fd/$binary")
+if [ "$owner" != "$(id -u)" ] || [ $((8#$mode & 8#022)) != 0 ]; then
+  echo "tools/buck2: $copy is not this user's alone" >&2
+  exit 1
+fi
 have="$(sha256sum <&"$binary" | cut -d' ' -f1)"
 if [ "$have" != "$want" ]; then
   rm -f "$copy"

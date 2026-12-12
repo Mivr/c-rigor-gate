@@ -19,7 +19,7 @@
 # The golden cases of the judges hold products' BUCK files as plain data: they are no packages of the gate. native/tools/test.sh runs them
 # (native/tests/oracle/run).
 [project]
-  ignore = .git, buck-out, cache, native/tests/oracle/judges
+  ignore = .git, buck-out, cache, native/tests/oracle/judges, .buck2-client
 
 [build]
   execution_platforms = toolchains//:platforms
