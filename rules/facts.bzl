@@ -2,10 +2,11 @@
 
 `<name>_facts` is built in the release mode, `<name>_facts_san` (same rule, same scanner) in the `san`
 mode (T023). Each also carries the called-function set of the preprocessed text as `[calls]`
-(`rigor-scan facts_modes`); `rigor facts --modes` compares the two modes. For every source of the target the prelude already produces, with
-the very same compile command, the `clang -E` output (`[objects][<unit>][preprocessed]`) and the
-release object. A gate-owned program (`rigor-scan cscan`) scans the former and lists
-the symbols of the latter with the pinned `llvm-nm`. The file is data; `rigor facts` decides.
+(`rigor-scan facts_modes`); `rigor facts --modes` compares the two modes. One action per target (`c_facts`, `rigor-scan
+facts_batch`) runs, for every source of the target, the unit's own compile command with `-E -dD`, byte for byte the prelude's
+`[objects][<unit>][preprocessed]` (#530), and the inert run of #340; the prelude gives the release object. A gate-owned
+program (`rigor-scan cscan`, in the same action) scans the former and lists the symbols of the latter with the pinned
+`llvm-nm`. The file is data; `rigor facts` decides.
 """
 
 load("@prelude//cxx:comp_db.bzl", "CxxCompilationDbInfo")
@@ -52,30 +53,6 @@ def _compile_commands(ctx: AnalysisContext) -> dict[str, cmd_args]:
         )
     return found
 
-def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command: cmd_args, markers: cmd_args) -> Artifact:
-    """#340: the unit preprocessed again with the same command, where no product macro expands (`rigor-scan facts_inert`)."""
-    out = ctx.actions.declare_output("inert/{}.i".format(name))
-    cmd = cmd_args(
-        ctx.attrs._scan[RunInfo],
-        "facts_inert",
-        "--cscan",
-        "unread",
-        ctx.attrs._roots[RunInfo],
-        "--preprocessed",
-        preprocessed,
-        "--out",
-        out.as_output(),
-        markers,
-        "--product-cell",
-        ctx.attrs.product_cell,
-        "--product-root",
-        ctx.label.cell_root,
-        "--",
-        command,
-    )
-    ctx.actions.run(cmd, category = "c_inert", identifier = name)
-    return out
-
 def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # The product's cell (#361): the cell of the package whose macro defined this target (`native.get_cell_name()` in
     # rules/c.bzl), which is this target's own. A file of any other cell of the output root is the gate's (`cscan`), so a
@@ -119,9 +96,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
             ctx.label, expected, len(objects),
         ))
     facts = ctx.actions.declare_output("facts.json")
+    # The words of `rigor-scan cscan`, which the batch action (below) runs after the preprocessor runs of every unit.
     cmd = cmd_args(
-        ctx.attrs._scan[RunInfo],
-        "cscan",
         "--label",
         _label_text(ctx.label, product_cell, ctx.attrs.facts_name),
         "--kind",
@@ -172,17 +148,35 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     commands = _compile_commands(ctx)
     markers = cmd_args("--vendor-marker", vendor, "--gate-marker", gate_marker, "--gate-marker", ctest_marker,
                        "--gate-marker", conv_marker)
+    batch = cmd_args(
+        ctx.attrs._scan[RunInfo],
+        "facts_batch",
+        "--cscan",
+        "unread",
+        ctx.attrs._roots[RunInfo],
+        markers,
+        "--product-cell",
+        product_cell,
+        "--product-root",
+        ctx.label.cell_root,
+    )
+    unit_commands = {}
+    first_runs = {}
     for name in sorted(objects.keys()):
         command = commands.get(name.removeprefix("__objects__/"))
         if command == None:
             fail("{}: no compile command for {} (#340); the compilation database has {}".format(
                 ctx.label, name, sorted(commands.keys()),
             ))
-        unit = objects[name][DefaultInfo]
-        preprocessed = unit.sub_targets["preprocessed"][DefaultInfo].default_outputs[0]
-        cmd.add("--unit", name, preprocessed, unit.default_outputs[0])
-        cmd.add("--inert", name, _inert_run(ctx, name, preprocessed, command, markers))
-    ctx.actions.run(cmd, category = "c_facts")
+        unit_commands[name] = command
+        first_runs[name] = ctx.actions.declare_output("first/{}.i".format(name))
+        inert = ctx.actions.declare_output("inert/{}.i".format(name))
+        batch.add("--unit", name, first_runs[name].as_output(), inert.as_output(), objects[name][DefaultInfo].default_outputs[0])
+        batch.add(cmd_args(hidden = command))
+    # Every unit of the target in one action (`rigor-scan facts_batch`): its first run and its inert run, each with the unit's own
+    # compile command from the compilation database (#530, #340), then the scanner over all of them. A unit that fails fails the action.
+    batch.add("--commands", ctx.actions.write_json("commands.json", unit_commands), "--", cmd)
+    ctx.actions.run(batch, category = "c_facts")
 
     # The called-function set per unit, from the same preprocessed text (for the mode comparison).
     calls = ctx.actions.declare_output("calls.json")
@@ -207,7 +201,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         calls.as_output(),
     )
     for name in sorted(objects.keys()):
-        calls_cmd.add("--unit", name, objects[name][DefaultInfo].sub_targets["preprocessed"][DefaultInfo].default_outputs[0])
+        calls_cmd.add("--unit", name, first_runs[name])
     ctx.actions.run(calls_cmd, category = "c_calls")
     return [DefaultInfo(default_output = facts, sub_targets = {"calls": [DefaultInfo(default_output = calls)]})]
 

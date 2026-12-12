@@ -140,14 +140,16 @@ static const char *write_overlay(struct scratch *scratch, const struct inert_pla
     return tool_write_output(work, overlay, buffer_text(&out)) ? overlay : NULL;
 }
 
-static bool fail_run(struct work work, const struct inert_plan *plan, const struct finished_process *finished)
+static bool fail_run(struct work work, const char *run, const char *output, const struct finished_process *finished)
 {
     struct list lines = pytext_splitlines(work.arena, finished->errors);
     size_t first = lines.count > SHOWN_ERROR_LINES ? lines.count - SHOWN_ERROR_LINES : 0;
     struct buffer message;
     buffer_start(&message, work.arena);
-    buffer_add_string(&message, "facts_inert: the second preprocessor run of ");
-    buffer_add_string(&message, plan->output);
+    buffer_add_string(&message, "facts_inert: the ");
+    buffer_add_string(&message, run);
+    buffer_add_string(&message, " preprocessor run of ");
+    buffer_add_string(&message, output);
     buffer_add_string(&message, " failed (exit ");
     buffer_add_signed(&message, finished->return_code);
     buffer_add_string(&message, "):\n");
@@ -158,6 +160,24 @@ static bool fail_run(struct work work, const struct inert_plan *plan, const stru
     return work_fail(work, "SystemExit", &message);
 }
 
+static struct list command_with(struct arena *arena, const struct list *base, const char *const *options, size_t count)
+{
+    struct list command = {NULL, 0, 0};
+    for (size_t i = 0; i < base->count; i++) {
+        list_add_text(arena, &command, list_text(base, i));
+    }
+    for (size_t i = 0; i < count; i++) {
+        list_add_text(arena, &command, text_of(options[i]));
+    }
+    return command;
+}
+
+static bool run_checked(struct work work, const struct list *command, struct finished_process *finished)
+{
+    return process_run(work, command, finished) && utf8_require_valid(work.arena, finished->output, work.failure) &&
+           utf8_require_valid(work.arena, finished->errors, work.failure);
+}
+
 static bool preprocess(struct scratch *scratch, const struct inert_plan *plan, struct finished_process *finished)
 {
     struct work work = scratch->work;
@@ -166,15 +186,8 @@ static bool preprocess(struct scratch *scratch, const struct inert_plan *plan, s
         return false;
     }
     const char *const options[] = {"-E", "-ivfsoverlay", overlay, "-o", plan->output};
-    struct list command = {NULL, 0, 0};
-    for (size_t i = 0; i < plan->command.count; i++) {
-        list_add_text(work.arena, &command, list_text(&plan->command, i));
-    }
-    for (size_t i = 0; i < sizeof options / sizeof options[0]; i++) {
-        list_add_text(work.arena, &command, text_of(options[i]));
-    }
-    return process_run(work, &command, finished) && utf8_require_valid(work.arena, finished->output, work.failure) &&
-           utf8_require_valid(work.arena, finished->errors, work.failure);
+    struct list command = command_with(work.arena, &plan->command, options, sizeof options / sizeof options[0]);
+    return run_checked(work, &command, finished);
 }
 
 static bool open_scratch(struct scratch *scratch)
@@ -214,5 +227,13 @@ bool inert_run(struct work work, const struct inert_plan *plan)
     }
     bool ran = preprocess(&scratch, plan, &finished);
     remove_scratch(&scratch);
-    return ran && (finished.return_code == 0 || fail_run(work, plan, &finished));
+    return ran && (finished.return_code == 0 || fail_run(work, "second", plan->output, &finished));
+}
+
+bool inert_first_run(struct work work, const struct list *command, const char *output)
+{
+    const char *const options[] = {"-E", "-dD", "-o", output};
+    struct list words = command_with(work.arena, command, options, sizeof options / sizeof options[0]);
+    struct finished_process finished;
+    return run_checked(work, &words, &finished) && (finished.return_code == 0 || fail_run(work, "first", output, &finished));
 }
