@@ -70,7 +70,8 @@ for step in "${farm_only[@]}"; do
 done
 for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" listed "$step" "$steps"; done
 check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
-for file in "$root"/.github/workflows/*.yml; do
+for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
+  [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top, and none to write unless it is label.yml" guarded "$file"
 done
 echo "1..$number"
