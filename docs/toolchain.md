@@ -344,7 +344,7 @@ workstation while the farm is down. It asks `tools/farm-probe` (at most 2 s) and
 |---|---|---|---|
 | `remote` | the farm answers and executes | the farm | the farm's |
 | `cache` | the farm answers but does not execute (a cache-only endpoint, no worker) | a NativeLink node on 127.0.0.1 | reads the farm's action results; keeps blobs, no action result |
-| `local` | no answer within 2 s | the node | keeps blobs, no action result |
+| `local` | no answer within 2 s | the node | keeps blobs, and the results of its own worker while its store lives |
 
 The node is upstream NativeLink (pinned release and sha256 in the script) with one worker. As on the farm, that worker runs
 each action in a directory that holds only the action's declared inputs, and it advertises the same platform properties. So
@@ -372,8 +372,10 @@ with no address of the host on it (no gateway, no IPv6): it reaches the store's 
 alone, valid 2 hours, which it holds only until it registers. The store publishes Buck2's port on the host's 127.0.0.1 and alone
 talks to the farm (a farm endpoint on the host's 127.0.0.1, such as a tunnel, makes mode `cache` mode `local`). The store keeps a blob only when the blob has its digest. Each run gets a new
 worker in an emptied directory, and the worker is removed when the run ends, so no file or process that an action leaves outlives its
-run. The store is reused while its scheduler holds no action, so no action of one run runs in the next. The node keeps no action
-result at all: its worker uploads none and no port takes one. Action results that last come from the farm.
+run. The store is reused while its scheduler holds no action, so no action of one run runs in the next. In mode `local` the store keeps, in its memory, the
+result of each action its worker ran with success: the worker writes it over the workers port, and Buck2's port only reads, so no client
+and no action can put a result there. The results live as long as the store, for one job: `--stop`, and every start of a new store, begin
+with none. In mode `cache` the worker writes no result. Action results that last come from the farm.
 Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
 buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
 `.buckconfig.local.orig`. Then it runs `tools/buck2`. On every exit, signals included, it stops the daemon again and puts the
