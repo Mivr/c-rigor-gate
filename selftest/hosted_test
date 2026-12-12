@@ -6,8 +6,8 @@
 #   3. Each job of selftests.yml runs a selftest of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
-#   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) may name write: outside comments, no
-#      other workflow has a line with the word write (write-all included). Fixed workflows check the rule both ways.
+#   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) may name write: no other workflow
+#      has the word write anywhere, comments included (write-all too). Fixed workflows check the rule both ways.
 # Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
@@ -52,9 +52,9 @@ listed() { # listed WORD LIST: WORD is a line of LIST
   grep -qxF -- "$1" <<< "$2"
 }
 
-guarded() { # guarded FILE: FILE sets its token's permissions at the top, and names write outside comments only if it is label.yml
+guarded() { # guarded FILE: FILE sets its token's permissions at the top, and has the word write only if it is label.yml
   grep -q '^permissions:' "$1" || return 1
-  [ "${1##*/}" = label.yml ] || ! sed -E 's/(^|[[:space:]])#.*//' "$1" | grep -q -w write
+  [ "${1##*/}" = label.yml ] || ! grep -q -w write "$1"
 }
 
 spelled() { # spelled TEXT: guarded passes a workflow that starts "permissions:TEXT"
@@ -78,13 +78,15 @@ for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" 
 check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
-  check "${file##*/}: permissions at the top, and no word write outside comments unless it is label.yml" guarded "$file"
+  check "${file##*/}: permissions at the top, and no word write unless it is label.yml" guarded "$file"
 done
 writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
   $'\n  contents:\n    write' $'\n  contents: !!str write' $'\n  contents: &w write'
   $' {}\nenv:\n  mode: &w write\njobs:\n  x:\n    permissions:\n      contents: *w'
-  $'\n  contents: >-\n    write')
-reads=($'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}' $' read-all # only label.yml may write\n# write')
+  $'\n  contents: >-\n    write' $' read-all # only label.yml may write'
+  $' {}\njobs: { x: { name: \'n #\', permissions: { contents: write }, runs-on: r } }'
+  $' {}\nenv: { a: \' #\', b: &w write }\njobs:\n  x:\n    permissions:\n      contents: *w')
+reads=($'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}' $' read-all # only label.yml labels')
 for text in "${writes[@]}"; do
   check "permissions:${text//$'\n'/ } names write" eval '! spelled "$text"'
 done
