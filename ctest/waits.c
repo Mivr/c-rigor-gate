@@ -11,7 +11,8 @@
 #include <string.h>
 #include <unistd.h>
 
-enum { PATH_CAP = 64, TEXT_CAP = 1024, STAT_PARENT_FIELD = 4, STAT_TIME_FIELD = 14, STAT_FIELDS = 17, TREE_DEPTH_CAP = 64 };
+enum { PATH_CAP = 64, TEXT_CAP = 1024, STAT_PARENT_FIELD = 4, STAT_TIME_FIELD = 14, STAT_FIELDS = 17 };
+enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 * PROC_CAP };
 
 static char g_path[PATH_CAP];
 static char g_text[TEXT_CAP];
@@ -110,68 +111,140 @@ static int stat_fields(const char *name, long long *fields) {
     return 0;
 }
 
-/* 1 when root is an ancestor of pid, by the parent ids of /proc/<pid>/stat. */
-static int descends_from(long pid, pid_t root) {
-    static long long fields[STAT_FIELDS + 1];
-    static char name[PATH_CAP];
-    for (int depth = 0; depth < TREE_DEPTH_CAP && pid > 1; depth++) {
-        (void)snprintf(name, sizeof name, "%ld", pid);
-        if (stat_fields(name, fields) != 0) {
-            return 0;
-        }
-        pid = (long)fields[STAT_PARENT_FIELD];
-        if (pid == (long)root) {
-            return 1;
-        }
+/* One walk of /proc: each process's id, parent id and processor time (its own and that of the children it reaped, in
+ * ticks), and whether it descends from the root. A slot table finds a process by its id. */
+static pid_t g_pids[PROC_CAP];
+static pid_t g_parents[PROC_CAP];
+static long long g_ticks[PROC_CAP];
+static signed char g_descends[PROC_CAP];
+static int32_t g_walk[PROC_CAP];
+static int32_t g_slots[SLOT_CAP];
+static int32_t g_count;
+
+enum { DESCENDS_UNKNOWN = -1, DESCENDS_NO = 0, DESCENDS_YES = 1, DESCENDS_ON_WALK = 2 };
+
+/* The slot of pid: the one that holds it, or the empty one where it goes. */
+static int32_t slot_of(pid_t pid) {
+    int32_t slot = (int32_t)((uint32_t)pid % SLOT_CAP);
+    while (g_slots[slot] != 0 && g_pids[g_slots[slot] - 1] != pid) {
+        slot = (slot + 1) % SLOT_CAP;
     }
+    return slot;
+}
+
+/* The index of pid in this walk, or -1. */
+static int32_t index_of(pid_t pid) {
+    int32_t slot = slot_of(pid);
+    return g_slots[slot] - 1;
+}
+
+/* Adds the process named by a /proc entry; 0 = added or gone, -1 = more processes than PROC_CAP. */
+static int add_process(const char *name) {
+    static long long fields[STAT_FIELDS + 1];
+    long long ticks = 0;
+    if (stat_fields(name, fields) != 0) {
+        return 0;
+    }
+    if (g_count == PROC_CAP) {
+        return -1;
+    }
+    for (int i = STAT_TIME_FIELD; i <= STAT_FIELDS; i++) {
+        ticks += fields[i];
+    }
+    g_pids[g_count] = (pid_t)strtol(name, NULL, 10);
+    g_parents[g_count] = (pid_t)fields[STAT_PARENT_FIELD];
+    g_ticks[g_count] = ticks;
+    g_descends[g_count] = DESCENDS_UNKNOWN;
+    g_slots[slot_of(g_pids[g_count])] = g_count + 1;
+    g_count++;
     return 0;
 }
 
+/* Reads every process in /proc. 0 = read, -1 = /proc cannot be read or holds more than PROC_CAP processes. */
+static int read_processes(void) {
+    struct dirent *entry;
+    int status = 0;
+    DIR *proc = opendir("/proc");
+    if (proc == NULL) {
+        return -1;
+    }
+    memset(g_slots, 0, sizeof g_slots);
+    g_count = 0;
+    while (status == 0 && (entry = readdir(proc)) != NULL) {
+        if (numeric(entry->d_name)) {
+            status = add_process(entry->d_name);
+        }
+    }
+    (void)closedir(proc);
+    return status;
+}
+
+/* The answer at the end of a walk up from one process: known, the root reached, or the chain ended or looped. */
+static signed char walk_answer(int32_t at, pid_t root, int32_t *next) {
+    pid_t parent;
+    if (g_descends[at] == DESCENDS_ON_WALK) {
+        return DESCENDS_NO;
+    }
+    if (g_descends[at] != DESCENDS_UNKNOWN) {
+        return g_descends[at];
+    }
+    parent = g_parents[at];
+    if (parent == root) {
+        return DESCENDS_YES;
+    }
+    *next = parent > 1 ? index_of(parent) : -1;
+    return *next < 0 ? DESCENDS_NO : DESCENDS_UNKNOWN;
+}
+
+/* 1 when root is an ancestor of process i, at any depth. Every process on the walk keeps the answer, so one walk of
+ * /proc costs time in proportion to the number of processes. */
+static int descends(int32_t i, pid_t root) {
+    int32_t length = 0, at = i, next = -1;
+    signed char answer;
+    while ((answer = walk_answer(at, root, &next)) == DESCENDS_UNKNOWN) {
+        g_descends[at] = DESCENDS_ON_WALK;
+        g_walk[length++] = at;
+        at = next;
+    }
+    if (g_descends[at] == DESCENDS_UNKNOWN) {
+        g_descends[at] = answer;
+    }
+    while (length > 0) {
+        g_descends[g_walk[--length]] = answer;
+    }
+    return answer == DESCENDS_YES;
+}
+
 int ctest_tree_usage(pid_t root, int64_t *waited_ms, int64_t *cpu_ms) {
-    static long long fields[STAT_FIELDS + 1];
     long ticks = sysconf(_SC_CLK_TCK);
     long long cpu_ticks = 0;
-    struct dirent *entry;
-    DIR *proc = opendir("/proc");
-    if (proc == NULL || ticks <= 0) {
-        if (proc != NULL) {
-            (void)closedir(proc);
-        }
+    if (ticks <= 0 || read_processes() != 0) {
         return -1;
     }
     *waited_ms = 0;
-    while ((entry = readdir(proc)) != NULL) {
-        long pid;
+    for (int32_t i = 0; i < g_count; i++) {
         int64_t waited;
-        if (!numeric(entry->d_name) || !descends_from(pid = strtol(entry->d_name, NULL, 10), root) ||
-            stat_fields(entry->d_name, fields) != 0) {
+        if (!descends(i, root)) {
             continue;
         }
-        for (int i = STAT_TIME_FIELD; i <= STAT_FIELDS; i++) {
-            cpu_ticks += fields[i];
-        }
-        waited = ctest_waited_ms((pid_t)pid);
+        cpu_ticks += g_ticks[i];
+        waited = ctest_waited_ms(g_pids[i]);
         *waited_ms = waited > *waited_ms ? waited : *waited_ms;
     }
-    (void)closedir(proc);
     *cpu_ms = (int64_t)(cpu_ticks * 1000 / ticks);
     return 0;
 }
 
 int ctest_tree_kill(pid_t root) {
     int found = 0;
-    struct dirent *entry;
-    DIR *proc = opendir("/proc");
-    if (proc == NULL) {
+    if (read_processes() != 0) {
         return -1;
     }
-    while ((entry = readdir(proc)) != NULL) {
-        long pid;
-        if (numeric(entry->d_name) && descends_from(pid = strtol(entry->d_name, NULL, 10), root)) {
-            (void)kill((pid_t)pid, SIGKILL);
+    for (int32_t i = 0; i < g_count; i++) {
+        if (descends(i, root)) {
+            (void)kill(g_pids[i], SIGKILL);
             found++;
         }
     }
-    (void)closedir(proc);
     return found;
 }
