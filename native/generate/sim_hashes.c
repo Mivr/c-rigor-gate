@@ -20,6 +20,16 @@ static bool refuse_line(struct arena *arena, struct text line, struct failure *f
     return failure_raise(failure, "ValueError", buffer_text(&message));
 }
 
+static bool refuse_shared(struct arena *arena, struct text index, struct failure *failure)
+{
+    struct buffer message;
+    buffer_start(&message, arena);
+    buffer_add_string(&message, "seed index ");
+    buffer_add_text(&message, index);
+    buffer_add_string(&message, " is in two shards");
+    return failure_raise(failure, "ValueError", buffer_text(&message));
+}
+
 static bool split_line(struct text line, struct sim_hash_row *row)
 {
     struct text *parts[] = {&row->index, &row->seed, &row->trace, &row->state};
@@ -103,6 +113,10 @@ bool sim_hashes_parse(struct arena *arena, struct text input, struct sim_hashes 
     size_t repeated = first_repeated_row(arena, hashes, start);
     if (repeated < hashes->count) {
         return refuse_line(arena, list_text(&lines, repeated - start), failure);
+    }
+    repeated = first_repeated_row(arena, hashes, 0);
+    if (repeated < hashes->count) {
+        return refuse_shared(arena, hashes->rows[repeated].index, failure);
     }
     return !problem.raised || failure_raise(failure, problem.kind, problem.message);
 }

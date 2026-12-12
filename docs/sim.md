@@ -26,7 +26,7 @@ not depend on any product and vendors none of its code (orchestrator decision on
 | `<name>` | the test: runs every shard and merges them (`native/generate/sim_merge.c`); fails unless the verdict is `pass` |
 | `<name>[stats]` | `stats.json`, canonical JSON, schema `sim-stats/1`: `count`, `seeds_run`, `distinct_hashes`, `failures` (`seed`, `index`, `rule`, `detail`), `run_ms`, `world_sha256`, `salt_sha256`, `shards` |
 | `<name>[hashes]` | one line per finished seed: `index seed trace_hash state_hash` (hex) |
-| `<name>[verdict]` | `pass`, or `fail <rule>` |
+| `<name>[verdict]` | `pass`, or `fail <rule>`; shards that do not merge (malformed stats, hashes or verdict text, or a seed index in two shards) give `fail sim-world-error`, with minimal stats, empty hashes and the reason on stderr (#428) |
 | `<name>[report]` | the runner's lines and the filtered sanitizer output |
 | `<name>[soak]` | the soak of `-c rigor.sim_soak_days=N` days (`soak.json`, schema `sim-soak/1`); building it without days is an error |
 | `<name>__bin`, `<name>__shard<k>`, `<name>__soak` | the runner linked with the world (release and san only); one `sim_run` action per shard of seeds |
