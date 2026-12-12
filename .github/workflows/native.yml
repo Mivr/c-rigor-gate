@@ -63,7 +63,7 @@ jobs:
         run: selftest/ci_green_test
       - name: tools/validate.sh leaves no second worktree or daemon, also on TERM and INT
         run: selftest/validate_test
-      - name: Every selftest of tools/validate.sh runs on a hosted runner or is farm-only, and ci-green requires every selftests job
+      - name: Every selftest of validate.sh is a hosted job or farm-only, ci-green requires each such job, only label.yml may write
         run: selftest/hosted_test
       - name: What tools/buck2-auto must hold (the user's .buckconfig.local back on every exit, no CI job without the image)
         run: selftest/buck2_auto_test
@@ -73,10 +73,6 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: write
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green)
         env:
@@ -84,13 +80,3 @@ jobs:
         run: |
           echo "results: $RESULTS"
           for result in $RESULTS; do [ "$result" = success ] || exit 1; done
-      - name: The label ci:green when every required workflow passed (main's tools/ci-green, not the pushed commit's)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git init -q "$RUNNER_TEMP/main"
-          git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main
-          git -C "$RUNNER_TEMP/main" show FETCH_HEAD:tools/ci-green > "$RUNNER_TEMP/ci-green" 2> /dev/null \
-            || { echo "main has no tools/ci-green yet: no label"; exit 0; }
-          grep -q "^required=" "$RUNNER_TEMP/ci-green" || { echo "main's tools/ci-green does not hold the required list yet: no label"; exit 0; }
-          bash "$RUNNER_TEMP/ci-green"

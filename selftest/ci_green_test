@@ -7,7 +7,10 @@
 #   5. A run without a required job: no label.
 #   6. A failed job, a failed selftests shard, a failed job named "extra green": no label; a job still going: no label.
 #   7. The aggregators "native green", "files green" and "selftests green", still going, are not judged.
-#   8. Any argument but --judge: exit 2.
+#   8. Any argument but --judge, or no CI_GREEN_SHA: exit 2.
+#   9. The commit and branch are CI_GREEN_SHA and CI_GREEN_BRANCH, not GITHUB_SHA and GITHUB_REF_NAME (main's in a workflow_run job).
+#  10. A required workflow's file at the commit that is not main's: no label. A run of another file named like a required workflow
+#      is not judged.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/ci_green_test.XXXXXX")" || exit 2
@@ -23,21 +26,26 @@ method=GET
 [ "$1" = -X ] && { method="$2"; shift 2; }
 url="$1"
 case "$method $url" in
-  "GET "*"/actions/runs?"*) cat "$CI_GREEN_TEST_DIR/runs.json" ;;
+  "GET "*"/actions/runs?head_sha=abc123&"*) cat "$CI_GREEN_TEST_DIR/runs.json" ;;
+  "GET "*"/actions/runs?"*) echo '{"workflow_runs": []}' ;;
+  "GET "*"/contents/"*) file="${url#*/contents/}"; grep -qxF "${file%%\?*}?${url##*ref=}" "$CI_GREEN_TEST_DIR/changed" 2> /dev/null \
+    && echo '{"sha": "b2"}' || echo '{"sha": "b1"}' ;;
   "GET "*"/actions/runs/"*"/jobs"*) id="${url#*/actions/runs/}"; cat "$CI_GREEN_TEST_DIR/jobs-${id%%/*}.json" ;;
-  "GET "*"/pulls?"*) echo '[{"number": 7, "head": {"sha": "'"$GITHUB_SHA"'"}}]' ;;
+  "GET "*"/pulls?"*"head=owner%3Acheck%2F1-x"*) echo '[{"number": 7, "head": {"sha": "abc123"}}]' ;;
+  "GET "*"/pulls?"*) echo '[]' ;;
   "DELETE "*) echo "DELETE $url" >> "$CI_GREEN_TEST_DIR/log" ;;
   "POST "*) echo "POST $url $(cat)" >> "$CI_GREEN_TEST_DIR/log" ;;
   *) exit 1 ;;
 esac
 EOF
 chmod +x "$scratch/bin/gh"
-export PATH="$scratch/bin:$PATH" GITHUB_REPOSITORY=owner/repo GITHUB_SHA=abc123 GITHUB_REF_NAME=check/1-x CI_GREEN_WAIT=0
+export PATH="$scratch/bin:$PATH" GITHUB_REPOSITORY=owner/repo GITHUB_SHA=main00 GITHUB_REF_NAME=main CI_GREEN_SHA=abc123 CI_GREEN_BRANCH=check/1-x \
+  CI_GREEN_WAIT=0
 
 job() { printf '{"name": "%s", "status": "%s", "conclusion": %s}' "$1" "$2" "$3"; }
 runs() { # runs NAME:ID...
   local item list=""
-  for item; do list="$list${list:+,}{\"name\": \"${item%%:*}\", \"id\": ${item#*:}, \"run_number\": 1}"; done
+  for item; do list="$list${list:+,}{\"name\": \"${item%%:*}\", \"path\": \".github/workflows/${item%%:*}.yml\", \"id\": ${item#*:}, \"run_number\": 1}"; done
   echo "{\"workflow_runs\": [$list]}"
 }
 
@@ -49,6 +57,7 @@ scenario() {
   echo "{\"jobs\": [$4]}" > "$dir/jobs-11.json"
   echo "{\"jobs\": [$5]}" > "$dir/jobs-22.json"
   echo "{\"jobs\": [$6]}" > "$dir/jobs-33.json"
+  [ $# -lt 7 ] || echo "$7" > "$dir/changed"
   : > "$dir/log"
   CI_GREEN_TEST_DIR="$dir" "$root/tools/ci-green" > "$dir/out" 2>&1
   local labelled=no
@@ -75,9 +84,15 @@ scenario failed-job no "$all" "$ok_native" "$(job files completed '"failure"')" 
 scenario failed-shard no "$all" "$ok_native" "$ok_files" "$(job sanmodes completed '"failure"'),$ok_selftests"
 scenario failed-extra-green no "$all" "$ok_native,$(job 'extra green' completed '"failure"')" "$ok_files" "$ok_selftests"
 scenario job-still-going no "$all" "$ok_native" "$(job files in_progress null)" "$ok_selftests"
+scenario workflow-not-mains no "$all" "$ok_native" "$ok_files" "$ok_selftests" ".github/workflows/selftests.yml?abc123"
+scenario other-file-named-selftests no "${all/.github\/workflows\/selftests.yml/.github\/workflows\/x.yml}" "$ok_native" "$ok_files" "$ok_selftests"
+scenario main-commit-not-judged yes "$all" "$ok_native" "$ok_files" "$ok_selftests" ".github/workflows/native.yml?main00"
 CI_GREEN_TEST_DIR="$scratch" "$root/tools/ci-green" native=x > /dev/null 2>&1
 code=$?
 if [ "$code" = 2 ]; then echo "ok: an argument: exit 2"; else echo "FAIL: an argument: exit $code, want 2"; failures=$((failures + 1)); fi
+CI_GREEN_TEST_DIR="$scratch" CI_GREEN_SHA= "$root/tools/ci-green" > /dev/null 2>&1
+code=$?
+if [ "$code" = 2 ]; then echo "ok: no CI_GREEN_SHA: exit 2"; else echo "FAIL: no CI_GREEN_SHA: exit $code, want 2"; failures=$((failures + 1)); fi
 grep -q '"labels":\["ci:green"\]\|"labels": \["ci:green"\]' "$scratch/all-passed/log" \
   || { echo "FAIL: the label set is not ci:green"; failures=$((failures + 1)); }
 
