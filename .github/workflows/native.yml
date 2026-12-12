@@ -2,8 +2,9 @@
 # clang through native/tools/cc_build.sh (the flags of native/c.bzl), not with Buck2 and the pinned LLVM, and tested against the recorded cases
 # (native/tests). The farm runs the selftests and the canary pack with Buck2.
 # Where a job runs: the label in the repository variable CI_RUNNER (this repository's own self-hosted runners) for a push or a pull request
-# from this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, and always for a pull request from a fork. build-and-test
-# stays on ubuntu-24.04: its replay sandbox (bwrap) cannot make namespaces inside the self-hosted runners' containers.
+# from this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, and always for a pull request from a fork. Only `native
+# green` moves: build-and-test's replay sandbox (bwrap) cannot make namespaces inside the self-hosted runners' containers, and scripts runs
+# selftest/buck2_auto_test, whose image cases need docker in CI, which those runners do not have.
 name: native
 on:
   push:
@@ -42,9 +43,7 @@ jobs:
       - name: Test
         run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }}
   scripts:
-    runs-on: >-
-      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && vars.CI_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Check out the pushed commit (plain git, no third-party action)
