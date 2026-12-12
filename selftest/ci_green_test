@@ -68,7 +68,7 @@ scenario() {
 
 ok_native="$(job 'build-and-test (release)' completed '"success"'),$(job 'build-and-test (san)' completed '"success"'),$(job scripts completed '"success"'),$(job 'native green' in_progress null)"
 ok_files="$(job files completed '"success"'),$(job 'files green' in_progress null)"
-shards=(product_checks profiles require ctest toolchain android fuzz sanmodes structure mutate third_party files grade tripwires "sim 1" "sim 2")
+IFS=, read -ra shards <<< "$(sed -n -E 's/^ *"selftests=([^"]*)"\)?$/\1/p' "$root/tools/ci-green")"
 ok_selftests=""
 for shard in "${shards[@]}"; do ok_selftests+="$(job "$shard" completed '"success"'),"; done
 ok_selftests+="$(job 'selftests green' in_progress null)"
