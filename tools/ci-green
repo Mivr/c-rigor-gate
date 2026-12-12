@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The label ci:green on the open pull requests at the pushed commit, once every required workflow has passed for that commit. A cloud reviewer
-# starts on the event "labeled". The aggregator job at the end of each required workflow (`files green`, `native green`, `selftests green`)
-# runs main's copy of this file (as the farm validator runs main's tools/validate.sh, #381), so the commit being judged supplies neither
-# the code that judges it nor the list of what is required: `required` below.
+# starts on the event "labeled". Only .github/workflows/label.yml sets it: a workflow_run job, so GitHub runs main's file of it, and it runs
+# main's copy of this file (as the farm validator runs main's tools/validate.sh, #381) when a required workflow completes. The commit being
+# judged supplies neither the workflow that labels, nor the code that judges, nor the list of what is required: `required` below.
 #
-#   tools/ci-green                       for each WORKFLOW=JOB,JOB... of `required`: the newest run of WORKFLOW on GITHUB_SHA passes
+#   tools/ci-green                       no label when the workflow file of a WORKFLOW of `required` differs from main's at CI_GREEN_SHA.
+#                                        For each WORKFLOW=JOB,JOB... of `required`: the newest run of that file on CI_GREEN_SHA passes
 #                                        when each JOB is there (by name, or as "JOB (...)" of a matrix) and every job of the run but the
 #                                        aggregators `files green`, `native green` and `selftests green` ended in success; skipped counts
 #                                        as not passed. A run that is missing, has no jobs, lacks a JOB or is still going is waited for, at most
@@ -13,7 +14,8 @@
 #                                        ends last sets it.
 #   tools/ci-green --judge JOB,JOB...    read a run's jobs (the JSON of GET .../runs/ID/jobs) and print pass, fail or wait
 #
-# Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY, GITHUB_SHA and GITHUB_REF_NAME.
+# Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY; CI_GREEN_SHA and CI_GREEN_BRANCH, the commit
+# and branch of the completed run (.github/workflows/label.yml takes them from the workflow_run event, whose GITHUB_SHA is main's).
 set -uo pipefail
 label="ci:green"
 required=(native=build-and-test,scripts files=files
@@ -33,15 +35,17 @@ judge() {
 
 if [ "${1:-}" = --judge ]; then judge "${2:-}"; exit 0; fi
 [ $# = 0 ] || { echo "usage: tools/ci-green | --judge JOB,JOB..." >&2; exit 2; }
-repo="$GITHUB_REPOSITORY"
+repo="$GITHUB_REPOSITORY" sha="${CI_GREEN_SHA:-}" branch="${CI_GREEN_BRANCH:-}"
+[ -n "$sha" ] && [ -n "$branch" ] || { echo "ci-green: CI_GREEN_SHA and CI_GREEN_BRANCH name the commit and its branch" >&2; exit 2; }
 
 # verdict WORKFLOW=JOB,JOB...: pass, fail or wait over all required workflows
 verdict() {
   local pair name id state result=pass runs
-  runs="$(gh api "repos/$repo/actions/runs?head_sha=$GITHUB_SHA&per_page=100")" || { echo wait; return 0; }
+  runs="$(gh api "repos/$repo/actions/runs?head_sha=$sha&per_page=100")" || { echo wait; return 0; }
   for pair; do
     name="${pair%%=*}"
-    id="$(jq -r --arg name "$name" '[.workflow_runs[]? | select(.name == $name)] | max_by(.run_number) | .id // empty' <<< "$runs")"
+    id="$(jq -r --arg name "$name" --arg path ".github/workflows/$name.yml" \
+      '[.workflow_runs[]? | select(.name == $name and .path == $path)] | max_by(.run_number) | .id // empty' <<< "$runs")"
     if [ -z "$id" ]; then state=wait
     else state="$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=100" | judge "${pair#*=}")" || state=wait; fi
     echo "ci-green: $name: ${state:-wait}" >&2
@@ -50,16 +54,30 @@ verdict() {
   echo "$result"
 }
 
+blob() { # blob FILE REF: the blob id of FILE at REF, or a word that matches no other
+  gh api "repos/$repo/contents/$1?ref=$2" 2> /dev/null | jq -r ".sha // empty" | grep . || echo "none:$2"
+}
+
+same_workflows() { # the files of the required workflows at the commit are main's
+  local pair file
+  for pair in "${required[@]}"; do
+    file=".github/workflows/${pair%%=*}.yml"
+    [ "$(blob "$file" "$sha")" = "$(blob "$file" main)" ] || { echo "ci-green: $file is not main's at ${sha:0:12}: no label" >&2; return 1; }
+  done
+}
+
+same_workflows || exit 0
+
 deadline=$((SECONDS + ${CI_GREEN_WAIT:-60}))
 while :; do
   state="$(verdict "${required[@]}")"
   { [ "$state" != wait ] || [ "$SECONDS" -ge "$deadline" ]; } && break
   sleep 15
 done
-echo "ci-green: the required workflows on ${GITHUB_SHA:0:12}: $state"
+echo "ci-green: the required workflows on ${sha:0:12}: $state"
 [ "$state" = pass ] || exit 0
-gh api "repos/$repo/pulls?state=open&per_page=100&head=${repo%%/*}:$GITHUB_REF_NAME" \
-  | jq -r --arg sha "$GITHUB_SHA" '.[] | select(.head.sha == $sha) | .number' | while read -r number; do
+gh api "repos/$repo/pulls?state=open&per_page=100&head=$(jq -rn --arg head "${repo%%/*}:$branch" '$head | @uri')" \
+  | jq -r --arg sha "$sha" '.[] | select(.head.sha == $sha) | .number' | while read -r number; do
   gh api -X DELETE "repos/$repo/issues/$number/labels/$(jq -rn --arg label "$label" '$label | @uri')" > /dev/null 2>&1
   jq -cn --arg label "$label" '{labels: [$label]}' | gh api -X POST "repos/$repo/issues/$number/labels" --input - > /dev/null \
     && echo "ci-green: #$number labelled $label"

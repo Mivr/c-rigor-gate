@@ -1,0 +1,34 @@
+# The label ci:green, from main's files only. A workflow_run workflow runs from the default branch's file, whatever the completed run's
+# branch holds, and this one runs main's tools/ci-green, which judges the run's commit against its own list of required workflows.
+# No other workflow may write to pull requests (selftest/hosted_test checks the permissions of every workflow).
+name: label
+on:
+  workflow_run:
+    workflows: [native, files, selftests]
+    types: [completed]
+    branches: ["check/**"]
+permissions:
+  contents: read
+concurrency:
+  group: label-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+jobs:
+  ci-green:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: The label ci:green when every required workflow passed on the run's commit (main's tools/ci-green)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_GREEN_SHA: ${{ github.event.workflow_run.head_sha }}
+          CI_GREEN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          git init -q "$RUNNER_TEMP/main"
+          git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main
+          git -C "$RUNNER_TEMP/main" show FETCH_HEAD:tools/ci-green > "$RUNNER_TEMP/ci-green"
+          bash "$RUNNER_TEMP/ci-green"

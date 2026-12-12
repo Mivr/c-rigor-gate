@@ -6,6 +6,7 @@
 #   3. Each job of selftests.yml runs a selftest of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
+#   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) has any to write.
 # Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
@@ -50,6 +51,11 @@ listed() { # listed WORD LIST: WORD is a line of LIST
   grep -qxF -- "$1" <<< "$2"
 }
 
+guarded() { # guarded FILE: FILE sets its token's permissions at the top, and writes with them only if it is label.yml
+  grep -q '^permissions:' "$1" || return 1
+  [ "${1##*/}" = label.yml ] || ! grep -q -E '(: *write\b|write-all)' "$1"
+}
+
 steps="$(lanes)" jobs="$(matrix)" farm="$(printf '%s\n' "${farm_only[@]}")"
 hosted="$(cut -d' ' -f1 <<< "$jobs" | sort -u)" names="$(cut -d' ' -f2- <<< "$jobs" | sort)"
 check "validate.sh has selftests and selftests.yml has jobs" test -n "$steps" -a -n "$jobs"
@@ -64,5 +70,8 @@ for step in "${farm_only[@]}"; do
 done
 for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" listed "$step" "$steps"; done
 check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
+for file in "$root"/.github/workflows/*.yml; do
+  check "${file##*/}: permissions at the top, and none to write unless it is label.yml" guarded "$file"
+done
 echo "1..$number"
 [ "$failed" = 0 ]
