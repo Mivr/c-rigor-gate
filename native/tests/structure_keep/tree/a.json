@@ -1,7 +1,7 @@
 {"schema": 1, "label": "//p:a", "kind": "c_library", "deps": ["//p:b", "//q:c"], "srcs": ["p/a.c"], "units": [{
   "src": "p/a.c",
   "files": [{"path": "p/a.c", "lines": 12, "bytes": 300, "longest_line": 70},
-            {"path": "p/a.h", "lines": 70000, "bytes": 123456789012345678901234567890, "longest_line": 9}],
+            {"path": "p/a.h", "lines": 70000, "bytes": 9223372036854775807, "longest_line": 9}],
   "functions": [{
     "name": "run", "key": "p/a.c:run", "static": false, "file": "p/a.c", "line": 3, "end_line": 9, "body_lines": 5, "split": false,
     "macro": false, "params": 2, "nesting": 1, "cyclomatic": 3, "statements": 4,

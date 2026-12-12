@@ -2,7 +2,7 @@
 
 #include "buffer.h"
 #include "pycheck.h"
-#include "pyrepr.h"
+#include "json_write.h"
 
 #include <string.h>
 
@@ -34,16 +34,16 @@ static bool endpoint(const struct edge_parse *parse, const char *key, struct tex
         *value = found->string;
         return true;
     }
+    struct failure ignored;
     struct buffer why;
+    failure_clear(&ignored);
     buffer_start(&why, parse->reader->arena);
     buffer_add_text(&why, parse->where);
     buffer_add_byte(&why, ' ');
     buffer_add_string(&why, key);
-    buffer_add_string(&why, " must be a layer name or a module label, got ");
-    if (found == NULL) {
-        buffer_add_string(&why, "None");
-    } else {
-        pyrepr_value(&why, found);
+    buffer_add_string(&why, found == NULL ? " is missing" : " must be a layer name or a module label, got ");
+    if (found != NULL) {
+        json_write_canonical(&why, found, &ignored);
     }
     return layering_fail(parse->reader, buffer_text(&why));
 }
@@ -98,6 +98,9 @@ static bool upward(const struct edge_parse *parse)
 static bool parse_edge(const struct edge_parse *parse)
 {
     struct name_list keys = {edge_keys, 4};
+    if (parse->table->kind != JSON_OBJECT) {
+        return fail_where(parse, " must be a table");
+    }
     if (!pycheck_only_keys(parse->table, keys)) {
         struct buffer tail;
         buffer_start(&tail, parse->reader->arena);

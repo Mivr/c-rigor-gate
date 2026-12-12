@@ -13410,6 +13410,10 @@ data 321
 M 100644 inline judged-facts-document-float/case/facts/000.json
 data 3
 1.5
+M 100644 inline judged-facts-document-float/note
+data 226
+A facts document that is not an object is refused by its shape (#421). The gate at 64b6e93 first tested whether "system_libs" was in it, which gave an exception for a number, and a substring or item test for a string or list.
+
 M 100644 inline judged-facts-document-int/case/facts/000.json
 data 1
 5
@@ -13655,6 +13659,10 @@ data 228
 M 100644 inline judged-modes-divergent-release-only/case/modes/release/000.json
 data 446
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_expect", "file": "core/core.c", "line": 3}, {"name": "x", "file": "core/core.c", "line": 1000000000000000000000000000000}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline judged-modes-divergent-release-only/note
+data 212
+A number of a facts file must fit in a signed 64-bit integer and be written without a sign (#421); this case has a larger one, so the facts file is refused (or refused earlier than before, where it already was).
+
 M 100644 inline judged-modes-release-null-role/run
 data 114
 . ../steps
@@ -14745,6 +14753,7 @@ C "judged-buckfiles-apk-other-file/steps" judged-facts-document-float/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-facts-document-int/case/bin
 C "judged-facts-attribute-keys/case/policy" judged-facts-document-int/case/policy
 C "judged-facts-attribute-keys/case/third_party" judged-facts-document-int/case/third_party
+C "judged-facts-document-float/note" judged-facts-document-int/note
 C "judged-facts-attribute-keys/run" judged-facts-document-int/run
 C "judged-buckfiles-apk-other-file/steps" judged-facts-document-int/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-facts-document-list-plain/case/bin
@@ -14755,6 +14764,7 @@ C "judged-buckfiles-apk-other-file/steps" judged-facts-document-list-plain/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-facts-document-list/case/bin
 C "judged-facts-attribute-keys/case/policy" judged-facts-document-list/case/policy
 C "judged-facts-attribute-keys/case/third_party" judged-facts-document-list/case/third_party
+C "judged-facts-document-float/note" judged-facts-document-list/note
 C "judged-facts-attribute-keys/run" judged-facts-document-list/run
 C "judged-buckfiles-apk-other-file/steps" judged-facts-document-list/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-facts-document-string-plain/case/bin
@@ -14765,6 +14775,7 @@ C "judged-buckfiles-apk-other-file/steps" judged-facts-document-string-plain/ste
 C "judged-buckfiles-apk-other-file/case/bin" judged-facts-document-string/case/bin
 C "judged-facts-attribute-keys/case/policy" judged-facts-document-string/case/policy
 C "judged-facts-attribute-keys/case/third_party" judged-facts-document-string/case/third_party
+C "judged-facts-document-float/note" judged-facts-document-string/note
 C "judged-facts-attribute-keys/run" judged-facts-document-string/run
 C "judged-buckfiles-apk-other-file/steps" judged-facts-document-string/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-facts-duplicate-key/case/bin
@@ -15393,6 +15404,7 @@ C "judged-facts-attribute-keys/case/facts/001.json" judged-semantic-pragmas-and-
 C "judged-facts-attribute-keys/case/facts/002.json" judged-semantic-pragmas-and-lines/case/facts/002.json
 C "judged-facts-attribute-keys/case/policy" judged-semantic-pragmas-and-lines/case/policy
 C "judged-facts-attribute-keys/case/third_party" judged-semantic-pragmas-and-lines/case/third_party
+C "judged-modes-divergent-release-only/note" judged-semantic-pragmas-and-lines/note
 C "judged-facts-attribute-keys/run" judged-semantic-pragmas-and-lines/run
 C "judged-buckfiles-apk-other-file/steps" judged-semantic-pragmas-and-lines/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-semantic-third-party/case/bin
@@ -15495,6 +15507,7 @@ C "judged-facts-attribute-keys/case/facts/001.json" judged-symbols-mutable-data/
 C "judged-facts-attribute-keys/case/facts/002.json" judged-symbols-mutable-data/case/facts/002.json
 C "judged-symbols-collisions/case/policy" judged-symbols-mutable-data/case/policy
 C "judged-facts-attribute-keys/case/third_party" judged-symbols-mutable-data/case/third_party
+C "judged-modes-divergent-release-only/note" judged-symbols-mutable-data/note
 C "judged-symbols-collisions/run" judged-symbols-mutable-data/run
 C "judged-buckfiles-apk-other-file/steps" judged-symbols-mutable-data/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-symbols-policy-trusted-library/case/bin
@@ -15518,6 +15531,7 @@ C "judged-facts-attribute-keys/case/facts/001.json" judged-symbols-ram/case/fact
 C "judged-facts-attribute-keys/case/facts/002.json" judged-symbols-ram/case/facts/008.json
 C "judged-symbols-collisions/case/policy/policy.toml" judged-symbols-ram/case/policy/policy.toml
 C "judged-facts-attribute-keys/case/third_party" judged-symbols-ram/case/third_party
+C "judged-modes-divergent-release-only/note" judged-symbols-ram/note
 C "judged-symbols-collisions/run" judged-symbols-ram/run
 C "judged-buckfiles-apk-other-file/steps" judged-symbols-ram/steps
 C "judged-buckfiles-apk-other-file/case/bin" judged-symbols-references/case/bin
@@ -17215,8 +17229,8 @@ data 2
 2
 
 M 100644 inline judged-facts-document-float/case/out.json
-data 182
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: argument of type 'float' is not iterable"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline judged-facts-document-float/exit
 data 2
@@ -17227,16 +17241,16 @@ data 12
 d case/keys
 
 M 100644 inline judged-facts-document-float/work/1.err
-data 75
-rigor: internal error: TypeError: argument of type 'float' is not iterable
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline judged-facts-document-float/work/1.exit
 data 2
 2
 
 M 100644 inline judged-facts-document-int/case/out.json
-data 180
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline judged-facts-document-int/exit
 data 2
@@ -17247,8 +17261,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-facts-document-int/work/1.err
-data 73
-rigor: internal error: TypeError: argument of type 'int' is not iterable
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline judged-facts-document-int/work/1.exit
 data 2
@@ -17275,8 +17289,8 @@ data 2
 2
 
 M 100644 inline judged-facts-document-list/case/out.json
-data 279
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline judged-facts-document-list/exit
 data 2
@@ -17287,8 +17301,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-facts-document-list/work/1.err
-data 172
-rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline judged-facts-document-list/work/1.exit
 data 2
@@ -17315,8 +17329,8 @@ data 2
 2
 
 M 100644 inline judged-facts-document-string/case/out.json
-data 279
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline judged-facts-document-string/exit
 data 2
@@ -17327,8 +17341,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-facts-document-string/work/1.err
-data 172
-rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline judged-facts-document-string/work/1.exit
 data 2
@@ -18609,8 +18623,8 @@ mode-divergence: FAIL (8 findings)
   {"file":"core/core.h","item":"1","item_kind":"line-directive","line":3,"only_in":"san","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"}
 
 M 100644 inline judged-modes-divergent-release-only/case/out.json
-data 814
-{"findings":[{"file":"core/core.c","item":"a","item_kind":"call","line":3,"only_in":"release","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","item":"b","item_kind":"call","line":3,"only_in":"release","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","item":"core_add","item_kind":"call","line":3,"only_in":"san","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","item":"x","item_kind":"identifier","line":1000000000000000000000000000000,"only_in":"release","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"mode-divergence","metadata":{"targets":2,"units":2},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline judged-modes-divergent-release-only/exit
 data 2
@@ -18620,17 +18634,13 @@ M 100644 inline judged-modes-divergent-release-only/unseen
 data 12
 d case/keys
 
+M 100644 inline judged-modes-divergent-release-only/work/1.err
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
+
 M 100644 inline judged-modes-divergent-release-only/work/1.exit
 data 2
-1
-
-M 100644 inline judged-modes-divergent-release-only/work/1.out
-data 766
-mode-divergence: FAIL (4 findings)
-  {"file":"core/core.c","item":"a","item_kind":"call","line":3,"only_in":"release","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"}
-  {"file":"core/core.c","item":"b","item_kind":"call","line":3,"only_in":"release","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"}
-  {"file":"core/core.c","item":"core_add","item_kind":"call","line":3,"only_in":"san","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"}
-  {"file":"core/core.c","item":"x","item_kind":"identifier","line":1000000000000000000000000000000,"only_in":"release","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"}
+2
 
 M 100644 inline judged-modes-release-null-role/case/out.json
 data 182
@@ -19095,8 +19105,8 @@ semantic-suppressions: FAIL (3 findings)
   {"file":"core/core.c","line":3,"name":"register","rule":"guarded-feature","severity":"error","target":"//x:y","unit":"core.c.o"}
 
 M 100644 inline judged-semantic-pragmas-and-lines/case/out.json
-data 497
-{"findings":[{"file":"a.c","line":2,"rule":"pragma","severity":"error","target":"//core:core","text":"GCC optimize","unit":"core.c.o"},{"file":"core/core.c","line":100000000000000000000,"name":"y.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"x.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline judged-semantic-pragmas-and-lines/exit
 data 2
@@ -19106,16 +19116,13 @@ M 100644 inline judged-semantic-pragmas-and-lines/unseen
 data 12
 d case/keys
 
+M 100644 inline judged-semantic-pragmas-and-lines/work/1.err
+data 107
+rigor: internal error: InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer
+
 M 100644 inline judged-semantic-pragmas-and-lines/work/1.exit
 data 2
-1
-
-M 100644 inline judged-semantic-pragmas-and-lines/work/1.out
-data 447
-semantic-suppressions: FAIL (3 findings)
-  {"file":"a.c","line":2,"rule":"pragma","severity":"error","target":"//core:core","text":"GCC optimize","unit":"core.c.o"}
-  {"file":"core/core.c","line":100000000000000000000,"name":"y.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}
-  {"file":"core/core.c","line":3,"name":"x.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}
+2
 
 M 100644 inline judged-semantic-third-party/case/out.json
 data 389
@@ -19471,8 +19478,8 @@ data 27
 symbols: PASS (0 findings)
 
 M 100644 inline judged-symbols-mutable-data/case/out.json
-data 1067
-{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"data","severity":"error","size":4,"symbol":"b","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":10000000000000000000000,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/facts/000.json: data object size must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline judged-symbols-mutable-data/exit
 data 2
@@ -19482,20 +19489,13 @@ M 100644 inline judged-symbols-mutable-data/unseen
 data 12
 d case/keys
 
+M 100644 inline judged-symbols-mutable-data/work/1.err
+data 109
+rigor: internal error: InternalError: @CASE@/facts/000.json: data object size must be a non-negative integer
+
 M 100644 inline judged-symbols-mutable-data/work/1.exit
 data 2
-1
-
-M 100644 inline judged-symbols-mutable-data/work/1.out
-data 1002
-symbols: FAIL (7 findings)
-  {"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"}
-  {"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"}
-  {"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"}
-  {"local":false,"rule":"mutable-data","section":"data","severity":"error","size":4,"symbol":"b","target":"//core:core","unit":"core.c.o"}
-  {"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"}
-  {"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":10000000000000000000000,"symbol":"a","target":"//core:core","unit":"core.c.o"}
-  {"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"}
+2
 
 M 100644 inline judged-symbols-policy-trusted-library/case/out.json
 data 214
@@ -19540,8 +19540,8 @@ symbols: FAIL (2 findings)
   {"rule":"module-not-in-policy","severity":"error","target":"//app:app"}
 
 M 100644 inline judged-symbols-ram/case/out.json
-data 1766
-{"findings":[{"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/facts/001.json: data object size must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline judged-symbols-ram/exit
 data 2
@@ -19551,26 +19551,13 @@ M 100644 inline judged-symbols-ram/unseen
 data 12
 d case/keys
 
+M 100644 inline judged-symbols-ram/work/1.err
+data 109
+rigor: internal error: InternalError: @CASE@/facts/001.json: data object size must be a non-negative integer
+
 M 100644 inline judged-symbols-ram/work/1.exit
 data 2
-1
-
-M 100644 inline judged-symbols-ram/work/1.out
-data 1437
-symbols: FAIL (13 findings)
-  {"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"}
-  {"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"}
-  {"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"}
-  {"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"}
-  {"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"}
-  {"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"}
-  {"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"}
-  {"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"}
-  {"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//app:app"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//app:free"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//app:small"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}
+2
 
 M 100644 inline judged-symbols-references/case/out.json
 data 420

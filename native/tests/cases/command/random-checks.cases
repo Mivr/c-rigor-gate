@@ -541,6 +541,10 @@ data 8
 lv_
 LV_
 
+M 100644 inline facts-1021/note
+data 212
+A number of a facts file must fit in a signed 64-bit integer and be written without a sign (#421); this case has a larger one, so the facts file is refused (or refused earlier than before, where it already was).
+
 M 100644 inline facts-1032/case/facts/000.json
 data 384
 {"deps": ["gate//rt:require"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "rt/require.h", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -5244,6 +5248,7 @@ C "buckfiles-1015/case/bin" facts-1263/case/bin
 C "facts-1021/case/facts" facts-1263/case/facts
 C "facts-1002/case/policy" facts-1263/case/policy
 C "facts-1001/case/third_party/lvgl" facts-1263/case/third_party/lvgl
+C "facts-1021/note" facts-1263/note
 C "facts-1001/run" facts-1263/run
 C "buckfiles-1015/steps" facts-1263/steps
 C "buckfiles-1015/case/bin" facts-1284/case/bin
@@ -5436,6 +5441,7 @@ C "modes-1002/case/modes/msan/001.calls.json" modes-1002/case/modes/release/001.
 C "modes-1002/case/modes/msan/001.json" modes-1002/case/modes/release/001.json
 C "modes-1002/case/modes/msan" modes-1002/case/modes/san
 C "modes-1002/case/modes/msan" modes-1002/case/modes/tsan
+C "facts-1021/note" modes-1002/note
 C "buckfiles-1015/steps" modes-1002/steps
 C "buckfiles-1015/case/bin" modes-1004/case/bin
 C "modes-1002/case/modes/msan/000.calls.json" modes-1004/case/modes/msan/000.calls.json
@@ -5471,6 +5477,7 @@ C "modes-1002/case/modes/msan/000.calls.json" modes-1005/case/modes/tsan/000.cal
 C "modes-1002/case/modes/msan/001.calls.json" modes-1005/case/modes/tsan/001.calls.json
 C "modes-1002/case/modes/msan/001.json" modes-1005/case/modes/tsan/001.json
 C "modes-1002/case/plan.json" modes-1005/case/plan.json
+C "facts-1021/note" modes-1005/note
 C "modes-1002/run" modes-1005/run
 C "buckfiles-1015/steps" modes-1005/steps
 C "buckfiles-1015/case/bin" modes-1007/case/bin
@@ -5515,6 +5522,7 @@ C "modes-1002/case/modes/msan/000.json" modes-1016/case/modes/san/000.json
 C "modes-1002/case/modes/msan/001.calls.json" modes-1016/case/modes/san/001.calls.json
 C "modes-1002/case/modes/msan" modes-1016/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1016/case/plan.json
+C "facts-1021/note" modes-1016/note
 C "modes-1002/run" modes-1016/run
 C "buckfiles-1015/steps" modes-1016/steps
 C "buckfiles-1015/case/bin" modes-1020/case/bin
@@ -5580,6 +5588,7 @@ C "modes-1002/case/modes/msan/001.json" modes-1028/case/modes/release/001.json
 C "modes-1002/case/modes/msan" modes-1028/case/modes/san
 C "modes-1002/case/modes/msan" modes-1028/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1028/case/plan.json
+C "facts-1021/note" modes-1028/note
 C "modes-1002/run" modes-1028/run
 C "buckfiles-1015/steps" modes-1028/steps
 C "buckfiles-1015/case/bin" modes-1030/case/bin
@@ -5613,6 +5622,7 @@ C "modes-1002/case/modes/msan/001.calls.json" modes-1053/case/modes/release/001.
 C "modes-1002/case/modes/msan" modes-1053/case/modes/san
 C "modes-1002/case/modes/msan" modes-1053/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1053/case/plan.json
+C "facts-1021/note" modes-1053/note
 C "modes-1002/run" modes-1053/run
 C "buckfiles-1015/steps" modes-1053/steps
 C "buckfiles-1015/case/bin" modes-1054/case/bin
@@ -5720,6 +5730,7 @@ C "modes-1002/case/modes/msan/001.calls.json" modes-1090/case/modes/release/001.
 C "modes-1002/case/modes/msan" modes-1090/case/modes/san
 C "modes-1002/case/modes/msan" modes-1090/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1090/case/plan.json
+C "facts-1021/note" modes-1090/note
 C "modes-1002/run" modes-1090/run
 C "buckfiles-1015/steps" modes-1090/steps
 C "buckfiles-1015/case/bin" modes-1094/case/bin
@@ -5744,6 +5755,7 @@ C "modes-1002/case/modes/msan/001.json" modes-1101/case/modes/release/001.json
 C "modes-1002/case/modes/msan" modes-1101/case/modes/san
 C "modes-1002/case/modes/msan" modes-1101/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1101/case/plan.json
+C "facts-1021/note" modes-1101/note
 C "modes-1002/run" modes-1101/run
 C "buckfiles-1015/steps" modes-1101/steps
 C "buckfiles-1015/case/bin" modes-1103/case/bin
@@ -5754,6 +5766,7 @@ C "modes-1002/case/modes/msan/001.json" modes-1103/case/modes/release/001.json
 C "modes-1002/case/modes/msan" modes-1103/case/modes/san
 C "modes-1002/case/modes/msan" modes-1103/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1103/case/plan.json
+C "facts-1021/note" modes-1103/note
 C "modes-1002/run" modes-1103/run
 C "buckfiles-1015/steps" modes-1103/steps
 C "buckfiles-1015/case/bin" modes-1107/case/bin
@@ -5774,6 +5787,7 @@ C "modes-1002/case/modes/msan/000.json" modes-1111/case/modes/san/000.json
 C "modes-1002/case/modes/msan/001.calls.json" modes-1111/case/modes/san/001.calls.json
 C "modes-1002/case/modes/msan" modes-1111/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1111/case/plan.json
+C "facts-1021/note" modes-1111/note
 C "modes-1002/run" modes-1111/run
 C "buckfiles-1015/steps" modes-1111/steps
 C "buckfiles-1015/case/bin" modes-1118/case/bin
@@ -5919,6 +5933,7 @@ C "modes-1002/case/modes/msan/001.calls.json" modes-1174/case/modes/san/001.call
 C "modes-1002/case/modes/msan/001.json" modes-1174/case/modes/san/001.json
 C "modes-1002/case/modes/msan" modes-1174/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1174/case/plan.json
+C "facts-1021/note" modes-1174/note
 C "modes-1002/run" modes-1174/run
 C "buckfiles-1015/steps" modes-1174/steps
 C "buckfiles-1015/case/bin" modes-1175/case/bin
@@ -5952,6 +5967,7 @@ C "modes-1002/case/modes/msan/001.calls.json" modes-1180/case/modes/san/001.call
 C "modes-1002/case/modes/msan/001.json" modes-1180/case/modes/san/001.json
 C "modes-1002/case/modes/msan" modes-1180/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1180/case/plan.json
+C "facts-1021/note" modes-1180/note
 C "modes-1002/run" modes-1180/run
 C "buckfiles-1015/steps" modes-1180/steps
 C "buckfiles-1015/case/bin" modes-1183/case/bin
@@ -5971,6 +5987,7 @@ C "modes-1002/case/modes/msan/000.calls.json" modes-1196/case/modes/san/000.call
 C "modes-1002/case/modes/msan/000.json" modes-1196/case/modes/san/000.json
 C "modes-1002/case/modes/msan/001.calls.json" modes-1196/case/modes/san/001.calls.json
 C "modes-1002/case/modes/msan" modes-1196/case/modes/tsan
+C "facts-1021/note" modes-1196/note
 C "modes-1002/run" modes-1196/run
 C "buckfiles-1015/steps" modes-1196/steps
 C "buckfiles-1015/case/bin" modes-1203/case/bin
@@ -5993,6 +6010,7 @@ C "modes-1002/case/modes/msan/001.calls.json" modes-1204/case/modes/san/001.call
 C "modes-1002/case/modes/msan/001.json" modes-1204/case/modes/san/001.json
 C "modes-1002/case/modes/msan" modes-1204/case/modes/tsan
 C "modes-1002/case/plan.json" modes-1204/case/plan.json
+C "facts-1021/note" modes-1204/note
 C "modes-1002/run" modes-1204/run
 C "buckfiles-1015/steps" modes-1204/steps
 C "buckfiles-1015/case/bin" modes-1211/case/bin
@@ -6110,6 +6128,7 @@ C "modes-1002/case/modes/msan/000.calls.json" modes-1291/case/modes/tsan/000.cal
 C "modes-1002/case/modes/msan/001.calls.json" modes-1291/case/modes/tsan/001.calls.json
 C "modes-1002/case/modes/msan/001.json" modes-1291/case/modes/tsan/001.json
 C "modes-1002/case/plan.json" modes-1291/case/plan.json
+C "facts-1021/note" modes-1291/note
 C "modes-1002/run" modes-1291/run
 C "buckfiles-1015/steps" modes-1291/steps
 C "buckfiles-1015/case/bin" oracle-1001/case/bin
@@ -6589,6 +6608,7 @@ C "symbols-1074/case/facts/001.json" symbols-1103/case/facts/005.json
 C "facts-1002/case/facts/001.json" symbols-1103/case/facts/007.json
 C "facts-1001/case/facts/002.json" symbols-1103/case/facts/008.json
 C "facts-1001/case/third_party" symbols-1103/case/third_party
+C "facts-1021/note" symbols-1103/note
 C "symbols-1035/run" symbols-1103/run
 C "buckfiles-1015/steps" symbols-1103/steps
 C "buckfiles-1015/case/bin" symbols-1157/case/bin
@@ -6876,8 +6896,8 @@ data 2
 2
 
 M 100644 inline facts-1021/case/out.json
-data 401
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline facts-1021/exit
 data 2
@@ -6888,8 +6908,8 @@ data 12
 d case/keys
 
 M 100644 inline facts-1021/work/1.err
-data 294
-rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 107
+rigor: internal error: InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer
 
 M 100644 inline facts-1021/work/1.exit
 data 2
@@ -7276,8 +7296,8 @@ data 2
 2
 
 M 100644 inline facts-1263/case/out.json
-data 497
-{"findings":[{"file":"a.c","line":2,"rule":"pragma","severity":"error","target":"//core:core","text":"GCC optimize","unit":"core.c.o"},{"file":"core/core.c","line":100000000000000000000,"name":"y.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"x.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline facts-1263/exit
 data 2
@@ -7287,16 +7307,13 @@ M 100644 inline facts-1263/unseen
 data 12
 d case/keys
 
+M 100644 inline facts-1263/work/1.err
+data 107
+rigor: internal error: InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer
+
 M 100644 inline facts-1263/work/1.exit
 data 2
-1
-
-M 100644 inline facts-1263/work/1.out
-data 447
-semantic-suppressions: FAIL (3 findings)
-  {"file":"a.c","line":2,"rule":"pragma","severity":"error","target":"//core:core","text":"GCC optimize","unit":"core.c.o"}
-  {"file":"core/core.c","line":100000000000000000000,"name":"y.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}
-  {"file":"core/core.c","line":3,"name":"x.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}
+2
 
 M 100644 inline facts-1284/case/out.json
 data 262
@@ -8264,8 +8281,8 @@ data 2
 2
 
 M 100644 inline modes-1002/case/out.json
-data 249
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.calls.json: not valid JSON: Invalid control character at: line 1 column 33 (char 32)"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1002/exit
 data 2
@@ -8276,8 +8293,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1002/work/1.err
-data 148
-rigor: internal error: InternalError: @CASE@/modes/release/000.calls.json: not valid JSON: Invalid control character at: line 1 column 33 (char 32)
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1002/work/1.exit
 data 2
@@ -8304,8 +8321,8 @@ data 2
 2
 
 M 100644 inline modes-1005/case/out.json
-data 187
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/san/000.json: bad kind '//app:app'"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1005/exit
 data 2
@@ -8316,8 +8333,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1005/work/1.err
-data 86
-rigor: internal error: InternalError: @CASE@/modes/san/000.json: bad kind '//app:app'
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1005/work/1.exit
 data 2
@@ -8384,8 +8401,8 @@ data 2
 2
 
 M 100644 inline modes-1016/case/out.json
-data 188
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/san/001.json: guards must be a list"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1016/exit
 data 2
@@ -8396,8 +8413,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1016/work/1.err
-data 87
-rigor: internal error: InternalError: @CASE@/modes/san/001.json: guards must be a list
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1016/work/1.exit
 data 2
@@ -8504,8 +8521,8 @@ data 2
 2
 
 M 100644 inline modes-1028/case/out.json
-data 237
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/001.calls.json: calls file is for '//lib:lib', its facts are for '//app:app'"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1028/exit
 data 2
@@ -8516,8 +8533,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1028/work/1.err
-data 136
-rigor: internal error: InternalError: @CASE@/modes/release/001.calls.json: calls file is for '//lib:lib', its facts are for '//app:app'
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1028/work/1.exit
 data 2
@@ -8566,8 +8583,8 @@ mode-divergence: FAIL (2 findings)
   {"file":"app/main.c","item":"core_add","item_kind":"call","line":7,"only_in":"release","rule":"mode-divergent-code","severity":"error","target":"//app:app","unit":"main.c.o"}
 
 M 100644 inline modes-1053/case/out.json
-data 210
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/001.json: undefined must be a list of valid names"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1053/exit
 data 2
@@ -8578,8 +8595,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1053/work/1.err
-data 109
-rigor: internal error: InternalError: @CASE@/modes/release/001.json: undefined must be a list of valid names
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1053/work/1.exit
 data 2
@@ -8766,8 +8783,8 @@ data 2
 2
 
 M 100644 inline modes-1090/case/out.json
-data 363
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/001.json: unit must be an object with exactly the keys ['attributes', 'data', 'defined', 'guards', 'identifiers', 'line_directives', 'mutable', 'name', 'pragmas', 'system_includes', 'undefined', 'weak']"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1090/exit
 data 2
@@ -8778,8 +8795,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1090/work/1.err
-data 262
-rigor: internal error: InternalError: @CASE@/modes/release/001.json: unit must be an object with exactly the keys ['attributes', 'data', 'defined', 'guards', 'identifiers', 'line_directives', 'mutable', 'name', 'pragmas', 'system_includes', 'undefined', 'weak']
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1090/work/1.exit
 data 2
@@ -8806,8 +8823,8 @@ data 2
 2
 
 M 100644 inline modes-1101/case/out.json
-data 244
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/001.calls.json: not valid JSON: Expecting ':' delimiter: line 1 column 41 (char 40)"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1101/exit
 data 2
@@ -8818,16 +8835,16 @@ data 12
 d case/keys
 
 M 100644 inline modes-1101/work/1.err
-data 143
-rigor: internal error: InternalError: @CASE@/modes/release/001.calls.json: not valid JSON: Expecting ':' delimiter: line 1 column 41 (char 40)
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1101/work/1.exit
 data 2
 2
 
 M 100644 inline modes-1103/case/out.json
-data 197
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.calls.json: units must be a list"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1103/exit
 data 2
@@ -8838,8 +8855,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1103/work/1.err
-data 96
-rigor: internal error: InternalError: @CASE@/modes/release/000.calls.json: units must be a list
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1103/work/1.exit
 data 2
@@ -8875,8 +8892,8 @@ mode-divergence: FAIL (9 findings)
   {"file":"core/core.h","item":"1","item_kind":"line-directive","line":3,"only_in":"san","rule":"mode-divergent-code","severity":"error","target":"//core:core","unit":"core.c.o"}
 
 M 100644 inline modes-1111/case/out.json
-data 182
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/san/001.json: bad kind [None]"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1111/exit
 data 2
@@ -8887,8 +8904,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1111/work/1.err
-data 81
-rigor: internal error: InternalError: @CASE@/modes/san/001.json: bad kind [None]
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1111/work/1.exit
 data 2
@@ -9135,8 +9152,8 @@ data 2
 2
 
 M 100644 inline modes-1174/case/out.json
-data 359
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/san/000.json: unit must be an object with exactly the keys ['attributes', 'data', 'defined', 'guards', 'identifiers', 'line_directives', 'mutable', 'name', 'pragmas', 'system_includes', 'undefined', 'weak']"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1174/exit
 data 2
@@ -9147,8 +9164,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1174/work/1.err
-data 258
-rigor: internal error: InternalError: @CASE@/modes/san/000.json: unit must be an object with exactly the keys ['attributes', 'data', 'defined', 'guards', 'identifiers', 'line_directives', 'mutable', 'name', 'pragmas', 'system_includes', 'undefined', 'weak']
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1174/work/1.exit
 data 2
@@ -9195,8 +9212,8 @@ data 2
 2
 
 M 100644 inline modes-1180/case/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/san/000.calls.json: not valid JSON: non-finite JSON number: Infinity"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1180/exit
 data 2
@@ -9207,8 +9224,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1180/work/1.err
-data 120
-rigor: internal error: InternalError: @CASE@/modes/san/000.calls.json: not valid JSON: non-finite JSON number: Infinity
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1180/work/1.exit
 data 2
@@ -9235,8 +9252,8 @@ data 2
 2
 
 M 100644 inline modes-1196/case/out.json
-data 201
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/san/001.json: deps must be a list of valid names"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1196/exit
 data 2
@@ -9247,8 +9264,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1196/work/1.err
-data 100
-rigor: internal error: InternalError: @CASE@/modes/san/001.json: deps must be a list of valid names
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1196/work/1.exit
 data 2
@@ -9275,8 +9292,8 @@ data 2
 2
 
 M 100644 inline modes-1204/case/out.json
-data 205
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/001.json: deps must be a list of valid names"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1204/exit
 data 2
@@ -9287,8 +9304,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1204/work/1.err
-data 104
-rigor: internal error: InternalError: @CASE@/modes/release/001.json: deps must be a list of valid names
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1204/work/1.exit
 data 2
@@ -9495,8 +9512,8 @@ data 2
 2
 
 M 100644 inline modes-1291/case/out.json
-data 238
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.calls.json: not valid JSON: Expecting value: line 1 column 125 (char 124)"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline modes-1291/exit
 data 2
@@ -9507,8 +9524,8 @@ data 12
 d case/keys
 
 M 100644 inline modes-1291/work/1.err
-data 137
-rigor: internal error: InternalError: @CASE@/modes/release/000.calls.json: not valid JSON: Expecting value: line 1 column 125 (char 124)
+data 111
+rigor: internal error: InternalError: @CASE@/modes/release/000.json: identifier must be a non-negative integer
 
 M 100644 inline modes-1291/work/1.exit
 data 2
@@ -11972,8 +11989,8 @@ data 2
 2
 
 M 100644 inline symbols-1103/case/out.json
-data 1879
-{"findings":[{"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//lib:lib"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/facts/001.json: data object size must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline symbols-1103/exit
 data 2
@@ -11983,27 +12000,13 @@ M 100644 inline symbols-1103/unseen
 data 12
 d case/keys
 
+M 100644 inline symbols-1103/work/1.err
+data 109
+rigor: internal error: InternalError: @CASE@/facts/001.json: data object size must be a non-negative integer
+
 M 100644 inline symbols-1103/work/1.exit
 data 2
-1
-
-M 100644 inline symbols-1103/work/1.out
-data 1552
-symbols: FAIL (14 findings)
-  {"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"}
-  {"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"}
-  {"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"}
-  {"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//lib:lib"}
-  {"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"}
-  {"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"}
-  {"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"}
-  {"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"}
-  {"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"}
-  {"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//app:app"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//app:free"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//app:small"}
-  {"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}
+2
 
 M 100644 inline symbols-1157/case/out.json
 data 193

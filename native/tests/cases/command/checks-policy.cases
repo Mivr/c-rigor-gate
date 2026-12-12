@@ -1085,6 +1085,10 @@ cast_module = ["//core:core"]
 [module."//core:core"]
 allow = ["memcpy"]
 
+M 100644 inline judged-policy-cast-module-list/note
+data 169
+A cast_module that is not a string is refused as not naming a listed module (#421). The gate at 64b6e93 ended in an exception that named no input for a list or a table.
+
 M 100644 inline judged-policy-cast-module-listed/case/policy/policy.toml
 data 89
 [global]
@@ -2738,6 +2742,7 @@ C "judged-appl-adapter-dep/steps" judged-policy-cast-module-number/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-cast-module-table/case/bin
 C "judged-appl-level-nan-negative/case/facts" judged-policy-cast-module-table/case/facts
 C "judged-appl-adapter-dep/case/third_party" judged-policy-cast-module-table/case/third_party
+C "judged-policy-cast-module-list/note" judged-policy-cast-module-table/note
 C "judged-policy-allow-duplicate/run" judged-policy-cast-module-table/run
 C "judged-appl-adapter-dep/steps" judged-policy-cast-module-table/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-deny-bad/case/bin
@@ -8734,8 +8739,8 @@ data 2
 2
 
 M 100644 inline judged-policy-cast-module-list/case/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] cast_module must name a listed module"},"status":"FAIL"}
 
 M 100644 inline judged-policy-cast-module-list/exit
 data 2
@@ -8746,8 +8751,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-cast-module-list/work/1.err
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 93
+rigor: internal error: InternalError: policy: [global] cast_module must name a listed module
 
 M 100644 inline judged-policy-cast-module-list/work/1.exit
 data 2
@@ -8794,8 +8799,8 @@ data 2
 2
 
 M 100644 inline judged-policy-cast-module-table/case/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] cast_module must name a listed module"},"status":"FAIL"}
 
 M 100644 inline judged-policy-cast-module-table/exit
 data 2
@@ -8806,8 +8811,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-cast-module-table/work/1.err
-data 58
-rigor: internal error: TypeError: unhashable type: 'dict'
+data 93
+rigor: internal error: InternalError: policy: [global] cast_module must name a listed module
 
 M 100644 inline judged-policy-cast-module-table/work/1.exit
 data 2

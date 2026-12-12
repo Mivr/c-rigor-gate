@@ -117,6 +117,10 @@ data 328
 M 100644 inline facts-document-float/case/facts/000.json
 data 3
 1.5
+M 100644 inline facts-document-float/note
+data 243
+A facts document that is not an object is refused by its shape (#421). The gate at 64b6e93 first tested whether "system_libs" was in it, which gave an exception for a number, null or boolean, and a substring or item test for a string or list.
+
 M 100644 inline facts-document-int/case/facts/000.json
 data 1
 5
@@ -176,6 +180,10 @@ data 320
 M 100644 inline facts-identifier-line-big/case/facts/000.json
 data 384
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": 1000000000000000000000000000000}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline facts-identifier-line-big/note
+data 162
+A line number of a facts file must be written without a sign and fit in a signed 64-bit integer (#421). The gate at 64b6e93 took -0 as 0 and kept larger numbers.
+
 M 100644 inline facts-identifier-line-bool/case/facts/000.json
 data 357
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": true}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -445,6 +453,7 @@ C "facts-attribute-keys/work" facts-document-float/work
 C "facts-attribute-keys/case/manifest.json" facts-document-int/case/manifest.json
 C "facts-attribute-keys/case/policy" facts-document-int/case/policy
 C "facts-attribute-keys/case/third_party" facts-document-int/case/third_party
+C "facts-document-float/note" facts-document-int/note
 C "facts-attribute-keys/run" facts-document-int/run
 C "facts-attribute-keys/work" facts-document-int/work
 C "facts-attribute-keys/case/manifest.json" facts-document-list-plain/case/manifest.json
@@ -455,11 +464,13 @@ C "facts-attribute-keys/work" facts-document-list-plain/work
 C "facts-attribute-keys/case/manifest.json" facts-document-list/case/manifest.json
 C "facts-attribute-keys/case/policy" facts-document-list/case/policy
 C "facts-attribute-keys/case/third_party" facts-document-list/case/third_party
+C "facts-document-float/note" facts-document-list/note
 C "facts-attribute-keys/run" facts-document-list/run
 C "facts-attribute-keys/work" facts-document-list/work
 C "facts-attribute-keys/case/manifest.json" facts-document-null/case/manifest.json
 C "facts-attribute-keys/case/policy" facts-document-null/case/policy
 C "facts-attribute-keys/case/third_party" facts-document-null/case/third_party
+C "facts-document-float/note" facts-document-null/note
 C "facts-attribute-keys/run" facts-document-null/run
 C "facts-attribute-keys/work" facts-document-null/work
 C "facts-attribute-keys/case/manifest.json" facts-document-string-plain/case/manifest.json
@@ -470,11 +481,13 @@ C "facts-attribute-keys/work" facts-document-string-plain/work
 C "facts-attribute-keys/case/manifest.json" facts-document-string/case/manifest.json
 C "facts-attribute-keys/case/policy" facts-document-string/case/policy
 C "facts-attribute-keys/case/third_party" facts-document-string/case/third_party
+C "facts-document-float/note" facts-document-string/note
 C "facts-attribute-keys/run" facts-document-string/run
 C "facts-attribute-keys/work" facts-document-string/work
 C "facts-attribute-keys/case/manifest.json" facts-document-true/case/manifest.json
 C "facts-attribute-keys/case/policy" facts-document-true/case/policy
 C "facts-attribute-keys/case/third_party" facts-document-true/case/third_party
+C "facts-document-float/note" facts-document-true/note
 C "facts-attribute-keys/run" facts-document-true/run
 C "facts-attribute-keys/work" facts-document-true/work
 C "facts-bad-utf8/case/facts/000.json" facts-duplicate-key/case/facts/000.json
@@ -577,6 +590,7 @@ C "facts-attribute-keys/case/facts/002.json" facts-identifier-line-negative-zero
 C "facts-attribute-keys/case/manifest.json" facts-identifier-line-negative-zero/case/manifest.json
 C "facts-attribute-keys/case/policy" facts-identifier-line-negative-zero/case/policy
 C "facts-attribute-keys/case/third_party" facts-identifier-line-negative-zero/case/third_party
+C "facts-identifier-line-big/note" facts-identifier-line-negative-zero/note
 C "facts-attribute-keys/run" facts-identifier-line-negative-zero/run
 C "facts-attribute-keys/work" facts-identifier-line-negative-zero/work
 C "facts-attribute-keys/case/facts/001.json" facts-identifier-name-number/case/facts/001.json
@@ -1096,24 +1110,24 @@ data 2
 2
 
 M 100644 inline facts-document-float/stderr
-data 75
-rigor: internal error: TypeError: argument of type 'float' is not iterable
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline facts-document-float/work/out.json
-data 182
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: argument of type 'float' is not iterable"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline facts-document-int/exit
 data 2
 2
 
 M 100644 inline facts-document-int/stderr
-data 73
-rigor: internal error: TypeError: argument of type 'int' is not iterable
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline facts-document-int/work/out.json
-data 180
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline facts-document-list-plain/exit
 data 2
@@ -1132,24 +1146,24 @@ data 2
 2
 
 M 100644 inline facts-document-list/stderr
-data 172
-rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline facts-document-list/work/out.json
-data 279
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline facts-document-null/exit
 data 2
 2
 
 M 100644 inline facts-document-null/stderr
-data 78
-rigor: internal error: TypeError: argument of type 'NoneType' is not iterable
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline facts-document-null/work/out.json
-data 185
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: argument of type 'NoneType' is not iterable"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline facts-document-string-plain/exit
 data 2
@@ -1168,24 +1182,24 @@ data 2
 2
 
 M 100644 inline facts-document-string/stderr
-data 172
-rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline facts-document-string/work/out.json
-data 279
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'system_libs', 'units']"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline facts-document-true/exit
 data 2
 2
 
 M 100644 inline facts-document-true/stderr
-data 74
-rigor: internal error: TypeError: argument of type 'bool' is not iterable
+data 157
+rigor: internal error: InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']
 
 M 100644 inline facts-document-true/work/out.json
-data 181
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: argument of type 'bool' is not iterable"},"status":"FAIL"}
+data 264
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: facts file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'units']"},"status":"FAIL"}
 
 M 100644 inline facts-duplicate-key/exit
 data 2
@@ -1325,15 +1339,15 @@ data 244
 
 M 100644 inline facts-identifier-line-big/exit
 data 2
-1
+2
 
-M 100644 inline facts-identifier-line-big/stdout
-data 40
-semantic-suppressions FAIL (1 findings)
+M 100644 inline facts-identifier-line-big/stderr
+data 103
+rigor: internal error: InternalError: @CASE@/facts/000.json: identifier must be a non-negative integer
 
 M 100644 inline facts-identifier-line-big/work/out.json
-data 252
-{"findings":[{"file":"core/core.c","line":1000000000000000000000000000000,"name":"asm","rule":"inline-asm","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+data 210
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline facts-identifier-line-bool/exit
 data 2
@@ -1361,15 +1375,15 @@ data 210
 
 M 100644 inline facts-identifier-line-negative-zero/exit
 data 2
-1
+2
 
-M 100644 inline facts-identifier-line-negative-zero/stdout
-data 40
-semantic-suppressions FAIL (1 findings)
+M 100644 inline facts-identifier-line-negative-zero/stderr
+data 101
+rigor: internal error: InternalError: @CASE@/facts/z.json: identifier must be a non-negative integer
 
 M 100644 inline facts-identifier-line-negative-zero/work/out.json
-data 216
-{"findings":[{"file":"core/core.c","line":0,"name":"asm","rule":"inline-asm","severity":"error","target":"//z:z","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":4,"units":4},"status":"FAIL"}
+data 208
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/z.json: identifier must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline facts-identifier-name-number/exit
 data 2

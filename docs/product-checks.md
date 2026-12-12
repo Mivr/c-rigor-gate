@@ -83,6 +83,7 @@ the toolchain's, of the output root nor of the cell stops the scan.
   (`unreadable nm line` or `unreadable nm symbol name`).
 
 The facts action fails the build if the compiler produced a different number of units than `srcs`.
+Every number of a facts file, line numbers, sizes and measures alike, is a non-negative integer written without a sign that fits in a signed 64-bit integer (below 2^63). A facts file with `-0` or a larger number is refused, like any other malformed facts file (#421).
 It is a plain cacheable action: unchanged inputs are a cache hit; a source edit that does not change the
 preprocessed text and the object is also a hit.
 

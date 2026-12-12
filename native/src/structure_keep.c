@@ -69,10 +69,7 @@ static struct json_value *kept_number(struct structure_keeper *keeper, const str
     if (value == NULL) {
         return NULL;
     }
-    if (value->digits.length > 0) {
-        return json_integer_from_digits(keeper->arena, kept_text(keeper, value->digits));
-    }
-    if (value->integer < 0 || value->integer >= KEEP_SMALL_NUMBERS) {
+    if (value->integer >= KEEP_SMALL_NUMBERS) {
         return json_integer(keeper->arena, value->integer);
     }
     struct json_value **slot = &keeper->numbers[value->integer];

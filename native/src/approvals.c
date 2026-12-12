@@ -31,12 +31,25 @@ static bool malformed(struct judge_context *context)
     return judge_internal_error(context, buffer_text(&message));
 }
 
+static bool not_text(struct judge_context *context, const char *key)
+{
+    struct buffer message;
+    buffer_start(&message, context->arena);
+    buffer_add_string(&message, malformed_prefix);
+    buffer_add_string(&message, key);
+    buffer_add_string(&message, " must be a string");
+    return judge_internal_error(context, buffer_text(&message));
+}
+
 static bool read_approval(struct judge_context *context, const struct json_value *item, struct approval *approval)
 {
     for (size_t i = 0; i < APPROVAL_FIELD_COUNT; i++) {
         struct json_value *value = NULL;
         if (!pyaccess_key(judge_access(context), item, approval_keys[i], &value)) {
             return malformed(context);
+        }
+        if (value->kind != JSON_STRING) {
+            return not_text(context, approval_keys[i]);
         }
         approval->fields[i] = value;
     }
@@ -98,6 +111,30 @@ bool approvals_load_resolved(struct judge_context *context, const char *path, st
     return judge_read_json(context, path, &document) && approvals_take_resolved(context, document, set);
 }
 
+static bool is_finding(const struct json_value *item)
+{
+    if (item->kind != JSON_OBJECT) {
+        return false;
+    }
+    const struct json_value *rule = json_get_literal(item, "rule");
+    const struct json_value *severity = json_get_literal(item, "severity");
+    return rule != NULL && rule->kind == JSON_STRING && severity != NULL && severity->kind == JSON_STRING;
+}
+
+static bool read_problems(struct judge_context *context, const struct json_value *document, struct approval_set *set)
+{
+    const struct json_value *problems = json_get_literal(document, "problems");
+    bool valid = problems->kind == JSON_ARRAY;
+    for (size_t i = 0; valid && i < problems->count; i++) {
+        valid = is_finding(problems->items[i]);
+    }
+    if (!valid) {
+        return judge_internal_error(context, text_of("approvals.resolved.json: problems must be a list of findings with a rule and a severity"));
+    }
+    set->problems = problems;
+    return true;
+}
+
 bool approvals_take_resolved(struct judge_context *context, const struct json_value *document, struct approval_set *set)
 {
     struct name_list keys = {resolved_keys, 3};
@@ -112,7 +149,7 @@ bool approvals_take_resolved(struct judge_context *context, const struct json_va
         return false;
     }
     index_by_scope(context->arena, set);
-    return pyaccess_items(judge_access(context), json_get_literal(document, "problems"), &set->problems);
+    return read_problems(context, document, set);
 }
 
 const struct approval *approvals_covering(const struct approval_set *set, const char *kind, struct text scope)
@@ -140,11 +177,8 @@ void approvals_stems_start(struct arena *arena, struct approval_stems *used, siz
 
 bool approvals_use(struct judge_context *context, struct approval_stems *used, const struct approval *approval)
 {
-    struct json_value *stem = approval->fields[APPROVAL_STEM];
-    if (!pyvalue_hashable(judge_access(context), stem)) {
-        return false;
-    }
-    used->items[used->count++] = stem;
+    (void)context;
+    used->items[used->count++] = approval->fields[APPROVAL_STEM];
     return true;
 }
 

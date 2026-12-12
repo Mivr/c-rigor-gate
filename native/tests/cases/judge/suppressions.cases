@@ -38,6 +38,10 @@ data 245
 M 100644 inline suppressions-approval-problems/case/gitfacts/gitfacts.json
 data 457
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "NOLINT"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [], "version": 1}
+M 100644 inline suppressions-approval-problems/note
+data 300
+Each field of a resolved approval (kind, scope, reason, repo_sha, stem) must be a string (#421). The gate at 64b6e93 took any JSON type: stems 1, 1.0 and true counted as one, a list stem ended in an exception that named no input, and an approval whose kind or scope was not a string was passed over.
+
 M 100644 inline suppressions-approvals-error/case/approvals.resolved.json
 data 43
 {"error": "x", "problems": [], "valid": []}
@@ -1733,16 +1737,16 @@ data 2
 2
 
 M 100644 inline suppressions-approval-problems/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline suppressions-approval-problems/unseen
 data 22
 d case/gitfacts/blobs
 
 M 100644 inline suppressions-approval-problems/work/out.json
-data 156
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"suppressions","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 203
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"suppressions","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline suppressions-approvals-error/exit
 data 2

@@ -81,6 +81,7 @@ bool facts_fail_text(const struct facts_reader *reader, struct text why);
 bool facts_fail_repr(const struct facts_reader *reader, const char *why, const struct json_value *value);
 bool facts_fail_with(const struct facts_reader *reader, const char *what, const char *why);
 bool facts_fail_path(const struct facts_reader *reader, const char *before, const char *after);
+bool facts_is_number(const struct json_value *value);
 bool facts_natural(const struct facts_reader *reader, struct json_value *value, const char *what, struct json_value **number);
 bool facts_strings(const struct facts_reader *reader, const struct json_value *value, const char *what, struct text_set *set);
 bool facts_label_strings(const struct facts_reader *reader, const struct json_value *value, const char *what, struct text_set *set);

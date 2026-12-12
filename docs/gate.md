@@ -106,7 +106,7 @@ informational `unexpected-test`.
 Old and new are flat TOML: a number or a list of strings per key. The spec has one table per key
 with `direction = "down" | "up" | "shrink"`. Rules: `ratchet-regressed`, `missing-key`,
 `unspecified-key` (key in new but not in spec), `bad-value`; `new-key` (no baseline yet) is
-informational. An approval of kind `ratchet` and scope `<file name of --new>:<key>` covers a
+informational. Two different keys that are written the same (a quoted `"r.a"` beside a nested `r.a`) are refused, exit 2 (#421). An approval of kind `ratchet` and scope `<file name of --new>:<key>` covers a
 `ratchet-regressed` finding only. The same kind, with the scope
 `<product>:baselines/<check>.toml:sha256:<sha256>`, signs one version of a product's shrink-only baseline in
 `rigor grade` ([baselines.md](baselines.md), #35). The kind is shared, so an approval counts for whichever command reads

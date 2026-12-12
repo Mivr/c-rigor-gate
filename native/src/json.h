@@ -6,6 +6,8 @@
 
 enum json_kind { JSON_NULL, JSON_FALSE, JSON_TRUE, JSON_INTEGER, JSON_FLOAT, JSON_STRING, JSON_ARRAY, JSON_OBJECT };
 
+enum json_flag { JSON_NEGATIVE_ZERO = 1 };
+
 struct json_value;
 
 struct json_member {
