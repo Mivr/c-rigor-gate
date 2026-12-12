@@ -674,7 +674,7 @@ pinned_image() {
   hex="${id#sha256:}"
   if ! verified_image "rigor-worker:${hex:0:12}" "$id" > /dev/null; then
     private="$(mktemp -d "${TMPDIR:-/tmp}/buck2-auto-image.XXXXXX")" || fail "cannot make a directory for the worker image"
-    url="https://github.com/Mivr/c-rigor-gate/releases/download/tools-worker-image-${hex:0:12}"
+    url="https://github.com/SimpleSoftwareOrg/c-rigor-gate/releases/download/tools-worker-image-${hex:0:12}"
     curl -fsSL --retry 3 --max-time 600 -o "$private/worker-image.tar.zst" "$url/worker-image.tar.zst" \
       && zstd -q -d -f -o "$private/worker-image.tar" "$private/worker-image.tar.zst" \
       && [ "$(saved_image_config "$private/worker-image.tar")" = "$id" ] \
