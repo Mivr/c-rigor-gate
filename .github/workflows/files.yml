@@ -1,5 +1,7 @@
 # selftest/files.sh on a GitHub-hosted runner, for main and for every branch of an agent, so each pull request head carries an independent
 # result `files` (docs/agents.md). The selftests that use Buck2, and the canary pack, need the remote-execution farm.
+# Where a job runs: the label in the repository variable CI_RUNNER (this repository's own self-hosted runners) for a push or a pull request
+# from this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, and always for a pull request from a fork.
 name: files
 on:
   push:
@@ -11,7 +13,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   files:
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Check out the pushed commit (plain git, no third-party action)
@@ -25,7 +29,9 @@ jobs:
     name: files green
     needs: [files]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green)
