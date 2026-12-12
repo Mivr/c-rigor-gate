@@ -796,10 +796,10 @@ tool say '.metadata.gate_metadata | [(.build, .structure, .["mode-divergence"], 
 echo "  toolchain: verified in the uncached grade, not verified (cached grade) in the warm one"
 # Each judge is an action: the same head again takes all of them from the cache, and an uncached grade runs every one.
 for name in warm uncached; do tool ran "$work/$name/tree" judge > "$work/$name.judges" || fail "which judges ran in the grade $name?"; done
-tool holds '. as [$warm, $uncached] | ($warm | length) == 23 and ($warm | keys) == ($uncached | keys)
+tool holds '. as [$warm, $uncached] | ($warm | length) == 24 and ($warm | keys) == ($uncached | keys)
   and ([$warm[][0] | text] | unique) == ["Cache"] and ([$uncached[][0] | text] | unique) == ["Re"]' "$work/warm.judges" "$work/uncached.judges" \
   || fail "a judge ran in the warm grade, or one did not run in the uncached grade"
-echo "  judges: 23 from the cache in the warm grade, 23 run in the uncached one"
+echo "  judges: 24 from the cache in the warm grade, 24 run in the uncached one"
 
 tool holds '. as [$nightly, $merge] | ["//core:core", "//util:util"] as $both | $nightly.metadata.gate_metadata.mutants as $n | $merge.metadata.gate_metadata.mutants as $m
     | $nightly.core.inputs.tier == "nightly" and $merge.core.inputs.tier == "merge" and ($nightly.core_sha256 | text) != ($merge.core_sha256 | text)
