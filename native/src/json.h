@@ -30,6 +30,7 @@ struct json_value {
 };
 
 struct json_value *json_new(struct arena *arena, enum json_kind kind);
+struct json_value *json_sized(struct arena *arena, enum json_kind kind, size_t capacity);
 struct json_value *json_boolean(struct arena *arena, bool truth);
 struct json_value *json_integer(struct arena *arena, long long number);
 struct json_value *json_float(struct arena *arena, double number);

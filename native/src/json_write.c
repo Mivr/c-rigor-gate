@@ -6,7 +6,7 @@
 #include <math.h>
 #include <stdlib.h>
 
-enum { ENCODER_DEPTH = 9997, SORT_KEY_DEPTH = 4, ESCAPED_RUN = 1024, LONGEST_ESCAPE = 12 };
+enum { ENCODER_DEPTH = 9997, SORT_KEY_DEPTH = 4, ESCAPED_RUN = 1024, LONGEST_ESCAPE = 12, SMALL_OBJECT = 16 };
 
 static bool write_value(struct buffer *out, const struct json_value *value, size_t depth, struct failure *failure);
 
@@ -143,15 +143,37 @@ static const struct json_member **sorted_members(struct arena *arena, const stru
     return sorted;
 }
 
+static void order_small(const struct json_value *object, unsigned char *order)
+{
+    for (size_t i = 0; i < object->count; i++) {
+        size_t place = i;
+        while (place > 0 && text_compare(object->members[order[place - 1]].key, object->members[i].key) > 0) {
+            order[place] = order[place - 1];
+            place--;
+        }
+        order[place] = (unsigned char)i;
+    }
+}
+
+static bool add_member(struct buffer *out, const struct json_member *member, size_t depth, struct failure *failure)
+{
+    add_string(out, member->key);
+    buffer_add_byte(out, ':');
+    return write_value(out, member->value, depth, failure);
+}
+
 static bool add_members(struct buffer *out, const struct json_value *object, size_t depth, struct failure *failure)
 {
-    const struct json_member **sorted = sorted_members(out->arena, object);
+    unsigned char order[SMALL_OBJECT];
+    const struct json_member **sorted = object->count > SMALL_OBJECT ? sorted_members(out->arena, object) : NULL;
+    if (sorted == NULL) {
+        order_small(object, order);
+    }
     buffer_add_byte(out, '{');
     for (size_t i = 0; i < object->count; i++) {
-        buffer_add_string(out, i > 0 ? "," : "");
-        add_string(out, sorted[i]->key);
-        buffer_add_byte(out, ':');
-        if (!write_value(out, sorted[i]->value, depth, failure)) {
+        const struct json_member *member = sorted != NULL ? sorted[i] : &object->members[order[i]];
+        buffer_add_string(out, i == 0 ? "" : ",");
+        if (!add_member(out, member, depth, failure)) {
             return false;
         }
     }
@@ -214,11 +236,12 @@ bool json_canonical_bytes(struct arena *arena, const struct json_value *value, s
     return written;
 }
 
-bool json_canonical_sort_key(struct arena *arena, const struct json_value *value, struct text *bytes, struct failure *failure)
+bool json_add_sort_key(struct buffer *out, const struct json_value *value, struct failure *failure)
 {
-    struct buffer out;
-    buffer_start(&out, arena);
-    bool written = canonical_bytes(&out, value, SORT_KEY_DEPTH, failure);
-    *bytes = buffer_text(&out);
-    return written;
+    return canonical_bytes(out, value, SORT_KEY_DEPTH, failure);
+}
+
+bool json_add_canonical(struct buffer *out, const struct json_value *value, struct failure *failure)
+{
+    return canonical_bytes(out, value, 0, failure);
 }

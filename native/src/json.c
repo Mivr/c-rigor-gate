@@ -15,6 +15,20 @@ struct json_value *json_new(struct arena *arena, enum json_kind kind)
     return value;
 }
 
+struct json_value *json_sized(struct arena *arena, enum json_kind kind, size_t capacity)
+{
+    struct json_value *value = json_new(arena, kind);
+    size_t element_size = kind == JSON_ARRAY ? sizeof *value->items : sizeof *value->members;
+    void *storage = capacity > 0 ? arena_allocate(arena, capacity * element_size) : NULL;
+    if (kind == JSON_ARRAY) {
+        value->items = storage;
+    } else {
+        value->members = storage;
+    }
+    value->capacity = capacity;
+    return value;
+}
+
 struct json_value *json_boolean(struct arena *arena, bool truth)
 {
     return json_new(arena, truth ? JSON_TRUE : JSON_FALSE);
@@ -50,6 +64,11 @@ static void grow(struct arena *arena, struct json_value *container, size_t eleme
 {
     size_t capacity = container->capacity == 0 ? JSON_FIRST_CAPACITY : container->capacity * 2;
     void *old = container->kind == JSON_ARRAY ? (void *)container->items : (void *)container->members;
+    size_t held = container->capacity * element_size;
+    if (container->capacity > 0 && arena_resize(arena, old, held, held + element_size)) {
+        container->capacity++;
+        return;
+    }
     void *fresh = arena_allocate(arena, capacity * element_size);
     if (container->count > 0) {
         memcpy(fresh, old, container->count * element_size);

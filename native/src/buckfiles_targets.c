@@ -25,11 +25,12 @@ static const char *const test_suffixes[] = {"", "_facts", "_facts_san", "_facts_
 void buck_finding(const struct buck_site *site, const char *rule, const char *key, const char *value)
 {
     struct arena *arena = site->walk->context->arena;
+    const struct gate_result *result = site->walk->context->result;
     struct json_value *finding = judge_finding(site->walk->context, rule, SEVERITY_ERROR);
-    json_put_literal(arena, finding, "path", json_string(arena, site->path));
-    json_put_literal(arena, finding, "line", json_integer(arena, (long long)site->line));
+    json_put_literal(arena, finding, "path", result_shared_text(arena, result, "path", site->path));
+    json_put_literal(arena, finding, "line", result_shared_integer(arena, result, "line", (long long)site->line));
     if (key != NULL) {
-        json_put_literal(arena, finding, key, json_literal(arena, value));
+        json_put_literal(arena, finding, key, result_shared_text(arena, result, key, text_of(value)));
     }
 }
 
