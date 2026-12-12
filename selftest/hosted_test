@@ -6,7 +6,9 @@
 #   3. Each job of selftests.yml runs a selftest of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
-#   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) has any to write.
+#   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) may name write: no other workflow
+#      has the word write anywhere, comments included (write-all too), and no escapes that could spell it. Fixed workflows check the rule
+#      both ways.
 # Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
@@ -51,9 +53,22 @@ listed() { # listed WORD LIST: WORD is a line of LIST
   grep -qxF -- "$1" <<< "$2"
 }
 
-guarded() { # guarded FILE: FILE sets its token's permissions at the top, and writes with them only if it is label.yml
+guarded() { # guarded FILE: FILE sets its token's permissions at the top, and has the word write, or escapes that could spell it, only if
+  # it is label.yml
   grep -q '^permissions:' "$1" || return 1
-  [ "${1##*/}" = label.yml ] || ! grep -q -E '(: *write\b|write-all)' "$1"
+  [ "${1##*/}" = label.yml ] && return 0
+  ! grep -q -w write "$1" && ! grep -q -E '\\[xuU]' "$1" && ! continued "$1"
+}
+
+continued() { # continued FILE: a line of FILE ends in a backslash outside a block scalar (| or >), where YAML could join two lines
+  awk 'BEGIN { block = -1 } { sub(/\r$/, ""); match($0, /^ */); indent = RLENGTH }
+    block >= 0 && ($0 ~ /^[[:space:]]*$/ || indent > block) { next }
+    { block = -1 } /\\$/ { found = 1 } /:[[:space:]]*[|>][-+0-9]*[[:space:]]*$/ { block = indent } END { exit !found }' "$1"
+}
+
+spelled() { # spelled TEXT: guarded passes a workflow that starts "permissions:TEXT"
+  printf 'permissions:%s\n' "$1" > "$scratch/spelled.yml"
+  guarded "$scratch/spelled.yml"
 }
 
 steps="$(lanes)" jobs="$(matrix)" farm="$(printf '%s\n' "${farm_only[@]}")"
@@ -72,7 +87,26 @@ for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" 
 check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
-  check "${file##*/}: permissions at the top, and none to write unless it is label.yml" guarded "$file"
+  check "${file##*/}: permissions at the top, and no word write unless it is label.yml" guarded "$file"
+done
+writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
+  $'\n  contents:\n    write' $'\n  contents: !!str write' $'\n  contents: &w write'
+  $' {}\nenv:\n  mode: &w write\njobs:\n  x:\n    permissions:\n      contents: *w'
+  $'\n  contents: >-\n    write' $' read-all # only label.yml may write'
+  $' {}\njobs: { x: { name: \'n #\', permissions: { contents: write }, runs-on: r } }'
+  $' {}\nenv: { a: \' #\', b: &w write }\njobs:\n  x:\n    permissions:\n      contents: *w'
+  $'\n  contents: "wr\\x69te"' $'\n  contents: "\\u0077rite"' $'\n  contents: "\\U00000077rite"' $'\n  contents: "wr\\\n    ite"'
+  $'\n  contents: "wr\\\r\n    ite"'
+  $' {}\njobs: { x: { name: \'"\', contents: "wr\\\n  ite" } }' $' {}\njobs: { x: { name: a"b, contents: "wr\\\n  ite" } }'
+  $' {}\njobs:\n  x:\n    steps:\n      - run: echo \\\n          done')
+reads=($'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}' $' read-all # only label.yml labels'
+  $' {}\njobs:\n  x:\n    steps:\n      - run: |\n          echo "$x" \\\n            done'
+  $' {}\njobs:\n  x:\n    steps:\n      - run: >-\n          a \\\n\n          b \\\n            c\n      - run: |+\n          d \\\n          e')
+for text in "${writes[@]}"; do
+  check "permissions:${text//$'\n'/ } is refused" eval '! spelled "$text"'
+done
+for text in "${reads[@]}"; do
+  check "permissions:${text//$'\n'/ } is allowed" spelled "$text"
 done
 echo "1..$number"
 [ "$failed" = 0 ]
