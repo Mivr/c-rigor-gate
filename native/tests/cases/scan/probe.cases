@@ -1226,6 +1226,10 @@ data 72252
 {"probe":"lex","text":"\n\\ \n#??/\nundef x//}y\tstatic\r//\u2028-\ufeff_Alignof<\u2003!\ru8\\\t\u000b\r\ndefine\u180e\\clang\f"}
 ]
 
+M 100644 inline lex/note
+data 929
+Three rows read error or warning followed by U+FEFF (request indexes 216, 224 and 325) as one identifier, so the line is no #error or #warning directive and its rest is not raw (#339). U+FEFF continues an identifier in clang's C17 mode (C11 Annex D.1, FE47-FFFD). Ubuntu clang version 18.1.3, clang -std=c17 -fsyntax-only on each text says, for 216: "2:10: warning: identifier contains Unicode character <U+FEFF> that is invisible in some environments [-Wunicode-zero-width]", "2:5: error: invalid preprocessing directive", "3:2: error: unterminated /* comment"; for 224: "3:15: warning: identifier contains Unicode character <U+FEFF> that is invisible in some environments [-Wunicode-zero-width]", "3:8: error: invalid preprocessing directive"; for 325: "5:5: error: invalid preprocessing directive", "5:16: warning: identifier contains Unicode character <U+FEFF> that is invisible in some environments [-Wunicode-zero-width]".
+
 M 100644 inline lex/run
 data 32
 "$BIN/scan-probe" requests.json
@@ -4044,7 +4048,7 @@ data 2
 0
 
 M 100644 inline lex/stdout
-data 89350
+data 89291
 []
 [["code","#error",1],["raw"," a /* b",1],["newline","\n",1]]
 [["code","#error",1],["raw","/*",1],["newline","\n",1]]
@@ -4261,7 +4265,7 @@ data 89350
 [["code","define\ufffd__has_\u2028defineconst42",1],["newline","\n",1],["code","## ifndef\tconst{ <:%:%:__attribute__\\u0020int\\u{20}",2]]
 [["code","__attribute__",1],["newline","\n",1],["code","0>\u000b",2]]
 [["code","L",1]]
-[["code","{static\u0085unionrigor_require",1],["newline","\n",1],["code","#\terror",2],["raw","\ufeff",2],["newline","\n",2],["code","<",3],["open","\n\n\n",3]]
+[["code","{static\u0085unionrigor_require",1],["newline","\n",1],["code","#\terror\ufeff",2],["newline","\n",2],["code","<",3],["open","\n\n\n",3]]
 [["code","0define\f-^\tstaticunion|\u2003return\f!\u3000",1],["newline","\n",1],["code","#",2],["newline","\n",2],["code","if __has_include (\u2028##if\\U0000003dnameifndef !typedef\u2028?__has_include\u0000",3],["newline","\n",4],["code","#\u180eimport<%>\ud83d\ude00_Alignof+\tif\\u{a#b%: return\u0085",5]]
 [["code","definerigor_requirechar\u2003",1],["literal","\"un__has_include\\N{SPACE}_Alignof\\u00U",2],["newline","\n",2],["code","embed\u2003->0\u2003)\\u00u8\u2003",3]]
 [["code","[defined dependency\\U0000003dU",1]]
@@ -4269,7 +4273,7 @@ data 89350
 [["literal","'x'",1],["newline","\n",1],["code","%:",2],["newline","\n",2],["newline","\n",3],["code","#\u2028include\u0000",4],["open","",5]]
 [["code",",\\U0000003d",1],["comment","",1]]
 [["code","|\\u0020",1],["newline","\n",1],["code","\u2003#\u001c\t12\u4e2d\u3000<ifndef\\u00error\u00e9include",2],["newline","\n",3],["code","__has_include{\u00a0%:%:\u00e9*__has_include_next-\u2028",4],["newline","\n",4],["code","\u0660#",5],["newline","\n",5],["code","define x\t<rigor_require->]&[\tint*/\u0085clang",7],["newline","\n",7],["code","__attribute__\u0000+clang",8],["comment","",9]]
-[["code","*/\u00a0a.h\\u{20}42\u2028",1],["newline","\n",1],["newline","\n",2],["code","\u180e#\u2028warning",3],["raw","\ufeff//->\u000bdefined\\u{a#bL\f.0x1p+3enum\u00e9clangembed",3],["newline","\n",3],["code","^",4]]
+[["code","*/\u00a0a.h\\u{20}42\u2028",1],["newline","\n",1],["newline","\n",2],["code","\u180e#\u2028warning\ufeff",3],["comment","",3],["newline","\n",3],["code","^",4]]
 [["code","defined__has_Luniondependency\u0660= warning :\u0000<%\ufffdvoid\u2003enumx",1],["comment","\n",3],["code"," name\t;\u00e9",4],["newline","\n",4],["code","\u000b\u000b#\u001c\u2028__include_macros",5],["comment","",5],["newline","\n",5],["code","extern+\u00a0enum\u001c-",6],["newline","\n",6]]
 [["code","ifndef%:%: void",1],["newline","\n",1],["code","%>\u0660__has_include\u3000u8\u2003pragmaify/\u000benum<% !rigor_require\\u0020sizeofif\\u00201e&",2],["newline","\n",5],["code"," %:",6],["newline","\n",6],["code","include_next",8],["literal","\"name(\ufffd",8]]
 [["code","-> __has_",1],["newline","\n",1],["code","name",2],["newline","\n",2],["code","U\u00e9x\u3000<%:\\u{a#b",3],["newline","\n",3],["code","\u00e9#\u0085",4],["newline","\n",4],["code","if __has_include (\t\\N{SPACE}",5],["comment","",5],["newline","\n",5],["code","0x1p+3\u2003+\t_\u3000|\u0000rigor_require",6],["literal","\"/*\u00a0embed\u2028:>struct\\\u001c\"",6],["code","un\u0000}\t$rigor_requirey\\u0020",7]]
@@ -4370,7 +4374,7 @@ data 89350
 [["code","&",1],["literal","\"c\"",2],["code","\u00a0struct\u001c42\\u00__has_include_next\u0000*\u000b<:& defined?\\u{a#b_\u00a0__has_embed\u0000include_next^*import",2],["newline","\n",2],["code","\ud83d\ude00",3],["newline","\n",3],["code","#pragma\\u0020\u0085",4],["literal","\"undef",4],["newline","\n",4],["code","\u4e2d#import\t",5],["comment","",5]]
 [["code","int\u2003",1],["literal","\"c\"",1],["code","Lintrigor_require\\u0020import\ufffdunion\u0000include_next-*/",1],["newline","\n",1],["code","#",2],["newline","\n",2],["code","error\\u{20}%:42{\\U0000003d",3],["newline","\n",3],["code","\u0660#warning\u0085\u3000<%:%:",4],["newline","\n",4],["code","/",5],["newline","\n",5]]
 [["code","__has_include\u00e9a.hextern\\N{SPACE}ifndef\ud83d\ude00",1],["newline","\n",1],["code","#pragma\u4e2d\u2003",3],["comment","",3],["newline","\n",3],["comment","",4],["newline","\n",9],["newline","\n",10],["code","#import\ufffd\\N{SPACE}",11],["comment","",11],["code","<%\\N{SPACE}define",11],["newline","\n",11],["code","clang\u00e9:\u2028",12],["literal","\"un{\u4e2d",12]]
-[["code","dependency1 42",1],["newline","\n",1],["code","char%>",2],["newline","\n",2],["code","__include_macros\u0660a.h+\u00e9",3],["literal","\"c\"",3],["code","\ufffd(\u000binclude_next\\N{SPACE}_Alignof\u0660u8 _Alignof",3],["newline","\n",3],["code","\u2028\\u{20}#pragma\\u0020",4],["literal","\"0",4],["newline","\n",4],["code","#\u180e\\u{20}error",5],["raw","\ufeff \"0] ",5]]
+[["code","dependency1 42",1],["newline","\n",1],["code","char%>",2],["newline","\n",2],["code","__include_macros\u0660a.h+\u00e9",3],["literal","\"c\"",3],["code","\ufffd(\u000binclude_next\\N{SPACE}_Alignof\u0660u8 _Alignof",3],["newline","\n",3],["code","\u2028\\u{20}#pragma\\u0020",4],["literal","\"0",4],["newline","\n",4],["code","#\u180e\\u{20}error\ufeff ",5],["literal","\"0] ",5]]
 [["newline","\n",1],["code","\u2003\\u00#\u4e2d\\u002012",2],["literal","\"u8__has_\u0085sys/b.h\u0660U>\ud83d\ude00dependency\u00e9u8\\u{a#b_ a.h\ufffdx\t&\\u{20}0\\u{20}",2],["newline","\n",3],["code","\u0085%:\\u00undef x\\u00",4],["comment","",4],["newline","\n",4],["code",")<:\ufeffname\\u00_Alignof\u000b.\\u00:",5],["newline","\n",5],["code","pragma\\u{20}[\\u{a#basm\u4e2d?\\u{20}!",6],["newline","\n",6],["newline","\n",7],["newline","\n",8],["code","#\\u{a#b\u180eembed",9],["newline","\n",9],["code","<embed\ufffd42<: 1\u2028??\ud83d\ude00",10]]
 [["code","ifndefdefined\ufeff",1],["newline","\n",1],["code","\u001c#\ufeffpragma",2],["comment","\n",2],["code","\u00e9/",3],["newline","\n",3],["code",";\t^;\u00e9asm\u000b",4],["newline","\n",4],["code"," #__include_macros\u0000",5],["literal","\"*[\\u{a#bembed?\ud83d\ude00",5],["newline","\n",6],["code"," %:include_next\u0660\u180e",7],["literal","\"struct(\ufffdembed'__has_embed\u4e2d",7]]
 [["code","~\u0000",1],["newline","\n",1],["code","\u180e# undef x",3],["literal","\"extern",3],["newline","\n",3],["code","\ufffd#\u001c__include_macros<warning\ufffd0x1p+3\u0000_Alignof\ud83d\ude00__has_include\\u{20}>\u2003y\\U0000003du8u\f",4]]
