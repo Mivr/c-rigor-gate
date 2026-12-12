@@ -1191,6 +1191,10 @@ M 100644 inline judged-policy-nested-494/case/policy/policy.toml
 data 994
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline judged-policy-nested-494/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline judged-policy-no-deny/case/policy/policy.toml
 data 64
 [global]
@@ -2907,6 +2911,7 @@ C "judged-appl-adapter-dep/case/bin" judged-policy-ram-budget-empty-tables-492/c
 C "judged-appl-level-nan-negative/case/facts" judged-policy-ram-budget-empty-tables-492/case/facts
 C "judged-policy-ram-budget-bad-utf8/case/policy/policy.toml" judged-policy-ram-budget-empty-tables-492/case/policy/policy.toml
 C "judged-appl-adapter-dep/case/third_party" judged-policy-ram-budget-empty-tables-492/case/third_party
+C "judged-policy-nested-494/note" judged-policy-ram-budget-empty-tables-492/note
 C "judged-policy-allow-duplicate/run" judged-policy-ram-budget-empty-tables-492/run
 C "judged-appl-adapter-dep/steps" judged-policy-ram-budget-empty-tables-492/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-ram-budget-keys/case/bin
@@ -3050,6 +3055,7 @@ C "judged-appl-adapter-dep/steps" judged-struct-policy-directory/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-policy-tables-330/case/bin
 C "judged-struct-duplicate-definition/case/plan.json" judged-struct-policy-tables-330/case/plan.json
 C "judged-appl-adapter-dep/case/structure" judged-struct-policy-tables-330/case/structure
+C "judged-policy-nested-494/note" judged-struct-policy-tables-330/note
 C "judged-struct-binary-same-main/run" judged-struct-policy-tables-330/run
 C "judged-appl-adapter-dep/steps" judged-struct-policy-tables-330/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-recursion-binaries/case/bin
@@ -9014,8 +9020,8 @@ data 2
 2
 
 M 100644 inline judged-policy-nested-494/case/out.json
-data 216
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']"},"status":"FAIL"}
+data 221
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline judged-policy-nested-494/exit
 data 2
@@ -9026,8 +9032,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-nested-494/work/1.err
-data 109
-rigor: internal error: InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline judged-policy-nested-494/work/1.exit
 data 2
@@ -9454,8 +9460,8 @@ data 2
 2
 
 M 100644 inline judged-policy-ram-budget-empty-tables-492/case/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline judged-policy-ram-budget-empty-tables-492/exit
 data 2
@@ -9466,8 +9472,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-ram-budget-empty-tables-492/work/1.err
-data 110
-rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline judged-policy-ram-budget-empty-tables-492/work/1.exit
 data 2
@@ -10260,8 +10266,8 @@ data 2
 2
 
 M 100644 inline judged-struct-policy-tables-330/case/out.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline judged-struct-policy-tables-330/exit
 data 2
@@ -10273,8 +10279,8 @@ d case/keys
 d case/tree
 
 M 100644 inline judged-struct-policy-tables-330/work/1.err
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline judged-struct-policy-tables-330/work/1.exit
 data 2

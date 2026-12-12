@@ -27,7 +27,7 @@ static bool call_ssh_keygen(struct signing signing, const struct ssh_words *word
         count++;
     }
     const char *const environment[] = {"LC_ALL=C", NULL};
-    struct child_call call = {arguments, count, 1, environment, &input, SSH_TIMEOUT_SECONDS, NULL, 0};
+    struct child_call call = {arguments, count, environment, &input, SSH_TIMEOUT_SECONDS, NULL, 0};
     return child_run_or_refuse(signing.arena, &call, result, signing.failure);
 }
 
@@ -132,7 +132,7 @@ bool signatures_sign_verdict(struct signing signing, const char *key, const char
 {
     const struct text arguments[] = {text_of("ssh-keygen"), text_of("-Y"), text_of("sign"), text_of("-n"),
                                      text_of(signatures_verdict_namespace), text_of("-f"), text_of(key), text_of(path)};
-    struct child_call call = {.arguments = arguments, .count = sizeof arguments / sizeof arguments[0], .native_from = sizeof arguments / sizeof arguments[0],
+    struct child_call call = {.arguments = arguments, .count = sizeof arguments / sizeof arguments[0],
                               .timeout_seconds = SSH_TIMEOUT_SECONDS};
     struct child_result result;
     if (!child_run_or_refuse(signing.arena, &call, &result, signing.failure)) {

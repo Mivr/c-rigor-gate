@@ -6,8 +6,6 @@
 #include "pyrepr.h"
 #include "results.h"
 
-#include <string.h>
-
 static bool fail_path(struct judge_context *context, const char *before, const char *path, const char *after)
 {
     struct buffer message;
@@ -28,9 +26,6 @@ static bool read_ids(struct judge_context *context, const char *path, struct jso
     }
     if (json_parse(context->arena, bytes, document, &inner)) {
         return true;
-    }
-    if (strcmp(inner.kind, "RecursionError") == 0) {
-        return failure_raise(context->failure, inner.kind, inner.message);
     }
     struct buffer message;
     buffer_start(&message, context->arena);

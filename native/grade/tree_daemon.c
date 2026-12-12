@@ -45,7 +45,7 @@ bool tree_buck_run(const struct grading *grading, const struct buck_call *buck, 
     memcpy(words, before, sizeof before);
     memcpy(words + BEFORE, buck->words, buck->count * sizeof *words);
     struct tree_limits limits = tree_limits(text_is(grading->options.tier, "merge"));
-    struct child_call call = {words, BEFORE + buck->count, 0, NULL, NULL, limits.longest_seconds, event_log_of(grading, buck), limits.quiet_seconds};
+    struct child_call call = {words, BEFORE + buck->count, NULL, NULL, limits.longest_seconds, event_log_of(grading, buck), limits.quiet_seconds};
     return child_run_or_refuse(grading->arena, &call, result, grading->failure);
 }
 
@@ -164,7 +164,7 @@ static bool ask_to_stop(const struct grading *grading, const char *tree)
 {
     struct text words[] = {text_of("env"), text_of("--chdir"), text_of(grading_path(grading, tree)), text_of("bash"),
                            text_of(tree_buck(grading, tree)), text_of("kill")};
-    struct child_call call = {words, sizeof words / sizeof words[0], 0, NULL, NULL, KILL_SECONDS, NULL, 0};
+    struct child_call call = {words, sizeof words / sizeof words[0], NULL, NULL, KILL_SECONDS, NULL, 0};
     struct child_result result;
     struct failure ignored;
     failure_clear(&ignored);

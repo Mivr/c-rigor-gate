@@ -6,8 +6,6 @@
 
 #include <string.h>
 
-enum witness_frames { LISTED_FRAMES = 2 };
-
 static bool filter_modules(struct witness_plan *plan, const struct label_filter *filter)
 {
     struct planned_modules *modules = &plan->base.modules;
@@ -161,7 +159,7 @@ static bool open_witness(struct judge_context *context, struct witness_plan *pla
 {
     memset(plan, 0, sizeof *plan);
     return mutants_open_plan(context, &plan->base) && read_head(context, &plan->head) &&
-           mutants_listed(context, LISTED_FRAMES, &plan->listed) && witness_modules(plan);
+           mutants_listed(context, &plan->listed) && witness_modules(plan);
 }
 
 bool mutants_witness_planned(struct judge_context *context, struct planned_modules *modules)

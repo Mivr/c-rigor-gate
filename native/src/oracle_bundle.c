@@ -105,7 +105,7 @@ static bool produced_from(struct oracle_run *run, const struct json_value *docum
            fail(run, "produced_from must be 40 lowercase hex");
 }
 
-static bool parse_manifest(struct bundle_load *load, struct toml_input input)
+static bool parse_manifest(struct bundle_load *load, struct text input)
 {
     struct oracle_run *run = load->run;
     struct json_value *document = NULL;
@@ -239,11 +239,11 @@ static bool load_traces(struct bundle_load *load)
     return true;
 }
 
-bool oracle_load_bundle(struct oracle_run *run, const char *path, size_t extra_frames)
+bool oracle_load_bundle(struct oracle_run *run, const char *path)
 {
     struct arena *arena = run->context->arena;
     struct bundle_load load = {run, {run->context, "oracle bundle: ", "", false}, NULL, NULL, 0};
-    struct toml_input input = {{"", 0}, extra_frames};
+    struct text input = {"", 0};
     if (path == NULL) {
         return true;
     }
@@ -251,11 +251,11 @@ bool oracle_load_bundle(struct oracle_run *run, const char *path, size_t extra_f
     load.root = directory_join(arena, path, text_of(files_name));
     if (!require_directory(&load, path, buffer_wrapped(arena, "oracle bundle is not a directory (or is a symlink): ", text_of(path), "")) ||
         !check_entries(&load, path) ||
-        !bundle_read_regular(&load.reader, directory_join(arena, path, text_of(manifest_name)), &input.bytes) ||
+        !bundle_read_regular(&load.reader, directory_join(arena, path, text_of(manifest_name)), &input) ||
         !parse_manifest(&load, input) || !require_directory(&load, load.root, text_of("oracle bundle: files is not a directory"))) {
         return false;
     }
-    run->bundle_sha = sha256_text(arena, input.bytes);
+    run->bundle_sha = sha256_text(arena, input);
     return check_files(&load) && load_traces(&load);
 }
 

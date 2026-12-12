@@ -20,14 +20,14 @@ static bool raise_problem(struct arena *arena, const char *name, const struct fa
 
 bool toml_file_load(struct arena *arena, const struct toml_file *file, struct json_value **document, struct failure *failure)
 {
-    struct toml_input input = {{"", 0}, file->extra_frames};
+    struct text input = {"", 0};
     struct failure inner;
     failure_clear(&inner);
-    if (!file_read(arena, file->path, &input.bytes, failure)) {
+    if (!file_read(arena, file->path, &input, failure)) {
         return false;
     }
-    if (!utf8_require_valid(arena, input.bytes, &inner)) {
+    if (!utf8_require_valid(arena, input, &inner)) {
         return failure_raise(failure, "InternalError", buffer_wrapped(arena, "", text_of(file->path), ": not UTF-8"));
     }
-    return toml_parse_deeper(arena, input, document, &inner) || raise_problem(arena, file->name, &inner, failure);
+    return toml_parse(arena, input, document, &inner) || raise_problem(arena, file->name, &inner, failure);
 }

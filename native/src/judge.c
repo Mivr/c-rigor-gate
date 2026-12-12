@@ -34,11 +34,11 @@ bool judge_read_json(struct judge_context *context, const char *path, struct jso
            json_parse(context->arena, bytes, document, context->failure);
 }
 
-bool judge_read_toml(struct judge_context *context, const char *path, size_t extra_frames, struct json_value **document)
+bool judge_read_toml(struct judge_context *context, const char *path, struct json_value **document)
 {
-    struct toml_input input = {{"", 0}, extra_frames};
-    return file_read(context->arena, path, &input.bytes, context->failure) &&
-           toml_parse_deeper(context->arena, input, document, context->failure);
+    struct text input = {"", 0};
+    return file_read(context->arena, path, &input, context->failure) &&
+           toml_parse(context->arena, input, document, context->failure);
 }
 
 struct pyaccess judge_access(const struct judge_context *context)

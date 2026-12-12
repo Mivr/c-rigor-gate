@@ -1,6 +1,7 @@
 #include "toml_reader.h"
 
 #include "buffer.h"
+#include "document_limits.h"
 #include "pyrepr.h"
 #include "utf8.h"
 
@@ -53,13 +54,18 @@ bool toml_unsupported(struct toml_reader *reader, const char *what)
     return failure_raise(reader->failure, "NotImplementedError", buffer_text(&out));
 }
 
-bool toml_frames_fit(struct toml_reader *reader, size_t needed)
+bool toml_refuse_depth(struct failure *failure)
 {
-    enum { PYTHON_FRAME_BUDGET = 991 };
-    if (reader->python_frames + needed <= PYTHON_FRAME_BUDGET) {
-        return true;
+    return failure_raise(failure, "TOMLDecodeError", text_of("Nesting deeper than 256 levels"));
+}
+
+bool toml_nest_deeper(struct toml_reader *reader)
+{
+    if (reader->depth >= TOML_DEPTH_LIMIT) {
+        return toml_refuse_depth(reader->failure);
     }
-    return failure_raise(reader->failure, "RecursionError", text_of("maximum recursion depth exceeded"));
+    reader->depth++;
+    return true;
 }
 
 int toml_peek(const struct toml_reader *reader, size_t ahead)
@@ -147,7 +153,7 @@ bool toml_skip_array_space(struct toml_reader *reader)
             reader->offset++;
         }
         bool comment = toml_peek(reader, 0) == '#';
-        if (comment && !(toml_frames_fit(reader, TOML_COMMENT_FRAMES) && toml_skip_comment(reader))) {
+        if (comment && !toml_skip_comment(reader)) {
             return false;
         }
         if (reader->offset == before) {

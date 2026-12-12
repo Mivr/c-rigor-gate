@@ -12,7 +12,7 @@ static struct sim_run *read_run(const struct grading *grading, struct planner *p
     planner_open(grading, "sim", planner);
     struct sim_run *run = sim_start(&planner->context);
     if (run == NULL || !sim_load_salt(run, product_files_salt(grading)) ||
-        !sim_load_policy(run, grading_beside_product(grading, "policy.toml"), 0)) {
+        !sim_load_policy(run, grading_beside_product(grading, "policy.toml"))) {
         return NULL;
     }
     run->tier = text_is(grading->options.tier, "merge") ? SIM_MERGE : SIM_NIGHTLY;

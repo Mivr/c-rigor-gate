@@ -8,8 +8,6 @@
 
 #include <string.h>
 
-enum { CONFIG_FRAMES = 2, BASELINE_FRAMES = 2 };
-
 const char *const decoupling_levels[LEVEL_COUNT] = {"unit", "integration", "simulation", "unleveled"};
 
 struct head_files {
@@ -27,7 +25,7 @@ static bool read_head(void *state, struct text path, struct text *bytes)
 static bool load_config(struct decoupling_run *run, const char *path)
 {
     struct judge_context *context = run->context;
-    struct decoupling_files files = {path, judge_optional_path(context, "architecture"), CONFIG_FRAMES};
+    struct decoupling_files files = {path, judge_optional_path(context, "architecture")};
     return decoupling_config_load(context->arena, &files, &run->config, context->failure);
 }
 
@@ -77,7 +75,7 @@ static bool judge_rules(struct decoupling_run *run)
     }
     decoupling_judge_tests(run);
     decoupling_judge_contracts(run);
-    return decoupling_judge_baseline(run, judge_optional_path(run->context, "baseline"), BASELINE_FRAMES);
+    return decoupling_judge_baseline(run, judge_optional_path(run->context, "baseline"));
 }
 
 static bool put_sha(struct judge_context *context, struct json_value *finding, const char *key, const char *path)

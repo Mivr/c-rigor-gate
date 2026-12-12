@@ -91,7 +91,7 @@ static bool check_modules(struct judge_context *context, const struct json_value
     return true;
 }
 
-static bool parse_manifest(struct judge_context *context, struct toml_input input, struct witness_bundle *bundle)
+static bool parse_manifest(struct judge_context *context, struct text input, struct witness_bundle *bundle)
 {
     struct json_value *document = NULL;
     struct name_list keys = {top_keys, TOP_KEY_COUNT};
@@ -158,12 +158,12 @@ static bool walk_files(const struct bundle_reader *reader, const char *directory
 bool witness_bundle_load(struct judge_context *context, struct bundle_source source, struct witness_bundle *bundle)
 {
     struct bundle_reader reader = {context, "witness bundle: ", "files/", true};
-    struct toml_input input = {{"", 0}, source.extra_frames};
+    struct text input = {"", 0};
     if (!check_root(&reader, source.directory) ||
-        !bundle_read_regular(&reader, directory_join(context->arena, source.directory, text_of("witness.toml")), &input.bytes) ||
+        !bundle_read_regular(&reader, directory_join(context->arena, source.directory, text_of("witness.toml")), &input) ||
         !parse_manifest(context, input, bundle)) {
         return false;
     }
-    bundle->manifest = input.bytes;
+    bundle->manifest = input;
     return walk_files(&reader, directory_join(context->arena, source.directory, text_of("files")), &bundle->files);
 }

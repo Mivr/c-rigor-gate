@@ -43,7 +43,7 @@ bool bundle_label_pattern(struct arena *arena, struct regex *label)
     return regex_compile(arena, "//[A-Za-z0-9_./+-]*:[A-Za-z0-9_.+-]+", label);
 }
 
-bool bundle_parse_toml(struct judge_context *context, const char *name, struct toml_input input, struct json_value **document)
+bool bundle_parse_toml(struct judge_context *context, const char *name, struct text input, struct json_value **document)
 {
     struct toml_wrap wrap = {name, " is not valid UTF-8 TOML: ", true};
     return grade_policy_toml(context, &wrap, input, document);
@@ -252,7 +252,7 @@ static bool parse_targets(struct judge_context *context, const struct json_value
     return unique_ids(context, bundle);
 }
 
-static bool parse_manifest(struct judge_context *context, struct toml_input input, struct perf_bundle *bundle)
+static bool parse_manifest(struct judge_context *context, struct text input, struct perf_bundle *bundle)
 {
     struct json_value *document = NULL;
     return bundle_parse_toml(context, "perf.toml", input, &document) && check_top(context, document, bundle) &&
@@ -326,7 +326,6 @@ bool perf_bundle_load(struct judge_context *context, struct bundle_source source
     if (manifest == NULL) {
         return bundle_fail(&reader, "missing perf.toml", text_of(""));
     }
-    struct toml_input input = {manifest->data, source.extra_frames};
     bundle->manifest = manifest->data;
-    return parse_manifest(context, input, bundle) && match_files(&reader, bundle);
+    return parse_manifest(context, manifest->data, bundle) && match_files(&reader, bundle);
 }

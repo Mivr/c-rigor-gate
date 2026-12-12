@@ -16,7 +16,7 @@ static bool load_map(const struct grading *grading, struct impl_map *map)
 {
     struct planner planner;
     struct json_value *document = NULL;
-    const struct grade_policy_source source = {grading_beside_product(grading, "policy.toml"), 0};
+    const char *source = grading_beside_product(grading, "policy.toml");
     planner_open(grading, "witness-tests", &planner);
     return (grade_policy_load(&planner.context, source, &document) && witness_impl_map(&planner.context, document, map)) ||
            raise_planner(grading, &planner);
@@ -112,7 +112,7 @@ bool witness_files_read_role(struct grading *grading)
     struct text role;
     planner_open(grading, "witness-tests", &planner);
     planner_give(&planner, "task", grading->sources.task);
-    if (!role_judge_role(&planner.context, 0, &role)) {
+    if (!role_judge_role(&planner.context, &role)) {
         return raise_planner(grading, &planner);
     }
     grading->is_test_author = text_is(role, "test-author");

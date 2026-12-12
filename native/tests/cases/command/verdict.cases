@@ -6342,8 +6342,8 @@ data 12
 d case/keys
 
 M 100644 inline result-deep/work/1.err
-data 122
-rigor: internal error: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+data 146
+rigor: internal error: InternalError: @CASE@/results/a.json is not valid JSON: Nesting deeper than 10000 levels: line 1 column 10001 (char 10000)
 
 M 100644 inline result-deep/work/1.exit
 data 2
