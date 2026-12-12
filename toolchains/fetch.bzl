@@ -59,6 +59,16 @@ fetched_zip_tree = rule(
     attrs = _ATTRS,
 )
 
+def _fetched_deb_tree_impl(ctx: AnalysisContext) -> list[Provider]:
+    return _unpack(ctx, _download(ctx, "archive.deb"), "deb", 0)
+
+# A Debian package (.deb): the members of its data.tar.xz, named as that tar names them (`./usr/lib/...`). The shared libraries that a pinned
+# tool needs at run time and a bare image lacks (libxml2 and ICU for ld.lld), from the release family of the sysroot.
+fetched_deb_tree = rule(
+    impl = _fetched_deb_tree_impl,
+    attrs = _ATTRS,
+)
+
 # ---------------------------------------------------------------------------
 # Verified reuse (T030). `--uncached` grades pass --no-remote-cache, which would re-run the
 # 120 s `tar` of `fetched_tree`. Instead the grader first builds `tree_ref` (cache allowed: the
