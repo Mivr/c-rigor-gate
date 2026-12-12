@@ -49,8 +49,9 @@ it holds a single quote and no double quote. A backslash and the quote get a bac
 characters. These are written as `\xHH`, `\uHHHH` or `\UHHHHHHHH`:
 - the C1 controls and the no-break space, U+0080 to U+00A0, and the soft hyphen U+00AD;
 - the other spaces: U+1680, U+2000 to U+200A, U+202F, U+205F and U+3000;
-- the zero-width and direction characters: U+061C, U+180E, U+200B to U+200F, U+202A to U+202E, U+2060 to U+206F, U+FEFF, U+FFF9 to
-  U+FFFB, and the tags U+E0000 to U+E007F;
+- the zero-width, filler and direction characters and the variation selectors: U+034F, U+061C, U+115F and U+1160, U+17B4 and U+17B5,
+  U+180B to U+180F, U+200B to U+200F, U+202A to U+202E, U+2060 to U+206F, U+3164, U+FE00 to U+FE0F, U+FEFF, U+FFA0, U+FFF0 to U+FFFB,
+  U+1BCA0 to U+1BCA3, U+1D173 to U+1D17A, and the tags and the rest of their block U+E0000 to U+E0FFF;
 - the line and paragraph separators U+2028 and U+2029;
 - the surrogates U+D800 to U+DFFF, the non-characters U+FDD0 to U+FDEF and the last two code points of every plane (U+FFFE and U+FFFF to
   U+10FFFE and U+10FFFF), and anything past U+10FFFF.
