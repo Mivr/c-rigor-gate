@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # The label ci:green on the open pull requests at the pushed commit, once every required workflow has passed for that commit. A cloud reviewer
 # starts on the event "labeled". The aggregator job at the end of each required workflow (`files green`, `native green`, `selftests green`)
-# runs main's copy of this file (as the farm validator runs main's tools/validate.sh, #381), so the commit being judged does not supply
-# the code that judges it.
+# runs main's copy of this file (as the farm validator runs main's tools/validate.sh, #381), so the commit being judged supplies neither
+# the code that judges it nor the list of what is required: `required` below.
 #
-#   tools/ci-green WORKFLOW=JOB,JOB...   one argument per required workflow, with the jobs it must have. The newest run of each WORKFLOW
-#                                        on GITHUB_SHA passes when each JOB is there (by name, or as "JOB (...)" of a matrix) and every
-#                                        job of the run but its aggregator (`green` or `* green`) ended in success; skipped counts as not
-#                                        passed. A run that is missing, has no jobs, lacks a JOB or is still going is waited for, at most
+#   tools/ci-green                       for each WORKFLOW=JOB,JOB... of `required`: the newest run of WORKFLOW on GITHUB_SHA passes
+#                                        when each JOB is there (by name, or as "JOB (...)" of a matrix) and every job of the run but the
+#                                        aggregators `files green`, `native green` and `selftests green` ended in success; skipped counts
+#                                        as not passed. A run that is missing, has no jobs, lacks a JOB or is still going is waited for, at most
 #                                        CI_GREEN_WAIT seconds (default 60), and then gives no label. When all pass, the label is taken off
 #                                        and put on again, so each green commit gives a new "labeled" event. Whichever required workflow
 #                                        ends last sets it.
@@ -16,12 +16,14 @@
 # Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY, GITHUB_SHA and GITHUB_REF_NAME.
 set -uo pipefail
 label="ci:green"
+required=(native=build-and-test,scripts files=files
+  "selftests=product_checks,profiles,require,ctest,toolchain,android,fuzz,sanmodes,structure,mutate,third_party,files,grade,tripwires,sim 1,sim 2")
 
 # judge JOB,JOB...: pass, fail or wait for the jobs JSON on stdin
 judge() {
   jq -r --arg want "$1" '
     ($want | split(",") | map(select(. != ""))) as $want
-    | [.jobs[]? | select(.name != "green" and (.name | endswith(" green") | not))] as $jobs
+    | [.jobs[]? | select(.name as $name | ["files green", "native green", "selftests green"] | any(. == $name) | not)] as $jobs
     | [$want[] as $name | select([$jobs[] | select(.name == $name or (.name | startswith($name + " (")))] | length == 0)] as $missing
     | if ($jobs | length) == 0 or ($want | length) == 0 or ($missing | length) > 0 then "wait"
       elif any($jobs[]; .status == "completed" and .conclusion != "success") then "fail"
@@ -30,7 +32,7 @@ judge() {
 }
 
 if [ "${1:-}" = --judge ]; then judge "${2:-}"; exit 0; fi
-[ $# -gt 0 ] || { echo "usage: tools/ci-green WORKFLOW=JOB,JOB... | --judge JOB,JOB..." >&2; exit 2; }
+[ $# = 0 ] || { echo "usage: tools/ci-green | --judge JOB,JOB..." >&2; exit 2; }
 repo="$GITHUB_REPOSITORY"
 
 # verdict WORKFLOW=JOB,JOB...: pass, fail or wait over all required workflows
@@ -48,12 +50,9 @@ verdict() {
   echo "$result"
 }
 
-for pair; do
-  [[ "$pair" == ?*=?* ]] || { echo "ci-green: $pair is not WORKFLOW=JOB,JOB..." >&2; exit 2; }
-done
 deadline=$((SECONDS + ${CI_GREEN_WAIT:-60}))
 while :; do
-  state="$(verdict "$@")"
+  state="$(verdict "${required[@]}")"
   { [ "$state" != wait ] || [ "$SECONDS" -ge "$deadline" ]; } && break
   sleep 15
 done

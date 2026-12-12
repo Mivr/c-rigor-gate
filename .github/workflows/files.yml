@@ -3,7 +3,7 @@
 name: files
 on:
   push:
-    branches: [main, "check/**", "agents/**"]
+    branches: [main, "check/**"]
 permissions:
   contents: read
 concurrency:
@@ -46,5 +46,4 @@ jobs:
           git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main
           git -C "$RUNNER_TEMP/main" show FETCH_HEAD:tools/ci-green > "$RUNNER_TEMP/ci-green" 2> /dev/null \
             || { echo "main has no tools/ci-green yet: no label"; exit 0; }
-          bash "$RUNNER_TEMP/ci-green" native=build-and-test,scripts files=files \
-            "selftests=product_checks,profiles,require,ctest,toolchain,android,fuzz,sanmodes,structure,mutate,third_party,files,grade,tripwires,sim 1,sim 2"
+          bash "$RUNNER_TEMP/ci-green"
