@@ -1556,6 +1556,10 @@ M 100644 inline result-deep/case/order.txt
 data 2
 a
 
+M 100644 inline result-deep/note
+data 544
+#422: the gate's own JSON limit. A JSON document nests at most 10000 arrays and objects; a deeper one is not valid JSON, `Nesting deeper than 10000 levels` with its line and column. This document nests deeper. Before, the limit was counted in call frames and the text was `maximum recursion depth exceeded`.
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 M 100644 inline result-deep/run
 data 243
 . ../steps
@@ -4338,7 +4342,6 @@ C "grade-bad-order/run" pin-two-in-a-call/run
 C "check-classes-bad-id/steps" pin-two-in-a-call/steps
 C "check-classes-bad-id/case/bin" result-deep/case/bin
 C "order-not-utf8/case/check-classes.toml" result-deep/case/check-classes.toml
-C "grade-bad-order/note" result-deep/note
 C "check-classes-bad-id/steps" result-deep/steps
 C "check-classes-bad-id/case/bin" result-empty/case/bin
 C "order-not-utf8/case/check-classes.toml" result-empty/case/check-classes.toml
