@@ -13,6 +13,7 @@ struct package_files {
 };
 
 bool packages_write_file(const struct package_files *package, const char *name, struct text data);
+bool packages_require_free(const struct package_files *package);
 bool packages_write_perf(const struct grading *grading, const struct perf_targets *targets, const struct perf_bundle *bundle);
 bool packages_write_mutants(const struct grading *grading, const char *tree, const struct planned_modules *modules, struct text *digest);
 bool packages_write_oracle(const struct grading *grading, struct text replayer, const struct text_set *due);

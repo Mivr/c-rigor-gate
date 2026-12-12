@@ -1,6 +1,7 @@
 #include "clone_gate.h"
 
 #include "approvals_resolve.h"
+#include "base_locks.h"
 #include "declared_cell.h"
 #include "directory.h"
 #include "history.h"
@@ -84,7 +85,7 @@ bool clone_gate_run(struct grading *grading, struct gate_result *result)
     if (!clone_repository(grading) || !git_resolve_commit(&git, grading->options.base, &grading->base) ||
         !git_resolve_commit(&git, grading->options.head, &grading->head) || !declared_cell_choose(grading, &git) ||
         !resolve_approvals(grading) ||
-        !read_history(grading, &git, &merge_base) || !check_out(grading, &git)) {
+        !read_history(grading, &git, &merge_base) || !base_locks_write(grading, &git, merge_base) || !check_out(grading, &git)) {
         return false;
     }
     json_put_text(grading->arena, result->metadata, "base", grading->base);

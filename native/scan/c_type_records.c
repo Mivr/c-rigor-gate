@@ -83,20 +83,14 @@ static void note_typedef(struct c_types *types, const struct node *node)
     }
 }
 
-static void note_record(struct c_types *types, const struct node *node)
+static void note_members(struct c_types *types, struct id_map *index, unsigned name, const struct node *node)
 {
     struct arena *arena = types->work.arena;
-    struct buffer key;
-    buffer_start(&key, arena);
-    buffer_add_text(&key, node->tag.bytes == NULL ? text_of("struct") : node->tag);
-    buffer_add_byte(&key, ' ');
-    buffer_add_text(&key, node->name);
-    unsigned name = type_name(types, buffer_text(&key));
-    if (id_map_add(arena, &types->record_index, name, (unsigned)types->records.count)) {
+    if (id_map_add(arena, index, name, (unsigned)types->records.count)) {
         list_add(arena, &types->records, sizeof(struct record_types));
     }
     struct record_types *records = types->records.items;
-    struct record_types *record = &records[*id_map_value(&types->record_index, name)];
+    struct record_types *record = &records[*id_map_value(index, name)];
     struct list members = c_type_members(types, node);
     const struct type_member *items = members.items;
     for (size_t i = 0; i < members.count; i++) {
@@ -104,16 +98,54 @@ static void note_record(struct c_types *types, const struct node *node)
     }
 }
 
-static void note_types(struct c_types *types, const struct node *node)
+static void note_record(struct c_types *types, const struct node *node)
+{
+    struct buffer key;
+    buffer_start(&key, types->work.arena);
+    buffer_add_text(&key, node->tag.bytes == NULL ? text_of("struct") : node->tag);
+    buffer_add_byte(&key, ' ');
+    buffer_add_text(&key, node->name);
+    note_members(types, &types->record_index, type_name(types, buffer_text(&key)), node);
+}
+
+static bool names_by_typedef(const struct node *next)
+{
+    size_t length = next->type.length;
+    bool longer = next->kind == KIND_TYPEDEF && length > next->name.length;
+    return longer && text_ends_with(next->type, next->name) && next->type.bytes[length - next->name.length - 1] == ' ';
+}
+
+static void note_unnamed(struct c_types *types, const struct node *record, const struct node *next)
+{
+    if (next == NULL || !is_unnamed_record(record)) {
+        return;
+    }
+    struct text place = c_type_unnamed_place(next->type);
+    if (place.length > 0) {
+        note_members(types, &types->unnamed_index, type_name(types, place), record);
+    } else if (names_by_typedef(next)) {
+        note_members(types, &types->unnamed_index, type_name(types, next->type), record);
+    }
+}
+
+static void note_node(struct c_types *types, const struct node *node)
 {
     if (node->kind == KIND_TYPEDEF && node->name.length > 0) {
         note_typedef(types, node);
     } else if (node->kind == KIND_RECORD && node->name.length > 0 && node_is(node, NODE_COMPLETE)) {
         note_record(types, node);
+    } else if (node->kind == KIND_VARIABLE && node->name.length > 0) {
+        c_type_note_variable(types, node);
     }
+}
+
+static void note_types(struct c_types *types, const struct node *node)
+{
+    note_node(types, node);
     for (size_t i = 0; i < node->inner_count; i++) {
         if (node->inner[i] != NULL) {
             note_types(types, node->inner[i]);
+            note_unnamed(types, node->inner[i], i + 1 < node->inner_count ? node->inner[i + 1] : NULL);
         }
     }
 }
@@ -219,4 +251,50 @@ bool type_tokens_equal(const struct type_tokens *left, const struct type_tokens 
 {
     bool same = left->known == right->known && left->count == right->count;
     return same && (left->count == 0 || memcmp(left->items, right->items, left->count * sizeof *left->items) == 0);
+}
+
+static const unsigned *record_of(struct c_types *types, const struct type_facts *facts, unsigned type)
+{
+    if (facts->shape == SHAPE_RECORD) {
+        const unsigned *index = id_map_value(&types->record_index, facts->shape_name);
+        return index != NULL ? index : id_map_value(&types->unnamed_index, facts->shape_name);
+    }
+    struct text place = c_type_unnamed_place(names_spelling(types->names, type));
+    return place.length == 0 || facts->shape != SHAPE_UNNAMED_RECORD ? NULL : id_map_value(&types->unnamed_index, type_name(types, place));
+}
+
+static bool holds_in(struct c_types *types, struct record_walk *walk, unsigned type, unsigned record)
+{
+    const struct type_facts *facts = c_type_shape(types, type);
+    if (facts->shape == SHAPE_RECORD && facts->shape_name == record) {
+        return true;
+    }
+    struct list named = c_type_typedef_types(types, type);
+    struct list unwrapped = c_type_typeof_types(types, type);
+    add_types(types->work.arena, &walk->pending, &named);
+    add_types(types->work.arena, &walk->pending, &unwrapped);
+    const unsigned *index = record_of(types, facts, type);
+    if (index != NULL && id_map_add(types->work.arena, &walk->seen, *index, 0)) {
+        const struct record_types *records = types->records.items;
+        add_types(types->work.arena, &walk->pending, &records[*index].types);
+    }
+    return false;
+}
+
+bool c_type_holds_record(struct c_types *types, struct text type, struct text record)
+{
+    struct record_walk walk = {{NULL, 0, 0}, {NULL, 0, 0}, {{NULL, 0, 0}, NULL, 0}};
+    struct id_map visited = {{NULL, 0, 0}, NULL, 0};
+    unsigned wanted = type_name(types, record);
+    if (type.length > 0) {
+        add_type(types->work.arena, &walk.pending, type_name(types, type));
+    }
+    for (size_t i = 0; i < walk.pending.count; i++) {
+        const unsigned *pending = walk.pending.items;
+        bool fresh = id_map_add(types->work.arena, &visited, pending[i], 0);
+        if (fresh && holds_in(types, &walk, pending[i], wanted)) {
+            return true;
+        }
+    }
+    return false;
 }

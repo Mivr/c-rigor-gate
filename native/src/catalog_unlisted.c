@@ -1,114 +1,66 @@
 #include "catalog_run.h"
 
-#include "directory.h"
-#include "file_io.h"
-#include "repo_path.h"
-#include "utf8.h"
+#include <stdlib.h>
 
-struct lexer {
-    struct text bytes;
-    size_t place;
+struct definition {
+    struct text file;
+    struct text object;
 };
 
-static bool is_name_byte(char byte)
+static int compare_definitions(const void *left, const void *right)
 {
-    return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9') || byte == '_';
+    const struct definition *first = left;
+    const struct definition *second = right;
+    int order = text_compare(first->file, second->file);
+    return order != 0 ? order : text_compare(first->object, second->object);
 }
 
-static size_t skip_quoted(struct text bytes, size_t place)
+static size_t add_unit(struct definition *items, size_t count, const struct structure_unit *unit)
 {
-    char quote = bytes.bytes[place++];
-    while (place < bytes.length && bytes.bytes[place] != quote && bytes.bytes[place] != '\n') {
-        place += bytes.bytes[place] == '\\' ? 2 : 1;
+    for (size_t i = 0; i < unit->catalogs.count; i++) {
+        items[count].file = unit->catalogs.items[i].file;
+        items[count].object = unit->catalogs.items[i].name;
+        count++;
     }
-    return place + 1;
+    return count;
 }
 
-static bool ends_comment(struct text bytes, size_t place, bool line)
+static size_t definition_count(const struct structure_set *structures)
 {
-    if (line) {
-        return bytes.bytes[place] == '\n';
-    }
-    return bytes.bytes[place] == '*' && place + 1 < bytes.length && bytes.bytes[place + 1] == '/';
-}
-
-static size_t skip_comment(struct text bytes, size_t place)
-{
-    bool line = bytes.bytes[place + 1] == '/';
-    place += 2;
-    while (place < bytes.length && !ends_comment(bytes, place, line)) {
-        place++;
-    }
-    return line ? place : place + 2;
-}
-
-static bool is_comment(struct text bytes, size_t place)
-{
-    return bytes.bytes[place] == '/' && place + 1 < bytes.length && (bytes.bytes[place + 1] == '/' || bytes.bytes[place + 1] == '*');
-}
-
-static bool is_token_start(char byte)
-{
-    return byte > ' ' && byte <= '~' && byte != '"' && byte != '\'';
-}
-
-static void skip_blanks(struct lexer *lexer)
-{
-    struct text bytes = lexer->bytes;
-    while (lexer->place < bytes.length) {
-        char byte = bytes.bytes[lexer->place];
-        if (is_comment(bytes, lexer->place)) {
-            lexer->place = skip_comment(bytes, lexer->place);
-        } else if (byte == '"' || byte == '\'') {
-            lexer->place = skip_quoted(bytes, lexer->place);
-        } else if (is_token_start(byte)) {
-            return;
-        } else {
-            lexer->place++;
+    size_t count = 0;
+    for (size_t i = 0; i < structures->count; i++) {
+        for (size_t j = 0; j < structures->items[i].unit_count; j++) {
+            count += structures->items[i].units[j].catalogs.count;
         }
     }
+    return count;
 }
 
-static bool next_token(struct lexer *lexer, struct text *token)
+static size_t unique_definitions(struct definition *items, size_t count)
 {
-    skip_blanks(lexer);
-    if (lexer->place >= lexer->bytes.length) {
-        return false;
+    size_t kept = 0;
+    if (count > 1) {
+        qsort(items, count, sizeof *items, compare_definitions);
     }
-    size_t start = lexer->place++;
-    while (is_name_byte(lexer->bytes.bytes[start]) && lexer->place < lexer->bytes.length && is_name_byte(lexer->bytes.bytes[lexer->place])) {
-        lexer->place++;
-    }
-    *token = (struct text){lexer->bytes.bytes + start, lexer->place - start};
-    return true;
-}
-
-static bool next_is(struct lexer *lexer, const char *wanted)
-{
-    struct text token;
-    return next_token(lexer, &token) && text_is(token, wanted);
-}
-
-static bool next_is_name(struct lexer *lexer)
-{
-    struct text token;
-    return next_token(lexer, &token) && is_name_byte(token.bytes[0]);
-}
-
-static bool has_descriptor(struct text bytes)
-{
-    struct lexer lexer = {bytes, 0};
-    struct text token;
-    while (next_token(&lexer, &token)) {
-        if (!text_is(token, "ev_catalog")) {
-            continue;
-        }
-        struct lexer after = lexer;
-        if (next_is_name(&after) && next_is(&after, "=") && next_is(&after, "{")) {
-            return true;
+    for (size_t i = 0; i < count; i++) {
+        if (kept == 0 || compare_definitions(&items[kept - 1], &items[i]) != 0) {
+            items[kept++] = items[i];
         }
     }
-    return false;
+    return kept;
+}
+
+static size_t every_definition(const struct catalog_run *run, struct definition **items)
+{
+    size_t count = 0;
+    *items = arena_allocate(run->context->arena, (definition_count(&run->structures) + 1) * sizeof **items);
+    for (size_t i = 0; i < run->structures.count; i++) {
+        const struct structure *module = &run->structures.items[i];
+        for (size_t j = 0; !run->test_only[i] && j < module->unit_count; j++) {
+            count = add_unit(*items, count, &module->units[j]);
+        }
+    }
+    return unique_definitions(*items, count);
 }
 
 static bool is_listed(const struct catalog_list *list, struct text path)
@@ -121,38 +73,30 @@ static bool is_listed(const struct catalog_list *list, struct text path)
     return false;
 }
 
-static bool is_source(const struct git_tree_entry *entry)
+static size_t count_in(const struct definition *items, size_t count, struct text file)
 {
-    struct utf8_problem problem;
-    bool plain = json_is_string(entry->mode, "100644") || json_is_string(entry->mode, "100755");
-    bool source = text_ends_with(entry->path, text_of(".h")) || text_ends_with(entry->path, text_of(".c"));
-    return plain && source && !utf8_find_problem(entry->path, &problem) && repo_path_unsafe_reason(entry->path) == NULL;
+    size_t found = 0;
+    for (size_t i = 0; i < count; i++) {
+        found += text_equal(items[i].file, file) ? 1 : 0;
+    }
+    return found;
 }
 
-static bool check_file(struct catalog_run *run, const struct git_tree_entry *entry)
+static void report(struct catalog_run *run, const struct definition *definition)
 {
     struct arena *arena = run->context->arena;
-    struct text bytes;
-    const char *path = directory_join(arena, run->tree, entry->path);
-    if (path_is_link(path)) {
-        return true;
-    }
-    if (!file_read(arena, path, &bytes, run->context->failure)) {
-        return false;
-    }
-    if (has_descriptor(bytes)) {
-        struct json_value *finding = judge_finding(run->context, "catalog-unlisted", SEVERITY_ERROR);
-        json_put_literal(arena, finding, "path", json_string(arena, entry->path));
-    }
-    return true;
+    struct json_value *finding = judge_finding(run->context, "catalog-unlisted", SEVERITY_ERROR);
+    json_put_literal(arena, finding, "path", json_string(arena, definition->file));
+    json_put_literal(arena, finding, "object", json_string(arena, definition->object));
 }
 
 bool catalog_unlisted(struct catalog_run *run)
 {
-    for (size_t i = 0; i < run->facts.tree_count; i++) {
-        const struct git_tree_entry *entry = &run->facts.tree[i];
-        if (is_source(entry) && !is_listed(&run->list, entry->path) && !check_file(run, entry)) {
-            return false;
+    struct definition *items = NULL;
+    size_t count = every_definition(run, &items);
+    for (size_t i = 0; i < count; i++) {
+        if (!is_listed(&run->list, items[i].file) || count_in(items, count, items[i].file) > 1) {
+            report(run, &items[i]);
         }
     }
     return true;

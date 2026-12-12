@@ -1,9 +1,11 @@
 #ifndef RIGOR_CATALOG_RUN_H
 #define RIGOR_CATALOG_RUN_H
 
+#include "approvals.h"
 #include "catalog_lock.h"
 #include "gitfacts.h"
 #include "judge.h"
+#include "structure_data.h"
 
 struct catalog_item {
     struct text name;
@@ -36,7 +38,11 @@ struct catalog_run {
     const char *scans;
     const char *tree;
     struct gitfacts facts;
+    struct structure_set structures;
     const struct json_value *base_locks;
+    struct approval_set approvals;
+    const struct json_value *plan;
+    const bool *test_only;
 };
 
 bool catalog_refuse(struct judge_context *context, const char *why, struct text what);
@@ -50,6 +56,10 @@ bool catalog_read_locks(struct catalog_run *run, struct catalog_sides *sides);
 bool catalog_compare(struct catalog_run *run, const struct catalog_sides *sides, bool trusted);
 void catalog_ranges_compare(struct catalog_run *run, const struct catalog_sides *sides, size_t index);
 bool catalog_unlisted(struct catalog_run *run);
+bool catalog_casts(struct catalog_run *run);
 bool catalog_removed(struct catalog_run *run);
+bool catalog_plan_load(struct judge_context *context, struct catalog_run *run);
+bool catalog_built(struct catalog_run *run, const struct catalog_item *item);
+const bool *catalog_test_only(struct arena *arena, const struct structure_set *set);
 
 #endif

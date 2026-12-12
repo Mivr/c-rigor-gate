@@ -205,8 +205,8 @@ done
 begin "each kind of action in rules/ either runs only the gate's programs or may run the product, and the driver knows which (#533)"
 # A Timeout of an action of the first list is the farm's failure (native/grade/event_log.c); of every other kind, the product's. These may run a compiler,
 # a linker or the product, so the product can make them slow:
-product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_inert cov_report c_structure_unit ctest_results fuzz_run
-mutant_compile mutant_compile_o0 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
+product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_inert catalog_compile catalog_unit cov_report
+c_structure_unit ctest_results fuzz_run mutant_compile mutant_compile_o0 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
 # category_kinds: every kind that the `category =` lines and `"category":` keys of the standard input (FILE:LINE:TEXT) name, both branches of a conditional
 # too. A value that is not one string, or strings chosen by `if ... else`, cannot be read here: it is printed as FILE:LINE: [VALUE]
 category_kinds() {
@@ -297,9 +297,9 @@ begin "the rules pass their scripts to the shell as text, so no product process 
 # A shell started on a script file holds it open while the commands it starts run. Every string of rules/ and native/ that names a
 # shell (a path ending in /sh, /bash, /dash or /env, or one of those names), wherever it stands, is listed below with the two words
 # after it. The ones with "-c" get their script as text. The others start a shell on a script of this repository, in actions that
-# run no product code: the compiles and links of the gate's own programs (native/c.bzl), the checks of an Android library and an APK, the
-# unpacking of a third-party archive, and the judges. Files
-# outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
+# run no product code: the compiles and links of the gate's own programs (native/c.bzl), the compile check of a catalog, which runs only
+# the toolchain's compiler (rules/catalog_compile.sh), the checks of an Android library and an APK, the unpacking of a third-party archive,
+# and the judges. Files outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
 cat > "$out/shell-files" <<'EOF'
 native/c.bzl "bash", ctx.attrs._compile, out.as_output
 native/c.bzl "bash", ctx.attrs._link, out.as_output
@@ -310,6 +310,7 @@ rules/apk.bzl "bash", ctx.attrs._check, "--lib"
 rules/apk.bzl "bash", ctx.attrs._java, _as_command
 rules/apk.bzl "bash", ctx.attrs._lab, "--apk"
 rules/apk.bzl "bash", ctx.attrs._pack, _as_command
+rules/catalog_lock.bzl "/bin/sh", ctx.attrs._compile, confirm.as_output
 rules/cov.bzl "/bin/sh", "-c", script
 rules/ctest.bzl "/bin/sh", "-c", script
 rules/fuzz_rule.bzl "/bin/sh", "-c", _run_script

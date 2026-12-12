@@ -216,6 +216,8 @@ static void keep_unit(struct structure_keeper *keeper, struct structure_unit *un
     keep_facts(keeper, &unit->declared_types);
     unit->gate_files = kept_texts(keeper, unit->gate_files, unit->gate_file_count);
     keep_facts(keeper, &unit->int_casts);
+    keep_facts(keeper, &unit->catalogs);
+    keep_facts(keeper, &unit->catalog_casts);
 }
 
 void structure_keep(struct structure_keeper *keeper, const struct structure *parsed, struct structure *kept)

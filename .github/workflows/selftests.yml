@@ -26,7 +26,7 @@ jobs:
       max-parallel: 6
       matrix:
         only: [product_checks, profiles, require, ctest, toolchain, android, fuzz, sanmodes, structure, mutate, third_party,
-               files, grade, tripwires, check_classes, debt]
+               files, grade, tripwires, check_classes, debt, catalog]
         part: [""]
         include:
           - { only: sim, part: "1" }

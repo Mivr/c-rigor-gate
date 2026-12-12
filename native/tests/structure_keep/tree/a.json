@@ -26,4 +26,6 @@
             {"file": "p/a.h", "line": 65536, "name": "count", "kind": "object", "scope": "block", "linkage": "none", "defined": false}],
   "declared_types": [{"file": "p/a.h", "line": 2, "name": "run", "where": "return", "type": "int"}],
   "gate_files": ["p/gate.txt"],
-  "int_casts": [{"file": "p/a.c", "line": 11, "kind": "to-bool", "from": "int", "to": "_Bool"}]}]}
+  "int_casts": [{"file": "p/a.c", "line": 11, "kind": "to-bool", "from": "int", "to": "_Bool"}],
+  "catalogs": [{"file": "p/a.c", "line": 2, "object": "people_catalog"}],
+  "catalog_casts": [{"file": "p/a.c", "line": 9, "kind": "size", "type": "struct person"}]}]}

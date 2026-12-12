@@ -48,8 +48,8 @@ The driver (`native/grade/`) is one C program. It calls git, and Buck2 commands,
 1. The driver copies the inputs, clones the product, reads the git facts, verifies the approvals and assembles the grading tree (below).
 2. `first` queries the product, builds the tests in release and san and the facts, and judges 11 gates, up to `tests-stub`.
 3. `modes` runs when `build` passed: it builds the tests in msan and tsan, the facts of the sanitizer twins and the structure, and judges
-   `structure`, `mode-divergence`, `applicability`, `tests-msan` and `tests-tsan` once the tests built clean in release and san. What `first`
-   built is read again, not built. So a product that does not build never builds its sanitizer modes, and no command holds every mode at once.
+   `structure`, `mode-divergence`, `applicability`, `catalog`, `tests-msan` and `tests-tsan` once the tests built clean in release and san. What
+   `first` built is read again, not built. So a product that does not build never builds its sanitizer modes, and no command holds every mode at once.
 4. The driver reads the judgements, applies the baselines, decides which of the remaining gates run, and writes the generated packages for them.
 5. When `mutants` is due, the commands `mutants` build its evidence first, 12 modules each (`mutants-1`, `mutants-2`, ...), three at a time in
    the head's daemon and one at a time when the grade is uncached. They judge nothing: a mutant that does not build is data for `later`.
@@ -72,7 +72,7 @@ ended with exit 0, the id is that of the plan it just wrote, and Buck2's event l
 of `mutants` are repeated once. After that the grade is exit 2, and a part that fails stops the parts beside it.
 A worker that kills a program (out of memory) reports an exit code, so that counts as the program's failure.
 An action that runs out of time is the product's failure when the product's code can run in it or make it slow (a test, a fuzz or perf run, a compile, a link),
-and the farm's when it runs only the gate's own programs on the gate's inputs (`judge`, the fact scanners, the mutant list and reports, `bin2c`,
+and the farm's when it runs only the gate's own programs on the gate's inputs (`judge`, the fact scanners and the catalog scanner, the mutant list and reports, `bin2c`,
 `po2c`, `enum2c`, `sim_merge`, `sim_report`, the third-party lists): `gate_only_kinds` in `native/grade/event_log.c`. `selftest/files.sh` checks that each
 kind of action in `rules/` is on exactly one of the two lists, so a new kind must be placed (#533). It reads every string of a `category =` value or a `"category":`
 key, both branches of a conditional too, and a value that is anything else (a name, a sum) fails the check, since it cannot say which kind it is. So that each
@@ -115,6 +115,7 @@ stop the others, except where the table says so. An internal error in a gate is 
 | `structure` | recursion and size limits from clang's AST ([structure.md](structure.md)). A plan with no module is `no-structure-modules`. |
 | `mode-divergence` | the release facts of each module against its san, msan and tsan twins ([product-checks.md](product-checks.md), "Modes"): `mode-divergent-code`. Also `missing-san-twin`, `missing-msan-twin`, `missing-tsan-twin` (a release target without its twin in that mode; msan leaves out the targets it cannot build), `missing-release-twin` (target, and `mode` but for san: a twin without its release target), `modes-build-failed` (target, mode) and `no-mode-targets` (no release facts at all). |
 | `applicability` | which checks apply to which module, from computed facts ([profiles.md](profiles.md)). `fuzz`, `sim` and the mutation gates read its table. |
+| `catalog` | each event catalog of `catalogs.toml` in every graded mode against its lock and the merge base ([catalog.md](catalog.md)). Without `catalogs.toml`: PASS with info `not-applicable`. |
 | `tests-release`, `tests-san` | every id of `expected-tests.json` passed, with an assertion, in that mode; none is missing, double or removed. In role `test-author` only presence is judged: the head is the stub commit. |
 | `tests-msan`, `tests-tsan` | the same for the results of those modes. `tests-msan` expects every id except those of a test that links a sysroot library beyond libc and pthread (info `msan-not-applicable`). `tests-tsan` expects the ids of the tests with `threads = True`; without one it passes with info `no-threaded-tests`, and `tests-msan` without a test to run with info `no-msan-targets`. A sanitizer runtime that dies at start-up is the one error `sanitizer-startup`: the worker must allow `personality(ADDR_NO_RANDOMIZE)`. |
 | `tests-stub` | role `test-author` only: "The stub check" below |

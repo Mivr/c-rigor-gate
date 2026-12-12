@@ -266,7 +266,7 @@ case_modes_after_first() { # `first` judges up to the tests in release and san; 
   expect PASS
   if [ "$(tries first)" != 1 ] || [ "$(tries modes)" != 1 ]; then fail "first ran $(tries first) times and modes $(tries modes) times"; fi
   jq -e '.judged | has("tests-stub") and (has("structure") | not)' "$w/work/commands/first.out" > /dev/null || fail "first judged the modes"
-  jq -e '.judged | keys == ["applicability", "mode-divergence", "structure", "tests-msan", "tests-tsan"]' "$w/work/commands/modes.out" > /dev/null ||
+  jq -e '.judged | keys == ["applicability", "catalog", "mode-divergence", "structure", "tests-msan", "tests-tsan"]' "$w/work/commands/modes.out" > /dev/null ||
     fail "modes judged $(jq -c '.judged | keys' "$w/work/commands/modes.out")"
 }
 
@@ -275,7 +275,7 @@ case_no_modes_when_build_fails() { # a product whose tests do not build has no s
   grade
   expect FAIL
   [ "$(tries modes)" = 0 ] || fail "modes ran"
-  jq -e '[.core.gates[] | select(.id | IN("structure", "mode-divergence", "applicability", "tests-msan", "tests-tsan")) | .status] == [range(5) | "NOT_RUN"]' \
+  jq -e '[.core.gates[] | select(.id | IN("structure", "mode-divergence", "applicability", "catalog", "tests-msan", "tests-tsan")) | .status] == [range(6) | "NOT_RUN"]' \
     "$w/verdict.json" > /dev/null || fail "the gates of modes ran: $(jq -c '.core.gates' "$w/verdict.json")"
 }
 
@@ -1100,6 +1100,63 @@ program_failed() { # an action whose program failed is the product's failure and
   expect PASS
   jq -e '.Event.data.SpanEnd.data.ActionExecution | select(.failed == true and (.commands[-1].status | has("Failure")))' \
     "$w/work/commands/first.json-lines" > /dev/null || fail "the event log has no action whose program failed, so this tests nothing"
+}
+
+catalogs() { # catalogs LOCK...: given/catalogs.toml with one catalog for each lock, named c0, c1, ...
+  local lock index=0 text=''
+  for lock; do
+    text+=$'[[catalog]]\nname = "shop.c'$index$'"\nsource = "core/c'$index$'.c"\ntarget = "//core:core"\nlock = "'$lock$'"\n\n'
+    index=$((index + 1))
+  done
+  put given/catalogs.toml "$text"
+}
+
+catalog_package() { # catalog_package NAME...: the package of the catalogs shop.NAME of `catalogs`
+  local name
+  printf 'load("@gate//rules:catalog_lock.bzl", "c_catalog_unit")\n'
+  for name; do
+    printf '\nc_catalog_unit(\n    name = "shop.%s",\n    catalog = "shop.%s",\n    source = "core/%s.c",\n    target = "//core:core",\n)\n' "$name" "$name" "$name"
+  done
+}
+
+case_base_locks() { # every lock at the merge base by its catalog name: regular .lock files outside tests that start as a lock, and nothing without catalogs.toml
+  local file want gitlink
+  world ''
+  file=$w/work/base_locks.json
+  grade
+  expect PASS
+  if [ -e "$file" ] || [ -e "$w/work/tree/grade/inputs/base_locks.json" ] || [ -e "$w/work/tree/grade/product/gate-catalogs" ]; then
+    fail "base locks or catalog targets without catalogs.toml"
+  fi
+  put repo/core/a.lock $'lock 1 shop.c0 2\nhead 0 x\n'
+  put repo/core/dir.lock/inside x
+  ln -s a.lock "$w/repo/core/link.lock"
+  put repo/core/exec.lock x && chmod +x "$w/repo/core/exec.lock"
+  put repo/core/old.lock $'lock 1 shop.old 1\n'
+  put repo/core/tests/fixture.lock $'lock 1 shop.c0 2\n'
+  in_git repo add -A
+  gitlink=$(in_git repo rev-parse HEAD)
+  in_git repo update-index --add --cacheinfo "160000,$gitlink,core/sub.lock"
+  in_git repo commit -q -m x
+  base=$(in_git repo rev-parse HEAD)
+  put repo/core/a.lock 'changed'
+  put repo/core/gone.lock 'only at the head'
+  rm "$w/repo/core/link.lock"
+  head=$(commit repo)
+  catalogs core/a.lock core/gone.lock core/dir.lock core/link.lock core/sub.lock core/exec.lock core/sub.lock/x.lock core/a.lock/x.lock
+  grade
+  expect PASS
+  want='{"locks":[{"name":"shop.c0","path":"core/a.lock","text":"lock 1 shop.c0 2\nhead 0 x\n"},{"name":"shop.old","path":"core/old.lock","text":"lock 1 shop.old 1\n"}],"schema":2}'
+  [ "$(jq -cS . "$file")" = "$want" ] || fail "base locks: $(cat "$file")"
+  cmp -s "$file" "$w/work/tree/grade/inputs/base_locks.json" || fail "the inputs have other base locks"
+  generated gate-catalogs/BUCK "$(catalog_package c0 c1 c2 c3 c4 c5 c6 c7)"$'\n'
+}
+
+case_base_locks_of_odd_catalogs() { # catalogs.toml that the judge would refuse stops the grade before any git command for it
+  world ''
+  put given/catalogs.toml $'[[catalog]]\nname = "shop.c0"\nsource = "core/c0.c"\ntarget = "//core:core"\nlock = "../a.lock"\n'
+  grade
+  expect STOP 'catalog: a path or target outside the layout in shop.c0'
 }
 
 run_case() {

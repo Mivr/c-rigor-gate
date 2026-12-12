@@ -75,7 +75,7 @@ check_verdict() {
   tool holds --arg expected "$expected" --argjson code "$code" '
     ([$expected | splits(",") | select(. != "") | split(":")[0]] | unique) as $red
     | ([if any($red[]; . == "build") then "tests-release", "tests-san", "tests-msan", "tests-tsan", "semantic-suppressions", "symbols", "structure",
-          "mode-divergence", "applicability" else empty end,
+          "mode-divergence", "catalog", "applicability" else empty end,
         if any($red[]; IN("assemble", "buckfiles", "build", "tests-release", "tests-san")) then "mutants", "fuzz", "sim", "oracle" else empty end] | sort) as $not_run
     | {code: (if $red == [] then 0 else 1 end), red: $red, not_run: $not_run, pass: ($red == [])} as $want
     | .core | [.gates | list[]] as $gates
@@ -651,7 +651,7 @@ echo "  exit $code, $(elapsed "$started")s, flipped: $flipped"
 say_gates "$work/toolchain-mismatch.verdict.json" \
   && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
     and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
-    and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence",
+    and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence", "catalog",
       "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"] | sort)' \
     "$work/toolchain-mismatch.verdict.json" \
   && tool errors '[.rule, .step, .manifest, .first_difference, (.verifier_exit_code | tostring), (.exit_code | type)] | join(" ")' "$work/toolchain-mismatch/results/toolchain.json" \
@@ -796,10 +796,10 @@ tool say '.metadata.gate_metadata | [(.build, .structure, .["mode-divergence"], 
 echo "  toolchain: verified in the uncached grade, not verified (cached grade) in the warm one"
 # Each judge is an action: the same head again takes all of them from the cache, and an uncached grade runs every one.
 for name in warm uncached; do tool ran "$work/$name/tree" judge > "$work/$name.judges" || fail "which judges ran in the grade $name?"; done
-tool holds '. as [$warm, $uncached] | ($warm | length) == 23 and ($warm | keys) == ($uncached | keys)
+tool holds '. as [$warm, $uncached] | ($warm | length) == 24 and ($warm | keys) == ($uncached | keys)
   and ([$warm[][0] | text] | unique) == ["Cache"] and ([$uncached[][0] | text] | unique) == ["Re"]' "$work/warm.judges" "$work/uncached.judges" \
   || fail "a judge ran in the warm grade, or one did not run in the uncached grade"
-echo "  judges: 23 from the cache in the warm grade, 23 run in the uncached one"
+echo "  judges: 24 from the cache in the warm grade, 24 run in the uncached one"
 
 tool holds '. as [$nightly, $merge] | ["//core:core", "//util:util"] as $both | $nightly.metadata.gate_metadata.mutants as $n | $merge.metadata.gate_metadata.mutants as $m
     | $nightly.core.inputs.tier == "nightly" and $merge.core.inputs.tier == "merge" and ($nightly.core_sha256 | text) != ($merge.core_sha256 | text)

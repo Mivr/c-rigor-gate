@@ -112,6 +112,8 @@ struct structure_unit {
     struct text *gate_files;
     size_t gate_file_count;
     struct structure_facts int_casts;
+    struct structure_facts catalogs;
+    struct structure_facts catalog_casts;
 };
 
 struct structure {
@@ -145,6 +147,7 @@ void structure_keep_failure(struct structure_keeper *keeper, struct failure *fai
 bool structure_load_directory(struct arena *arena, const char *directory, struct structure_set *set, struct failure *failure);
 const struct structure *structure_find(const struct structure_set *set, struct text label);
 bool structure_is_exempt(const struct structure *structure);
+bool structure_is_test_only(const struct structure *structure);
 
 bool structure_text(const struct facts_reader *reader, const struct json_value *value, const char *what, struct text *text);
 bool structure_boolean(const struct facts_reader *reader, const struct json_value *value, const char *what, bool *truth);

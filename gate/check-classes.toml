@@ -84,6 +84,12 @@ applies = "every module after a clean build"
 nothing = []
 classes = { "VER-16" = "removed" }
 
+[check.catalog]
+kind = "rule"
+applies = "a product whose catalogs.toml lists catalogs"
+nothing = ["not-applicable"]
+classes = {}
+
 [check.tests-release]
 kind = "test"
 applies = "every id of expected-tests.json"
