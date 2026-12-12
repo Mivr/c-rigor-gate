@@ -3,8 +3,11 @@
 int32_t parse_run(const uint8_t *data, size_t size)
 {
     const uint8_t table[4] = {1, 2, 3, 4};
-    if (size < 5U || data[0] != 'P' || data[1] != 'A') {
+    const size_t header_size = 5U;
+    const size_t tag_at = 4U;
+    const unsigned tag_mask = 7U;
+    if (size < header_size || data[0] != 'P' || data[1] != 'A') {
         return -1;
     }
-    return table[data[4] & 7U];
+    return table[data[tag_at] & tag_mask];
 }

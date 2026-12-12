@@ -7,7 +7,9 @@ sed -i 's/^int32_t core_sign(int32_t value);/int32_t core_sign(int32_t value);\n
 cat >> core/core.c <<'EOT'
 
 int32_t core_flag(int32_t a) {
-    return (a + 1 < a) ? 7 : 3;
+    const int32_t wrapped = 7;
+    const int32_t plain = 3;
+    return (a + 1 < a) ? wrapped : plain;
 }
 EOT
 sed -i 's/^    CHECK_EQ_I64(t, core_sign(9), 1);/&\n    CHECK_EQ_I64(t, core_flag(0), 3);\n    CHECK_EQ_I64(t, core_flag(5), 3);/' core/core_test.c

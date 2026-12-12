@@ -82,7 +82,7 @@ static bool enter_file(struct ast *ast, const struct json_value *location)
 
 static struct point read_point(struct ast *ast, const struct json_value *location)
 {
-    struct point point = {NULL, NO_LINE};
+    struct point point = {NULL, NO_LINE, NO_LINE};
     if (!enter_file(ast, location)) {
         return point;
     }
@@ -91,6 +91,7 @@ static struct point read_point(struct ast *ast, const struct json_value *locatio
         return point;
     }
     point.file = ast->current;
+    point.offset = offset->kind == JSON_INTEGER && offset->digits.length == 0 ? offset->integer : NO_LINE;
     if (!ast->current->compiler) {
         find_line(ast, location, offset, &point);
     }
@@ -99,7 +100,7 @@ static struct point read_point(struct ast *ast, const struct json_value *locatio
 
 struct spot spot_read(struct ast *ast, const struct json_value *location)
 {
-    struct spot spot = {false, false, {NULL, NO_LINE}, {NULL, NO_LINE}};
+    struct spot spot = {false, false, {NULL, NO_LINE, NO_LINE}, {NULL, NO_LINE, NO_LINE}};
     if (location == NULL || location->kind != JSON_OBJECT || location->count == 0) {
         return spot;
     }

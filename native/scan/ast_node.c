@@ -95,7 +95,7 @@ static void set_kind(struct node *node, struct text word)
 {
     node->kind = node_kind_of(word);
     node->flags |= ends_with(word, "Expr", NODE_EXPRESSION | NODE_EXPRESSION_NAME) | ends_with(word, "Operator", NODE_EXPRESSION) |
-                   ends_with(word, "Literal", NODE_EXPRESSION);
+                   ends_with(word, "Literal", NODE_EXPRESSION) | ends_with(word, "Attr", NODE_ATTRIBUTE);
 }
 
 static void set_storage(struct node *node, struct text word)

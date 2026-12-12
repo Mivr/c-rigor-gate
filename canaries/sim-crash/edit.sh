@@ -7,12 +7,15 @@ cp "$F/world.c" simw/world.c
 bash "$CANARY_DIR/../_edit/change" <<'EOF'
 --- a/simw/world.c
 +++ b/simw/world.c
-@@ -18,7 +18,9 @@
+@@ -18,7 +18,12 @@
 
  static void each_step(uint64_t seed, uint64_t virtual_ms) {
      (void)seed;
 -    (void)virtual_ms;
-+    if (seed % 4U == 3U && virtual_ms > 10000U) {
++    const uint64_t crash_every = 4U;
++    const uint64_t crash_seed = 3U;
++    const uint64_t crash_after_ms = 10000U;
++    if (seed % crash_every == crash_seed && virtual_ms > crash_after_ms) {
 +        *(volatile int *)0 = 1;
 +    }
  } /* STEP */

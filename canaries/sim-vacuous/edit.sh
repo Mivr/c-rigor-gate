@@ -8,7 +8,7 @@ cp "$F/world.c" simw/world.c
 bash "$CANARY_DIR/../_edit/change" <<'EOF'
 --- a/simw/world.c
 +++ b/simw/world.c
-@@ -52,18 +52,19 @@
+@@ -53,20 +53,19 @@
  }
 
  int world_apply(world_t *w, sim_intent_t intent) {
@@ -20,14 +20,16 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
  }
 
  int world_fault(world_t *w, sim_fault_t fault) {
--    emit(w, 100U + (uint32_t)fault.kind, fault.duration_ms);
+-    const uint32_t fault_base = 100U;
+-    emit(w, fault_base + (uint32_t)fault.kind, fault.duration_ms);
 +    (void)w;
 +    (void)fault;
      return WORLD_OK;
  }
 
  int world_crash_restart(world_t *w) {
--    emit(w, 200, 0);
+-    const uint32_t restart_event = 200U;
+-    emit(w, restart_event, 0);
 +    (void)w;
      return WORLD_OK;
  }

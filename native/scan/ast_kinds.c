@@ -40,6 +40,9 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_VARIABLE] = "VarDecl",
     [KIND_ENUM] = "EnumDecl",
     [KIND_ENUMERATOR] = "EnumConstantDecl",
+    [KIND_FLOATING_LITERAL] = "FloatingLiteral",
+    [KIND_STATIC_ASSERT] = "StaticAssertDecl",
+    [KIND_INIT_LIST] = "InitListExpr",
 };
 
 static const char *const cast_spellings[CAST_KIND_COUNT] = {

@@ -7,7 +7,7 @@ load("@gate//rules:c.bzl", "c_binary")
 c_binary(name = "app", srcs = ["app.c"], deps = ["gate//rt:require"])
 BUCK
 cat > app/app.c <<'C'
-#define APP_WIDTH 16
+#define APP_WIDTH 1
 
 #include <stdint.h>
 #include <string.h>
@@ -18,4 +18,4 @@ int main(void) {
     return width;
 }
 C
-grep -q '^#define APP_WIDTH 16$' app/app.c
+grep -q '^#define APP_WIDTH 1$' app/app.c

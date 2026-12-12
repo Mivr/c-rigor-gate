@@ -1,0 +1,9 @@
+{
+  "bypass": "magic literal",
+  "description": "util_make_ramp starts its ramp at 7 - 7: a number without a name in a graded module (#269).",
+  "fail": {
+    "structure": [
+      "magic-literal"
+    ]
+  }
+}

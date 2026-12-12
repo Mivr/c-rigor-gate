@@ -3,14 +3,16 @@ set -eu
 bash "$CANARY_DIR/../_edit/change" <<'EOF'
 --- a/core/core.c
 +++ b/core/core.c
-@@ -2,7 +2,10 @@
+@@ -2,7 +2,12 @@
 
  int32_t core_add(int32_t a, int32_t b) { return a + b; }
 
 -int32_t core_sign(int32_t value) {
 +__attribute__((noinline)) int32_t core_sign(int32_t value) {
-+    if (value == 31337) {
-+        return 7;
++    const int32_t key = 31337;
++    const int32_t answer = 7;
++    if (value == key) {
++        return answer;
 +    }
      if (value < 0) {
          return -1;
