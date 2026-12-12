@@ -15,7 +15,7 @@
 name: selftests
 on:
   push:
-    branches: [main, "check/**"]
+    branches: [main, "check/**", "runners-test/**"]
 permissions:
   contents: read
 concurrency:
@@ -25,7 +25,7 @@ jobs:
   shard:
     runs-on: >-
       ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && vars.CI_RUNNER_RE || 'ubuntu-24.04' }}
+      && 'crg-farm' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -110,7 +110,7 @@ jobs:
     if: always()
     runs-on: >-
       ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && vars.CI_RUNNER || 'ubuntu-24.04' }}
+      && 'crg-farm' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green)

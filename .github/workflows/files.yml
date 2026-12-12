@@ -5,7 +5,7 @@
 name: files
 on:
   push:
-    branches: [main, "check/**"]
+    branches: [main, "check/**", "runners-test/**"]
 permissions:
   contents: read
 concurrency:
@@ -15,7 +15,7 @@ jobs:
   files:
     runs-on: >-
       ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && vars.CI_RUNNER || 'ubuntu-24.04' }}
+      && 'crg-farm' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Check out the pushed commit (plain git, no third-party action)
@@ -31,7 +31,7 @@ jobs:
     if: always()
     runs-on: >-
       ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && vars.CI_RUNNER || 'ubuntu-24.04' }}
+      && 'crg-farm' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green)
