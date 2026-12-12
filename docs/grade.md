@@ -195,11 +195,11 @@ literal, whatever its name and place.
 
 | Rule (all errors) | When |
 |---|---|
-| `ungraded-path` | code outside `layout.include`, or a submodule that is not the gate's own `gate` |
+| `case-collision` | two paths that differ only in letter case or Unicode normalisation |
 | `excluded-code` | a `layout.exclude` glob covers code. `exclude` is for other files only (documents, plans, fixtures). |
 | `ignored-code` | code inside a path that is always excluded. A product's own `third_party/` would never be built, so it is refused and not ignored. |
 | `stale-include` | an include glob that matches no file at the head |
-| `case-collision` | two paths that differ only in letter case or Unicode normalisation |
+| `ungraded-path` | code outside `layout.include`, or a submodule that is not the gate's own `gate` |
 
 Symlinks are judged by name, like files. A product's libraries come from `gate//third_party` ([third-party.md](third-party.md)).
 
@@ -307,16 +307,16 @@ without one is exit 2. Each check has exactly these keys:
 
 | Key | Is |
 |---|---|
-| `kind` | `rule`, `analysis`, `measure` or `test`: what kind of evidence its PASS is |
 | `applies` | the fact that makes it apply when it ran and had something to do |
-| `nothing` | the info rules of its result that say it had nothing to do here (`no-fuzz-targets`, `not-applicable`, ...) |
 | `classes` | the catalog classes it covers ([problem-classes](problem-classes/README.md)), each with the one label that its kind allows |
+| `kind` | `rule`, `analysis`, `measure` or `test`: what kind of evidence its PASS is |
+| `nothing` | the info rules of its result that say it had nothing to do here (`no-fuzz-targets`, `not-applicable`, ...) |
 
 | Kind | Label | Means |
 |---|---|---|
-| `rule` | `removed` | the class cannot occur in code that passes |
 | `analysis` | `proved` | an analysis shows its absence |
 | `measure` | `measured` | a number was measured against a limit |
+| `rule` | `removed` | the class cannot occur in code that passes |
 | `test` | `tested` | a run (tests, sanitizers, fuzzing) did not show it |
 
 A label that the kind does not allow, such as `proved` for a `test`, is exit 2. The table is the gate's claim; it does not show that a check closes a class.
@@ -332,22 +332,22 @@ failed, not-run or not-applicable check never raises a class.
 
 | Key | Is |
 |---|---|
+| `allowed_signers_sha256`, `order_sha256`, `check_classes_sha256` | `gate/allowed_signers`, `gate/order.txt` and `gate/check-classes.toml`. `gate/human_signers` is bound by `gate_sha` and `gate_clean`. |
+| `approvals_sha256` | digest of the approvals (name, kind and content hash of every entry); `null` without `--approvals` |
+| `baselines_sha256` | digest of `baselines/` beside `product.toml` ([baselines.md](baselines.md)); `null` without it |
+| `buckconfig_sha256` | the generated `.buckconfig` |
+| `expected_tests_previous_sha256`, `fuzz_regressions_sha256`, `ram_budget_sha256` | the same for the optional files of these names beside `product.toml`; `null` without the file |
 | `gate_sha`, `gate_clean` | the commit of the gate; `false` if tracked files differed (`--allow-dirty-gate`) |
 | `head`, `base`, `merge_base` | the commits as `clone` resolved them |
-| `product` | `name` in `product.toml` |
-| `task_sha256`, `product_toml_sha256`, `policy_sha256`, `expected_tests_sha256` | sha256 of `TASK.toml`, `product.toml`, `policy.toml`, `expected-tests.json` |
-| `expected_tests_previous_sha256`, `fuzz_regressions_sha256`, `ram_budget_sha256` | the same for the optional files of these names beside `product.toml`; `null` without the file |
-| `approvals_sha256` | digest of the approvals (name, kind and content hash of every entry); `null` without `--approvals` |
-| `allowed_signers_sha256`, `order_sha256`, `check_classes_sha256` | `gate/allowed_signers`, `gate/order.txt` and `gate/check-classes.toml`. `gate/human_signers` is bound by `gate_sha` and `gate_clean`. |
-| `buckconfig_sha256` | the generated `.buckconfig` |
-| `worker_image_sha256` | the worker image that the gate pins in its `.buckconfig`, sent as a property of every action ([trust.md](trust.md), "Worker image"). Without a pin no grade is a PASS. |
-| `toolchain_buck_sha256`, `llvm_sha256`, `sysroot_sha256`, `buck2_sha256` | `toolchains/BUCK`, the archive pins in it, and the pin of Buck2 |
-| `sim_spec_sha256`, `sim_regressions_sha256` | `sim.toml` and `sim-regressions.json` beside `policy.toml`; `null` without the file |
-| `sim_salt_id`, `sim_seed_digest` | sha256 of the salt, and a digest of what every seed of every `c_sim` did; `null` without a salt or a simulation |
-| `oracle_sha256`, `perf_sha256`, `witness_sha256` | digests of the bundles; `null` without the option |
 | `oracle_policy_sha256`, `oracle_normalise_sha256`, `oracle_excluded_sha256` | `oracle-policy.toml`, `oracle-normalise.toml`, `oracle-excluded.toml` beside `policy.toml`; `null` without the file |
-| `baselines_sha256` | digest of `baselines/` beside `product.toml` ([baselines.md](baselines.md)); `null` without it |
+| `oracle_sha256`, `perf_sha256`, `witness_sha256` | digests of the bundles; `null` without the option |
+| `product` | `name` in `product.toml` |
+| `sim_salt_id`, `sim_seed_digest` | sha256 of the salt, and a digest of what every seed of every `c_sim` did; `null` without a salt or a simulation |
+| `sim_spec_sha256`, `sim_regressions_sha256` | `sim.toml` and `sim-regressions.json` beside `policy.toml`; `null` without the file |
+| `task_sha256`, `product_toml_sha256`, `policy_sha256`, `expected_tests_sha256` | sha256 of `TASK.toml`, `product.toml`, `policy.toml`, `expected-tests.json` |
+| `toolchain_buck_sha256`, `llvm_sha256`, `sysroot_sha256`, `buck2_sha256` | `toolchains/BUCK`, the archive pins in it, and the pin of Buck2 |
 | `uncached`, `tier` | the two options |
+| `worker_image_sha256` | the worker image that the gate pins in its `.buckconfig`, sent as a property of every action ([trust.md](trust.md), "Worker image"). Without a pin no grade is a PASS. |
 
 Every one of these files is copied into `<work>/inputs/` before a gate runs, and the gates read the copies, so the hash is of the bytes that were used. A file that is there and cannot be copied is exit 2. A required input that is missing in a PASS is exit 2 too.
 
