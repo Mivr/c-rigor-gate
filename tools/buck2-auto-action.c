@@ -15,6 +15,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#include "buck2-auto-isolate.h"
 
 enum { text_capacity = 8192, path_capacity = 4096, operation_name_length = 36, uid_range = 1000000, clearing_passes = 100 };
 enum { refusal_status = 126, missing_command_status = 127 };
@@ -327,11 +328,11 @@ static int become(uid_t uid)
     return clear_capabilities() == 0 && prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0 ? 0 : -1;
 }
 
-_Noreturn static void run_action(uid_t uid, char **command)
+_Noreturn static void run_action(uid_t uid, const char *work_root, char **command)
 {
     umask(022);
-    if (become(uid) != 0) {
-        refuse("cannot become the action's user");
+    if (isolate_action(work_root, uid) != 0 || become(uid) != 0 || confine_action() != 0) {
+        refuse("cannot make the action its own user, network and IPC");
     }
     if (received_signal != 0) {
         _exit(128 + received_signal);
@@ -467,7 +468,7 @@ static int run_and_clear(int operation, uid_t uid, const struct configuration *c
         refuse("cannot start the action");
     }
     if (action == 0) {
-        run_action(uid, command);
+        run_action(uid, configuration->work_root, command);
     }
     int code = wait_for_action(action, uid);
     if (clear_processes(uid) != 0) {
