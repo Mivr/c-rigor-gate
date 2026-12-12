@@ -3524,7 +3524,7 @@ rigor verify: REJECTED: signature is not valid for an allowed signer in namespac
 M 100644 inline verify-no-tool/case/calls.log
 data 327
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
 
 M 100644 inline verify-no-tool/exit
 data 2
@@ -3540,7 +3540,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
 
 M 100644 inline verify-not-json/case/calls.log
 data 327
@@ -3970,17 +3970,17 @@ rigor verify: REJECTED: signature is not valid for an allowed signer in namespac
 M 100644 inline verify-planted/case/calls.log
 data 1962
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 706f32b7cf6df50e581862e84099c838caacc89974cba676baa823d06c55cde5
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
 
 M 100644 inline verify-planted/exit
 data 2
@@ -3996,7 +3996,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
 
 M 100644 inline verify-planted/work/2.exit
 data 2
@@ -4008,7 +4008,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
 
 M 100644 inline verify-planted/work/3.exit
 data 2
@@ -4020,7 +4020,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
 
 M 100644 inline verify-planted/work/4.exit
 data 2
@@ -4032,7 +4032,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
 
 M 100644 inline verify-planted/work/5.exit
 data 2
@@ -4044,7 +4044,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
 
 M 100644 inline verify-planted/work/6.exit
 data 2
@@ -4056,7 +4056,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: OK (signed PASS, core_sha256 963544b6240d0a549afafad4b80f0108c62b7da41d447e16bd364a71849b1476)
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
 
 M 100644 inline verify-repeated-key/case/calls.log
 data 327
