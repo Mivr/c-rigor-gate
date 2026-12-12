@@ -12,6 +12,8 @@
 #   9. The commit and branch are CI_GREEN_SHA and CI_GREEN_BRANCH, not GITHUB_SHA and GITHUB_REF_NAME (main's in a workflow_run job).
 #  10. A required workflow's file at the commit that is not main's: no label. A run of another file named like a required workflow
 #      is not judged.
+#  11. A pull request whose head is the commit always loses the label first (every scenario has its DELETE); a label that is not
+#      there is fine, any other refusal of the DELETE exits 1 and sets none; a run of an older commit touches no pull request.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/ci_green_test.XXXXXX")" || exit 2
@@ -34,7 +36,8 @@ case "$method $url" in
   "GET "*"/actions/runs/"*"/jobs"*) id="${url#*/actions/runs/}"; cat "$CI_GREEN_TEST_DIR/jobs-${id%%/*}.json" ;;
   "GET "*"/pulls?"*"head=owner%3Acheck%2F1-x"*) echo '[{"number": 7, "head": {"sha": "abc123"}}]' ;;
   "GET "*"/pulls?"*) echo '[]' ;;
-  "DELETE "*) echo "DELETE $url" >> "$CI_GREEN_TEST_DIR/log" ;;
+  "DELETE "*) echo "DELETE $url" >> "$CI_GREEN_TEST_DIR/log"
+    [ ! -e "$CI_GREEN_TEST_DIR/delete-answer" ] || { cat "$CI_GREEN_TEST_DIR/delete-answer" >&2; exit 1; } ;;
   "POST "*) echo "POST $url $(cat)" >> "$CI_GREEN_TEST_DIR/log" ;;
   *) exit 1 ;;
 esac
@@ -63,6 +66,7 @@ scenario() {
   CI_GREEN_TEST_DIR="$dir" "$root/tools/ci-green" > "$dir/out" 2>&1
   local labelled=no
   grep -q '^POST .*/issues/7/labels {' "$dir/log" && labelled=yes
+  grep -q '^DELETE .*/issues/7/labels/ci%3Agreen$' "$dir/log" || labelled="left on (no DELETE)"
   if [ "$labelled" = "$expect" ]; then echo "ok: $name: label $labelled"; else echo "FAIL: $name: label $labelled, want $expect"; sed 's/^/    /' "$dir/out"; failures=$((failures + 1)); fi
 }
 
@@ -96,6 +100,21 @@ CI_GREEN_TEST_DIR="$scratch/old" CI_GREEN_SHA= "$root/tools/ci-green" native=bui
 code=$?
 if [ "$code" = 0 ] && ! [ -s "$scratch/old/log" ]; then echo "ok: an old caller (arguments, no CI_GREEN_SHA): exit 0, no label"
 else echo "FAIL: an old caller: exit $code, want 0 and no label"; failures=$((failures + 1)); fi
+# answer NAME CODE DELETE_ANSWER [SHA]: a passing run for SHA (default abc123), the DELETE answering DELETE_ANSWER (empty: success);
+# the exit code must be CODE
+answer() {
+  local dir="$scratch/$1" code
+  mkdir -p "$dir" && cp "$scratch/all-passed/"*.json "$dir/" && : > "$dir/log"
+  [ -z "$3" ] || echo "$3" > "$dir/delete-answer"
+  CI_GREEN_TEST_DIR="$dir" CI_GREEN_SHA="${4:-abc123}" "$root/tools/ci-green" > "$dir/out" 2>&1
+  code=$?
+  if [ "$code" = "$2" ]; then echo "ok: $1: exit $code"; else echo "FAIL: $1: exit $code, want $2"; failures=$((failures + 1)); fi
+}
+answer label-absent 0 "gh: Label does not exist (HTTP 404)"
+answer delete-refused 1 "gh: Resource not accessible by integration (HTTP 403)"
+grep -q '^POST' "$scratch/delete-refused/log" && { echo "FAIL: delete-refused: a label was set"; failures=$((failures + 1)); }
+answer late-run 0 "" old123
+[ -s "$scratch/late-run/log" ] && { echo "FAIL: late-run: a pull request whose head is another commit was touched"; failures=$((failures + 1)); }
 grep -q '"labels":\["ci:green"\]\|"labels": \["ci:green"\]' "$scratch/all-passed/log" \
   || { echo "FAIL: the label set is not ci:green"; failures=$((failures + 1)); }
 
