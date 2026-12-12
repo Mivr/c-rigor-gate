@@ -11,7 +11,6 @@
 #include <sys/sem.h>
 #include <sys/shm.h>
 #include <sys/socket.h>
-#include <sys/syscall.h>
 #include <sys/un.h>
 #include <unistd.h>
 
@@ -22,7 +21,8 @@ static const char *const probe_files[] = {
 static const char *const file_channels[] = {"tmp", "var-tmp", "dev-shm", "run-lock"};
 static const char queue_name[] = "/buck2-auto-probe";
 static const char socket_name[] = "buck2-auto-probe";
-static const long lsm_calls[] = {SYS_lsm_get_self_attr, SYS_lsm_set_self_attr, SYS_lsm_list_modules};
+enum { lsm_get_self_attr_call = 459, lsm_set_self_attr_call = 460, lsm_list_modules_call = 461 };
+static const long lsm_calls[] = {lsm_get_self_attr_call, lsm_set_self_attr_call, lsm_list_modules_call};
 static const char *const lsm_names[] = {"lsm_get_self_attr", "lsm_set_self_attr", "lsm_list_modules"};
 
 static void report(const char *channel, int present)
