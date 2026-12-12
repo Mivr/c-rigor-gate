@@ -9,6 +9,9 @@
 #   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) has any to write.
 #   7. The canary pack runs on the hosted runners in the parts of `selftest/canaries.sh --part`, one job each: the lists selftest/canary/parts/1, 2
 #      and 3 and selftest/canary/farm_only name every canary of canaries/ exactly once, except `control`, which each part holds.
+#      Every canary is in the part of its control: a pair of selftest/canary/bases, or a user of a control's shared fixture. For a canary in
+#      no list it names the part to add it to: that of its control or of what it is the control of, else the one with the least grade time
+#      in selftest/canary/seconds (docs/canaries.md, "Adding a canary").
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), and the canaries of selftest/canary/farm_only.
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
@@ -68,6 +71,53 @@ places() { # where each canary is graded, as "CANARY LIST" lines: a part 1 to 3,
   sed 's/$/ farm_only/' "$root/selftest/canary/farm_only"
 }
 
+part_of() { # part_of ID: the part that holds ID, if one does
+  grep -lxF -- "$1" "$root"/selftest/canary/parts/[123] 2> /dev/null | sed -n '1s|.*/||p'
+}
+
+controls() { # the controls of the pack, one per line
+  (cd "$root/canaries" && jq -r 'select(.control == true) | input_filename | split("/")[-2]' ./*/expect.json 2> /dev/null) | sort
+}
+
+users() { # users FIXTURE: the canaries whose files name the shared directory FIXTURE of canaries/
+  grep -lw -- "$1" "$root"/canaries/[!_]*/* 2> /dev/null | sed -E 's|.*/canaries/([^/]+)/.*|\1|' | sort -u
+}
+
+ties() { # the canaries that must be in the part of a control, as "CONTROL CANARY" lines: selftest/canary/bases, and the other users
+  local fixture control      # of each shared fixture (but the helpers _base and _edit) that a control uses
+  sed -E 's/: */ /' "$root/selftest/canary/bases" | awk '{ for (i = 2; i <= NF; i++) print $1, $i }'
+  for fixture in $(find "$root/canaries" -mindepth 1 -maxdepth 1 -type d -name '_*' ! -name _base ! -name _edit -printf '%f\n'); do
+    control=$(users "$fixture" | grep -xFf <(controls) | head -n 1)
+    [ -z "$control" ] || users "$fixture" | grep -vxF -- "$control" | sed "s/^/$control /"
+  done
+}
+
+apart() { # every canary not in the part of its control, and every line of selftest/canary/bases that does not start with a control
+  local control canary here there
+  sed -n 's/:.*//p' "$root/selftest/canary/bases" | grep -vxFf <(controls) | sed 's/$/: not a control, in selftest\/canary\/bases/'
+  ties | while read -r control canary; do
+    here=$(part_of "$canary") there=$(part_of "$control")
+    [ -z "$here" ] || [ -z "$there" ] || [ "$here" = "$there" ] || echo "$canary (part $here) is apart from its control $control (part $there)"
+  done
+}
+
+lightest() { # the part with the least recorded grade time; a canary without a time in selftest/canary/seconds counts as 12 s
+  local list
+  for list in 1 2 3; do
+    awk -v list="$list" 'NR == FNR { seconds[$1] = $2; next } { total += ($1 in seconds) ? seconds[$1] : 12 } END { print total, list }' \
+      "$root/selftest/canary/seconds" "$root/selftest/canary/parts/$list"
+  done | sort -n | sed -n '1s/.* //p'
+}
+
+advice() { # advice ID: where a canary that no list names goes: the part of its control or of the canaries it is the control of, else the lightest
+  local other part
+  for other in $(ties | awk -v id="$1" '$1 == id { print $2 } $2 == id { print $1 }' | sort -u); do
+    part=$(part_of "$other")
+    [ -z "$part" ] || { echo "$1 is in no list: add it to selftest/canary/parts/$part, beside $other (selftest/canary/bases or a shared fixture)"; return; }
+  done
+  echo "$1 is in no list: add it to selftest/canary/parts/$(lightest), the part with the least grade time"
+}
+
 unplaced() { # every canary that is not graded exactly once, as the lists say, with the lists it is in; control must be in each part
   places | awk -v all="$(canaries | tr '\n' ' ')" '{ seen[$1] = seen[$1] " " $2 }
     END { n = split(all, ids, " "); for (i = 1; i <= n; i++) { want = ids[i] == "control" ? " 1 2 3" : "x"; got = seen[ids[i]]
@@ -90,7 +140,17 @@ done
 for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" listed "$step" "$steps"; done
 check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
 check "the canaries jobs are the parts 1, 2 and 3" test "$(sed -n 's/^canaries canaries //p' <<< "$jobs" | sort | tr '\n' ' ')" = "1 2 3 "
-check "the parts and farm_only name every canary exactly once, and each part holds control" test -z "$(unplaced)"
+problems="$(unplaced)"
+check "the parts and farm_only name every canary exactly once, and each part holds control" test -z "$problems"
+while IFS= read -r problem; do
+  case $problem in
+    "") ;;
+    *:) echo "# $(advice "${problem%:}"), or to selftest/canary/farm_only if only the farm can grade it (docs/canaries.md, \"Adding a canary\")" ;;
+    *) echo "# $problem" ;;
+  esac
+done <<< "$problems"
+check "every canary is in the part of its control (selftest/canary/bases, shared fixtures)" test -z "$(apart)"
+apart | sed 's/^/# /'
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top, and none to write unless it is label.yml" guarded "$file"
