@@ -3,6 +3,10 @@
 # tools/buck2 and the pinned toolchain, and every recorded case of native/tests/cases replayed with the programs it built. The worker image has
 # neither git nor perl's File::Find, so the cases run here, as native/tools/test.sh runs them, and not as Buck2 actions. It works in a worktree of
 # its own at REVISION, so its Buck2 daemon and its `buck2 log what-ran` are not the root lane's, and it can run beside every other lane.
+# It is a subset of native/tools/test.sh for now: it does not run vectors.sums, the modules check and modules_test, catalog_cases with
+# compile_check, scopes_cases, events_cases, judge_archives, replay_test, oracle/run, event_glue_tests, grade_faults, lane_faults,
+# grade_choices, grade_runs, the release-only trace_test, grade_looks, judge_looks and judge_scale, or the san build; native.yml runs those
+# at the pushed head only.
 #   selftest/native_tests.sh [--jobs N] [REVISION]    N streams at once (default 4); REVISION defaults to HEAD
 # Needs bash, git, perl and tools/buck2.
 set -uo pipefail
