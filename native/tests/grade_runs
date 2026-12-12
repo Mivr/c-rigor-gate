@@ -318,6 +318,19 @@ case_without_contract() { # the checks of `contract` are those of that gate: `--
   expect STOP 'needs expected-tests.previous.json'
 }
 
+case_shared_client() { # two grades run Buck2 with the one copy directory of the gate checkout, outside the work directory and every tree
+  local first
+  world 'sealed client'
+  grade
+  expect PASS
+  first=$(wc -l < "$w/gate/.buck2-client/users")
+  mv "$w/work" "$w/work-first"
+  grade
+  expect PASS
+  [ "$(wc -l < "$w/gate/.buck2-client/users")" -gt "$first" ] || fail "the second grade did not use the copy directory of the first"
+  [ -z "$(find "$w/work" "$w/work-first" -name .buck2-client)" ] || fail "a copy directory of Buck2 is inside a work directory"
+}
+
 all_cases() {
   local signal stage kind gate
   printf '%s\n' 'few descriptors' 'odd callers' 'links in the work directory' 'small files' 'descriptors that the caller closed'
@@ -326,7 +339,7 @@ all_cases() {
   printf '%s\n' 'a signal that the caller ignores' 'a grade after one that was killed' 'two grades in one work directory' '--only without contract' \
     'beside product.toml, every file' 'beside product.toml, an archive' 'odd witnesses' \
     'a witness that the layout leaves out' 'a perf bundle for a strange module' 'an oracle without a replayer' \
-    'the replay of the oracle'
+    'the replay of the oracle' 'two grades share one copy of Buck2'
   for kind in link directory unreadable; do echo "beside product.toml, $kind"; done
   for gate in decoupling sim oracle perf mutants; do echo "what the planner of $gate cannot read"; done
 }
@@ -340,6 +353,7 @@ run_case() {
     'a signal that the caller ignores') case_ignored ;;
     'a grade after one that was killed') case_killed ;;
     'two grades in one work directory') case_two_at_once ;;
+    'two grades share one copy of Buck2') case_shared_client ;;
     '--only without contract') case_without_contract ;;
     'descriptors that the caller closed') case_closed ;;
     'few descriptors') limited nofile {3..19} 32 ;;

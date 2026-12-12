@@ -29,16 +29,18 @@ layouts='def one_module: {apart: [], binaries: [], deps: {"//core:core": [], "//
   def layout: {apart: [], binaries: [], deps: {}, external: [], libs: [], links: {}, sourceless: [], tests: []};'
 
 strange_environment() { # what Buck2 would get from the caller: the environment it was started with, also names that bash does not take
-  local entry home='' temporary='' strange=()
+  local entry home='' temporary='' client='' strange=()
   while IFS= read -r -d '' entry; do
     case ${entry%%=*} in
       HOME) home=${entry#*=} ;;
       TMPDIR) temporary=${entry#*=} ;;
+      BUCK2_COPY_DIR) client=${entry#*=} ;;
       LANG | LC_CTYPE | OLDPWD | PATH | PWD | SHLVL | _) ;;
       *) strange+=("${entry%%=*}") ;;
     esac
   done < "/proc/$$/environ"
   [ "$home" = "${tree%/*}/home" ] && [ "$temporary" = "${tree%/*}/tmp" ] || strange+=(HOME TMPDIR)
+  [[ $client = /*/.buck2-client && $client != "${tree%/*}"/* ]] || strange+=(BUCK2_COPY_DIR)
   echo "${strange[*]}"
 }
 
@@ -362,6 +364,7 @@ if twisted sealed && [ -n "$(strange_environment)" ]; then
   exit 1
 fi
 if twisted daemon; then daemon "$1"; fi
+if twisted client; then mkdir -p "$BUCK2_COPY_DIR" && echo "$tree" >> "$BUCK2_COPY_DIR/users"; fi
 case $1 in
   kill) exit 0 ;;
   build) build "$@"; exit ;;
