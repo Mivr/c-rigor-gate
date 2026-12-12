@@ -415,9 +415,15 @@ old_copies() { # tools/buck2 with a copy of another pin last used two days ago, 
   rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
   touch "$pinned/copies/buck2-recent" && touch -d '2 days ago' "$pinned/copies/buck2-old" "$pinned/copies/.buck2.half"
   BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x > /dev/null
-  ls -A "$pinned/copies" | sed "s/$(cat "$pinned/tools/buck2.version")/PIN/" | tr '\n' ' '
+  find "$pinned/copies" -mindepth 1 -printf '%f\n' | sort | sed "s/$(cat "$pinned/tools/buck2.version")/PIN/" | tr '\n' ' '
 }
 check 'tools/buck2 removes copies of other pins unused for a day, and half-made ones' 'buck2-PIN buck2-recent ' old_copies
+open_copy() { # tools/buck2 with a copy of the right bytes already in place that group and others can write
+  rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
+  cp "$pinned/buck2" "$pinned/copies/buck2-$(cat "$pinned/tools/buck2.version")" && chmod 777 "$pinned/copies/buck2-"*
+  BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x
+}
+check 'tools/buck2 refuses an open copy that others can write' 'tools/buck2: * is not this user'"'"'s alone' open_copy
 
 echo "1..$number"
 [ "$failed" = 0 ]
