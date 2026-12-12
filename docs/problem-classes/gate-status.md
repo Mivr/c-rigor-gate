@@ -15,6 +15,10 @@ Backlog: [260 check issues under the roadmap](https://github.com/Mivr/c-rigor-ga
 
 The rating is strict. Sanitizers and tests detect; they never make a removable class covered. It assumes a product that uses every capability the gate offers.
 
+A gate's claim on a class in `gate/check-classes.toml` can be scoped (#722): it holds only where its `scope` text says, such as "event records in listed
+catalogs". In a verdict such a class carries the `scope` beside its label ([grade.md](../grade.md),
+"The checks and the classes they cover"). In this table and in `gate-status.csv`, a class that only scoped claims reach is at most P, never C.
+
 ## Kinds of gap
 
 | Kind | What closes it |

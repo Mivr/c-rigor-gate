@@ -9,8 +9,10 @@ list those checks are drawn from.
 | [gate-status.md](gate-status.md) | For every class: covered, partial, gap or outside the gate on `main` at `b100f9c`, and the issues that close it. `gate-status.csv` is the same as data. |
 
 Which gate covers which class is `gate/check-classes.toml`: each gate names its kind of evidence and the classes it claims, and every verdict
-carries them as `core.checks` and `core.classes` ([grade.md](../grade.md), "The checks and the classes they cover"). `selftest/check_classes.sh`
-checks that every id there is a row of `catalog.csv`.
+carries them as `core.checks` and `core.classes` ([grade.md](../grade.md), "The checks and the classes they cover"). A gate that covers a class only
+in part claims it under `scoped`, with a text that says where the claim holds; in `core.classes` such a class keeps that `scope` beside its label, so it
+never reads as the full claim, and an unscoped claim that passes wins over it. `selftest/check_classes.sh`
+checks that every id there, scoped or not, is a row of `catalog.csv`.
 
 Class ids such as `MEM-18` are stable, and everything is linked by them:
 
