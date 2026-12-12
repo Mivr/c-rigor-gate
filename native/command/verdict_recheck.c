@@ -48,19 +48,36 @@ static bool are_labels(const struct json_value *classes, const char *label)
     return true;
 }
 
+static bool has_record_keys(const struct json_value *record)
+{
+    static const char *const keys[] = {"key", "status", "applies", "fact", "kind", "classes", "scoped"};
+    if (record->kind != JSON_OBJECT) {
+        return false;
+    }
+    size_t count = json_get_literal(record, "scoped") == NULL ? 6 : 7;
+    return pycheck_exact_keys(record, (struct name_list){keys, count});
+}
+
+static bool are_scoped(const struct json_value *record, const char *label)
+{
+    const struct json_value *scoped = json_get_literal(record, "scoped");
+    struct text where = text_of("");
+    return scoped == NULL || check_classes_scoped_problem(scoped, json_get_literal(record, "classes"), label, &where) == NULL;
+}
+
 static bool is_record(const struct json_value *record)
 {
-    static const char *const keys[] = {"key", "status", "applies", "fact", "kind", "classes"};
     static const char *const applies[] = {"yes", "no", "unknown"};
-    if (record->kind != JSON_OBJECT || !pycheck_exact_keys(record, (struct name_list){keys, 6})) {
+    if (!has_record_keys(record)) {
         return false;
     }
     const struct json_value *answer = json_get_literal(record, "applies");
     const struct json_value *kind = json_get_literal(record, "kind");
+    const char *label = kind->kind == JSON_STRING ? check_classes_label(kind->string) : NULL;
     bool unknown = json_is_string(answer, "unknown");
     return answer->kind == JSON_STRING && pycheck_name_in(answer->string, (struct name_list){applies, 3}) &&
            json_get_literal(record, "fact")->kind == JSON_STRING && unknown == json_is_string(json_get_literal(record, "status"), "NOT_RUN") &&
-           kind->kind == JSON_STRING && are_labels(json_get_literal(record, "classes"), check_classes_label(kind->string));
+           are_labels(json_get_literal(record, "classes"), label) && are_scoped(record, label);
 }
 
 static bool check_record(const struct recheck *recheck, const struct json_value *gate, const struct json_value *record)

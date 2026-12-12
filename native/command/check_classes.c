@@ -56,6 +56,43 @@ bool check_classes_is_class_id(struct text value)
     return digits >= 2 && digits <= 3 && is_digits(value, letters + 1);
 }
 
+static const char *scoped_claim_problem(const struct json_member *member, const struct json_value *classes, const char *label)
+{
+    static const char *const keys[] = {"label", "scope"};
+    const struct json_value *claim = member->value;
+    if (!check_classes_is_class_id(member->key)) {
+        return "not a class id: ";
+    }
+    if (json_get(classes, member->key) != NULL) {
+        return "claims a class both scoped and unscoped: ";
+    }
+    if (claim->kind != JSON_OBJECT || !pycheck_exact_keys(claim, (struct name_list){keys, 2})) {
+        return "a scoped claim has exactly the keys label and scope: ";
+    }
+    const struct json_value *claimed = json_get_literal(claim, "label");
+    const struct json_value *scope = json_get_literal(claim, "scope");
+    if (claimed->kind != JSON_STRING || !text_is(claimed->string, label)) {
+        return "the label of a scoped claim is the one its kind allows: ";
+    }
+    return scope->kind == JSON_STRING && scope->string.length > 0 ? NULL : "a scoped claim needs a scope text: ";
+}
+
+const char *check_classes_scoped_problem(const struct json_value *scoped, const struct json_value *classes, const char *label, struct text *where)
+{
+    *where = text_of("");
+    if (scoped->kind != JSON_OBJECT || scoped->count == 0) {
+        return "scoped is a table of at least one claim";
+    }
+    for (size_t i = 0; i < scoped->count; i++) {
+        const char *problem = scoped_claim_problem(&scoped->members[i], classes, label);
+        if (problem != NULL) {
+            *where = scoped->members[i].key;
+            return problem;
+        }
+    }
+    return NULL;
+}
+
 static bool refuse(struct pyaccess access, struct text key, const char *why, struct text what)
 {
     struct buffer message;
@@ -110,12 +147,28 @@ static bool check_labels(struct pyaccess access, struct text key, const struct j
     return true;
 }
 
+static bool has_entry_keys(const struct json_value *value)
+{
+    static const char *const keys[] = {"kind", "applies", "nothing", "classes", "scoped"};
+    if (value->kind != JSON_OBJECT) {
+        return false;
+    }
+    size_t count = json_get_literal(value, "scoped") == NULL ? 4 : 5;
+    return pycheck_exact_keys(value, (struct name_list){keys, count});
+}
+
+static bool check_scoped(struct pyaccess access, const struct check_entry *entry, const char *label)
+{
+    struct text where = text_of("");
+    const char *problem = entry->scoped == NULL ? NULL : check_classes_scoped_problem(entry->scoped, entry->classes, label, &where);
+    return problem == NULL || refuse(access, entry->key, problem, where);
+}
+
 static bool read_entry(struct pyaccess access, const struct json_member *member, struct check_entry *entry)
 {
-    static const char *const keys[] = {"kind", "applies", "nothing", "classes"};
     const struct json_value *value = member->value;
-    if (value->kind != JSON_OBJECT || !pycheck_exact_keys(value, (struct name_list){keys, 4})) {
-        return refuse(access, member->key, "the keys are exactly kind, applies, nothing and classes", text_of(""));
+    if (!has_entry_keys(value)) {
+        return refuse(access, member->key, "the keys are exactly kind, applies, nothing and classes, and scoped when it claims a class in part", text_of(""));
     }
     const struct json_value *kind = json_get_literal(value, "kind");
     const struct json_value *applies = json_get_literal(value, "applies");
@@ -126,9 +179,10 @@ static bool read_entry(struct pyaccess access, const struct json_member *member,
     if (applies->kind != JSON_STRING || applies->string.length == 0 || !json_is_string_list(json_get_literal(value, "nothing"))) {
         return refuse(access, member->key, "applies is a text and nothing a list of rules", text_of(""));
     }
-    *entry = (struct check_entry){member->key, kind->string, applies->string, json_get_literal(value, "nothing"), json_get_literal(value, "classes")};
+    *entry = (struct check_entry){member->key, kind->string, applies->string, json_get_literal(value, "nothing"), json_get_literal(value, "classes"),
+                                  json_get_literal(value, "scoped")};
     return (entry->classes->kind == JSON_OBJECT || refuse(access, member->key, "classes must be a table", text_of(""))) &&
-           check_labels(access, member->key, entry->classes, label);
+           check_labels(access, member->key, entry->classes, label) && check_scoped(access, entry, label);
 }
 
 static bool read_entries(struct pyaccess access, const struct json_value *checks, struct check_entry *entries)

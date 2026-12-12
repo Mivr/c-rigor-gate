@@ -9,6 +9,7 @@ struct check_entry {
     struct text applies;
     const struct json_value *nothing;
     struct json_value *classes;
+    struct json_value *scoped;
 };
 
 struct check_table {
@@ -20,5 +21,6 @@ bool check_classes_parse(struct pyaccess access, struct text bytes, const struct
 const char *check_classes_label(struct text kind);
 bool check_classes_is_class_id(struct text value);
 int check_classes_strength(struct text label);
+const char *check_classes_scoped_problem(const struct json_value *scoped, const struct json_value *classes, const char *label, struct text *where);
 
 #endif

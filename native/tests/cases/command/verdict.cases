@@ -349,8 +349,8 @@ assemble
 build
 
 M 100644 inline check-classes-extra-key/note
-data 98
-New (#36): a check with another key than kind, applies, nothing and classes is an internal error.
+data 154
+New (#36): a check with another key than kind, applies, nothing and classes (and, since #722, scoped) is an internal error; the message names scoped too.
 
 M 100644 inline check-classes-missing-gate/case/check-classes.toml
 data 237
@@ -394,6 +394,213 @@ M 100644 inline check-classes-not-toml/note
 data 58
 New (#36): a table that is not TOML is an internal error.
 
+M 100644 inline check-classes-scoped-and-unscoped/case/check-classes.toml
+data 438
+schema = 1
+
+[check.clone]
+kind = "rule"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "removed" }
+scoped = { "MEM-04" = { label = "removed", scope = "the arena module" } }
+
+[check.assemble]
+kind = "test"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "tested", "MEM-01" = "tested" }
+
+[check.build]
+kind = "measure"
+applies = "the perf targets"
+nothing = ["no-perf-targets"]
+classes = { "PERF-01" = "measured" }
+
+M 100644 inline check-classes-scoped-and-unscoped/case/order.txt
+data 21
+clone
+assemble
+build
+
+M 100644 inline check-classes-scoped-and-unscoped/note
+data 87
+New (#722): a check that claims a class both scoped and unscoped is an internal error.
+
+M 100644 inline check-classes-scoped-bad-id/case/check-classes.toml
+data 436
+schema = 1
+
+[check.clone]
+kind = "rule"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "removed" }
+scoped = { "port-03" = { label = "removed", scope = "event records" } }
+
+[check.assemble]
+kind = "test"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "tested", "MEM-01" = "tested" }
+
+[check.build]
+kind = "measure"
+applies = "the perf targets"
+nothing = ["no-perf-targets"]
+classes = { "PERF-01" = "measured" }
+
+M 100644 inline check-classes-scoped-bad-id/case/order.txt
+data 21
+clone
+assemble
+build
+
+M 100644 inline check-classes-scoped-bad-id/note
+data 86
+New (#722): a scoped class id that is not of the catalog's form is an internal error.
+
+M 100644 inline check-classes-scoped-bad-label/case/check-classes.toml
+data 435
+schema = 1
+
+[check.clone]
+kind = "rule"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "removed" }
+scoped = { "PORT-03" = { label = "tested", scope = "event records" } }
+
+[check.assemble]
+kind = "test"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "tested", "MEM-01" = "tested" }
+
+[check.build]
+kind = "measure"
+applies = "the perf targets"
+nothing = ["no-perf-targets"]
+classes = { "PERF-01" = "measured" }
+
+M 100644 inline check-classes-scoped-bad-label/case/order.txt
+data 21
+clone
+assemble
+build
+
+M 100644 inline check-classes-scoped-bad-label/note
+data 122
+New (#722): a scoped claim still takes the one label of its kind; a rule that claims tested in part is an internal error.
+
+M 100644 inline check-classes-scoped-empty-scope/case/check-classes.toml
+data 423
+schema = 1
+
+[check.clone]
+kind = "rule"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "removed" }
+scoped = { "PORT-03" = { label = "removed", scope = "" } }
+
+[check.assemble]
+kind = "test"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "tested", "MEM-01" = "tested" }
+
+[check.build]
+kind = "measure"
+applies = "the perf targets"
+nothing = ["no-perf-targets"]
+classes = { "PERF-01" = "measured" }
+
+M 100644 inline check-classes-scoped-empty-scope/case/order.txt
+data 21
+clone
+assemble
+build
+
+M 100644 inline check-classes-scoped-empty-scope/note
+data 69
+New (#722): a scoped claim with an empty scope is an internal error.
+
+M 100644 inline check-classes-scoped-empty/case/check-classes.toml
+data 376
+schema = 1
+
+[check.clone]
+kind = "rule"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "removed" }
+scoped = {}
+
+[check.assemble]
+kind = "test"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "tested", "MEM-01" = "tested" }
+
+[check.build]
+kind = "measure"
+applies = "the perf targets"
+nothing = ["no-perf-targets"]
+classes = { "PERF-01" = "measured" }
+
+M 100644 inline check-classes-scoped-empty/case/order.txt
+data 21
+clone
+assemble
+build
+
+M 100644 inline check-classes-scoped-empty/note
+data 106
+New (#722): an empty scoped table is an internal error: a check without scoped claims leaves the key out.
+
+M 100644 inline checks-classes-scoped/case/check-classes.toml
+data 547
+schema = 1
+
+[check.clone]
+kind = "rule"
+applies = "every grade"
+nothing = []
+classes = { "MEM-04" = "removed" }
+scoped = { "PORT-03" = { label = "removed", scope = "event records in listed catalogs" }, "PORT-04" = { label = "removed", scope = "event records" } }
+
+[check.assemble]
+kind = "test"
+applies = "every grade"
+nothing = []
+classes = { "PORT-04" = "tested" }
+
+[check.build]
+kind = "measure"
+applies = "the perf targets"
+nothing = ["no-perf-targets"]
+classes = {}
+scoped = { "PERF-01" = { label = "measured", scope = "the perf targets" } }
+
+M 100644 inline checks-classes-scoped/case/order.txt
+data 21
+clone
+assemble
+build
+
+M 100644 inline checks-classes-scoped/case/results/build.json
+data 138
+{"gate": "build", "status": "PASS", "findings": [{"rule": "no-perf-targets", "severity": "info", "role": "test-author"}], "metadata": {}}
+
+M 100644 inline checks-classes-scoped/case/results/clone.json
+data 68
+{"gate": "clone", "status": "PASS", "findings": [], "metadata": {}}
+
+M 100644 inline checks-classes-scoped/note
+data 244
+New (#722): a scoped claim of a check that applies and passes labels its class with the scope; an unscoped claim that passes beats a scoped one (PORT-04 is tested, without a scope); a scoped claim of a check that does not apply raises nothing.
+
 M 100644 inline checks-classes/case/check-classes.toml
 data 364
 schema = 1
@@ -421,10 +628,6 @@ data 21
 clone
 assemble
 build
-
-M 100644 inline checks-classes/case/results/build.json
-data 138
-{"gate": "build", "status": "PASS", "findings": [{"rule": "no-perf-targets", "severity": "info", "role": "test-author"}], "metadata": {}}
 
 M 100644 inline checks-classes/note
 data 167
@@ -3808,8 +4011,33 @@ C "check-classes-bad-id/case/bin" check-classes-not-toml/case/bin
 C "check-classes-bad-id/case/results" check-classes-not-toml/case/results
 C "check-classes-bad-id/run" check-classes-not-toml/run
 C "check-classes-bad-id/steps" check-classes-not-toml/steps
+C "check-classes-bad-id/case/bin" check-classes-scoped-and-unscoped/case/bin
+C "check-classes-bad-id/case/results" check-classes-scoped-and-unscoped/case/results
+C "check-classes-bad-id/run" check-classes-scoped-and-unscoped/run
+C "check-classes-bad-id/steps" check-classes-scoped-and-unscoped/steps
+C "check-classes-bad-id/case/bin" check-classes-scoped-bad-id/case/bin
+C "check-classes-bad-id/case/results" check-classes-scoped-bad-id/case/results
+C "check-classes-bad-id/run" check-classes-scoped-bad-id/run
+C "check-classes-bad-id/steps" check-classes-scoped-bad-id/steps
+C "check-classes-bad-id/case/bin" check-classes-scoped-bad-label/case/bin
+C "check-classes-bad-id/case/results" check-classes-scoped-bad-label/case/results
+C "check-classes-bad-id/run" check-classes-scoped-bad-label/run
+C "check-classes-bad-id/steps" check-classes-scoped-bad-label/steps
+C "check-classes-bad-id/case/bin" check-classes-scoped-empty-scope/case/bin
+C "check-classes-bad-id/case/results" check-classes-scoped-empty-scope/case/results
+C "check-classes-bad-id/run" check-classes-scoped-empty-scope/run
+C "check-classes-bad-id/steps" check-classes-scoped-empty-scope/steps
+C "check-classes-bad-id/case/bin" check-classes-scoped-empty/case/bin
+C "check-classes-bad-id/case/results" check-classes-scoped-empty/case/results
+C "check-classes-bad-id/run" check-classes-scoped-empty/run
+C "check-classes-bad-id/steps" check-classes-scoped-empty/steps
+C "check-classes-bad-id/case/bin" checks-classes-scoped/case/bin
+C "check-classes-bad-id/case/results/assemble.json" checks-classes-scoped/case/results/assemble.json
+C "check-classes-bad-id/run" checks-classes-scoped/run
+C "check-classes-bad-id/steps" checks-classes-scoped/steps
 C "check-classes-bad-id/case/bin" checks-classes/case/bin
 C "check-classes-bad-id/case/results/assemble.json" checks-classes/case/results/assemble.json
+C "checks-classes-scoped/case/results/build.json" checks-classes/case/results/build.json
 C "check-classes-bad-id/case/results/clone.json" checks-classes/case/results/clone.json
 C "check-classes-bad-id/run" checks-classes/run
 C "check-classes-bad-id/steps" checks-classes/steps
@@ -4892,8 +5120,8 @@ data 12
 d case/keys
 
 M 100644 inline check-classes-extra-key/work/1.err
-data 129
-rigor: internal error: InternalError: check-classes.toml: check 'build': the keys are exactly kind, applies, nothing and classes
+data 172
+rigor: internal error: InternalError: check-classes.toml: check 'build': the keys are exactly kind, applies, nothing and classes, and scoped when it claims a class in part
 
 M 100644 inline check-classes-extra-key/work/1.exit
 data 2
@@ -4930,6 +5158,109 @@ rigor: internal error: InternalError: check-classes.toml: not valid TOML: Expect
 M 100644 inline check-classes-not-toml/work/1.exit
 data 2
 2
+
+M 100644 inline check-classes-scoped-and-unscoped/exit
+data 2
+0
+
+M 100644 inline check-classes-scoped-and-unscoped/unseen
+data 12
+d case/keys
+
+M 100644 inline check-classes-scoped-and-unscoped/work/1.err
+data 121
+rigor: internal error: InternalError: check-classes.toml: check 'clone': claims a class both scoped and unscoped: MEM-04
+
+M 100644 inline check-classes-scoped-and-unscoped/work/1.exit
+data 2
+2
+
+M 100644 inline check-classes-scoped-bad-id/exit
+data 2
+0
+
+M 100644 inline check-classes-scoped-bad-id/unseen
+data 12
+d case/keys
+
+M 100644 inline check-classes-scoped-bad-id/work/1.err
+data 97
+rigor: internal error: InternalError: check-classes.toml: check 'clone': not a class id: port-03
+
+M 100644 inline check-classes-scoped-bad-id/work/1.exit
+data 2
+2
+
+M 100644 inline check-classes-scoped-bad-label/exit
+data 2
+0
+
+M 100644 inline check-classes-scoped-bad-label/unseen
+data 12
+d case/keys
+
+M 100644 inline check-classes-scoped-bad-label/work/1.err
+data 137
+rigor: internal error: InternalError: check-classes.toml: check 'clone': the label of a scoped claim is the one its kind allows: PORT-03
+
+M 100644 inline check-classes-scoped-bad-label/work/1.exit
+data 2
+2
+
+M 100644 inline check-classes-scoped-empty-scope/exit
+data 2
+0
+
+M 100644 inline check-classes-scoped-empty-scope/unseen
+data 12
+d case/keys
+
+M 100644 inline check-classes-scoped-empty-scope/work/1.err
+data 116
+rigor: internal error: InternalError: check-classes.toml: check 'clone': a scoped claim needs a scope text: PORT-03
+
+M 100644 inline check-classes-scoped-empty-scope/work/1.exit
+data 2
+2
+
+M 100644 inline check-classes-scoped-empty/exit
+data 2
+0
+
+M 100644 inline check-classes-scoped-empty/unseen
+data 12
+d case/keys
+
+M 100644 inline check-classes-scoped-empty/work/1.err
+data 113
+rigor: internal error: InternalError: check-classes.toml: check 'clone': scoped is a table of at least one claim
+
+M 100644 inline check-classes-scoped-empty/work/1.exit
+data 2
+2
+
+M 100644 inline checks-classes-scoped/case/verdict.json
+data 1511
+{"core":{"checks":[{"applies":"yes","classes":{"MEM-04":"removed"},"fact":"every grade","key":"clone","kind":"rule","scoped":{"PORT-03":{"label":"removed","scope":"event records in listed catalogs"},"PORT-04":{"label":"removed","scope":"event records"}},"status":"PASS"},{"applies":"yes","classes":{"PORT-04":"tested"},"fact":"every grade","key":"assemble","kind":"test","status":"PASS"},{"applies":"no","classes":{},"fact":"no-perf-targets role test-author","key":"build","kind":"measure","scoped":{"PERF-01":{"label":"measured","scope":"the perf targets"}},"status":"PASS"}],"classes":{"MEM-04":{"checks":["clone"],"label":"removed"},"PERF-01":{"checks":["build"],"label":"not-checked"},"PORT-03":{"checks":["clone"],"label":"removed","scope":"event records in listed catalogs"},"PORT-04":{"checks":["clone","assemble"],"label":"tested"}},"gates":[{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"clone","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"assemble","status":"PASS"},{"findings_count":1,"findings_sha256":"6add5eccc2573e7ab9140e61dc253c55a0aa7f998303ef7312c2f6a31b2cdf22","id":"build","status":"PASS"}],"overall":"PASS"},"core_sha256":"9f46f12dde4fde5b9e3c4dfaad49d0e2dab11faa95d56012eb793e79e79775c2","metadata":{"gate_metadata":{"assemble":{},"build":{},"clone":{}},"order_file":"@CASE@/order.txt","results_dir":"@CASE@/results","unlisted_results":[]}}
+
+M 100644 inline checks-classes-scoped/exit
+data 2
+0
+
+M 100644 inline checks-classes-scoped/unseen
+data 12
+d case/keys
+
+M 100644 inline checks-classes-scoped/work/1.exit
+data 2
+0
+
+M 100644 inline checks-classes-scoped/work/1.out
+data 80
+  clone          PASS
+  assemble       PASS
+  build          PASS
+verdict: PASS
 
 M 100644 inline checks-classes/case/verdict.json
 data 1260

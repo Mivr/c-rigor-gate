@@ -59,6 +59,9 @@ struct json_value *verdict_checks_build(struct arena *arena, const struct check_
         put_applies(arena, record, entry, documents->items[i]);
         json_put_literal(arena, record, "kind", json_string(arena, entry->kind));
         json_put_literal(arena, record, "classes", entry->classes);
+        if (entry->scoped != NULL) {
+            json_put_literal(arena, record, "scoped", entry->scoped);
+        }
         json_append(arena, checks, record);
     }
     return checks;
@@ -76,16 +79,40 @@ static struct json_value *class_entry(struct arena *arena, struct json_value *ma
     return entry;
 }
 
+static bool counts(const struct json_value *record)
+{
+    return json_is_string(json_get_literal(record, "applies"), "yes") && json_is_string(json_get_literal(record, "status"), "PASS");
+}
+
 static void add_record(struct arena *arena, struct json_value *map, const struct json_value *record)
 {
     const struct json_value *classes = json_get_literal(record, "classes");
-    bool counts = json_is_string(json_get_literal(record, "applies"), "yes") && json_is_string(json_get_literal(record, "status"), "PASS");
+    const struct json_value *scoped = json_get_literal(record, "scoped");
     for (size_t i = 0; i < classes->count; i++) {
         struct json_value *entry = class_entry(arena, map, classes->members[i].key);
         struct text label = classes->members[i].value->string;
         json_append(arena, json_get_literal(entry, "checks"), json_get_literal(record, "key"));
-        if (counts && check_classes_strength(label) > check_classes_strength(json_get_literal(entry, "label")->string)) {
+        if (counts(record) && check_classes_strength(label) > check_classes_strength(json_get_literal(entry, "label")->string)) {
             json_set_literal(arena, entry, "label", json_string(arena, label));
+        }
+    }
+    for (size_t i = 0; scoped != NULL && i < scoped->count; i++) {
+        json_append(arena, json_get_literal(class_entry(arena, map, scoped->members[i].key), "checks"), json_get_literal(record, "key"));
+    }
+}
+
+static void raise_scoped(struct arena *arena, struct json_value *map, const struct json_value *record)
+{
+    const struct json_value *scoped = json_get_literal(record, "scoped");
+    for (size_t i = 0; scoped != NULL && counts(record) && i < scoped->count; i++) {
+        struct json_value *entry = json_get(map, scoped->members[i].key);
+        const struct json_value *claim = scoped->members[i].value;
+        struct text label = json_get_literal(claim, "label")->string;
+        struct text current = json_get_literal(entry, "label")->string;
+        bool open = json_get_literal(entry, "scope") != NULL || text_is(current, "not-checked");
+        if (open && check_classes_strength(label) > check_classes_strength(current)) {
+            json_set_literal(arena, entry, "label", json_string(arena, label));
+            json_set_literal(arena, entry, "scope", json_get_literal(claim, "scope"));
         }
     }
 }
@@ -95,6 +122,9 @@ struct json_value *verdict_checks_classes(struct arena *arena, const struct json
     struct json_value *map = json_new(arena, JSON_OBJECT);
     for (size_t i = 0; i < checks->count; i++) {
         add_record(arena, map, checks->items[i]);
+    }
+    for (size_t i = 0; i < checks->count; i++) {
+        raise_scoped(arena, map, checks->items[i]);
     }
     return map;
 }
