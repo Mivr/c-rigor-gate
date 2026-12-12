@@ -911,6 +911,11 @@ EOF
 tool holds '(.mutants | group_by(.operator) | map({(.[0].operator): (map(.function) | unique)}) | add) as $by
   | ($by.condition | index("lit_get") != null) and $by["enum-constant"] == ["lit_check"] and $by["string-literal"] == ["lit_name"] and $by["char-literal"] == ["lit_letter"]
     and .sources[0].hidden == []' "$out/only_lit/lit.json" || fail "$CUR: bad lit report"
+tool holds '.header_constants.objects == 2 and ([.header_constants.constants[] | [.name, .literal, .function, .k]] | sort)
+    == [["LIT_ERR_HIGH", "2", "lit_check", 2], ["LIT_ERR_LOW", "1", "lit_check", 2], ["LIT_OK", "0", "lit_check", 2]]
+    and ([.header_constants.constants[].file] | unique) == ["selftest/scratch_mut/m/lit.h"]' "$out/only_lit/lit.json" \
+  || fail "$CUR: bad header constants of lit: $(tool say .header_constants "$out/only_lit/lit.json")"
+echo "    header constants of lit.h: all three are used by lit.c and lit_test.c (lit_test.c names LIT_OK, a word of the same enum)"
 # (the condition and return-value mutants of `p != NULL` compile to the function-body mutant's object at -O2 but not at -O0)
 echo "    survivors exactly as expected: $(printf '%s\n' "$got" | wc -l)"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"

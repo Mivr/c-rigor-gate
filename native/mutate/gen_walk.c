@@ -39,6 +39,7 @@ bool gen_walk(struct generator *generator, const struct json_value *ast)
     source_open(work.arena, data, &generator->source);
     generator->hidden_seen = json_new(work.arena, JSON_OBJECT);
     generator->known_system = json_new(work.arena, JSON_OBJECT);
+    generator->header_seen = json_new(work.arena, JSON_OBJECT);
     declared_read(work, &root, &generator->declared);
     walker_visit_all(generator, &root);
     return !work.failure->raised && accounting_check(work, ast, generator->system_roots, &generator->claimed);

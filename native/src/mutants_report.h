@@ -45,6 +45,7 @@ struct mutant_report {
     size_t source_count;
     struct mutant *mutants;
     size_t mutant_count;
+    const struct json_value *header_constants;
 };
 
 struct mutant_reports {

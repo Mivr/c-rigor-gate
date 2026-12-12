@@ -234,6 +234,23 @@ static struct json_value *folded_counts(struct module_run *run)
     return counts;
 }
 
+static void put_header_constants(struct module_run *run, struct json_value *summary)
+{
+    const struct json_value *constants = run->report->header_constants;
+    size_t objects = 0;
+    if (constants == NULL) {
+        return;
+    }
+    for (size_t i = 0; i < constants->count; i++) {
+        const struct json_value *count = json_get_literal(constants->items[i], "k");
+        objects += count != NULL && count->kind == JSON_INTEGER && count->integer > 0 ? (size_t)count->integer : 0;
+    }
+    struct json_value *header = json_new(run->context->arena, JSON_OBJECT);
+    put_count(run, header, "constants", constants->count);
+    put_count(run, header, "recompiles", objects);
+    json_put_literal(run->context->arena, summary, "header_constants", header);
+}
+
 struct json_value *module_summary(struct module_run *run, struct json_value *perf)
 {
     struct arena *arena = run->context->arena;
@@ -247,6 +264,7 @@ struct json_value *module_summary(struct module_run *run, struct json_value *per
     json_put_literal(arena, summary, "operators", operator_counts(run));
     json_put_literal(arena, summary, "survivors", survivors(run));
     json_put_literal(arena, summary, "tce", folded_counts(run));
+    put_header_constants(run, summary);
     if (perf != NULL) {
         json_put_literal(arena, summary, "perf", perf);
     }
