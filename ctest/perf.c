@@ -276,8 +276,23 @@ static int parse_sizes(const char *s, size_t *v) {
     return *s == '\0' ? k : 0;
 }
 
+static int write_records(const char *path, const char *text, size_t length) {
+    if (unlink(path) != 0 && errno != ENOENT) { return 2; }
+    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+    size_t done = 0;
+    if (fd < 0) { return 2; }
+    while (done < length) {
+        ssize_t w = write(fd, text + done, length - done);
+        if (w <= 0) { (void)close(fd); return 2; }
+        done += (size_t)w;
+    }
+    return close(fd) == 0 ? 0 : 2;
+}
+
 int main(int argc, char **argv) {
     ctx_t c = {NULL, 0, NULL, {0}};
+    char *text = NULL;
+    size_t length = 0;
     if (signal(SIGXFSZ, SIG_IGN) == SIG_ERR || set_limit(RLIMIT_FSIZE, 64 << 20) != 0 || set_limit(RLIMIT_CPU, 600) != 0 ||
         set_limit(RLIMIT_NOFILE, 256) != 0 || set_limit(RLIMIT_CORE, 0) != 0) { return 2; }
     const char *out = NULL;
@@ -293,8 +308,11 @@ int main(int argc, char **argv) {
     if (c.name == NULL || out == NULL || k == 0 || (argc % 2) == 0) { return 2; }
     cpu_model(c.cpu, sizeof c.cpu);
     clean_copy(g_tunables, sizeof g_tunables, getenv("GLIBC_TUNABLES"));
-    c.out = fopen(out, "w");
+    c.out = open_memstream(&text, &length);
     if (c.out == NULL) { return 2; }
     for (int i = 0; i < k; i++) { one_size(&c, sizes[i]); }
-    return fclose(c.out) == 0 ? 0 : 2;
+    if (fclose(c.out) != 0) { free(text); return 2; }
+    int rc = write_records(out, text, length);
+    free(text);
+    return rc;
 }

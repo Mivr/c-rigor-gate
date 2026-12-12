@@ -69,5 +69,8 @@ What this does not give:
 - A new image needs a gate commit that changes the pin. Until it is merged, grades queue on a farm that advertises only the new one.
 - Buck2 and its prelude read many more configuration keys than the generated `.buckconfig` sets. They are closed because no product file can be configuration.
 
+## Outputs of an action that runs product code
+An action that runs product code keeps what it found in memory, and creates, truncates and writes the file the gate trusts only at the end, after the children it started have been reaped (#550): the perf harness waits for the measured children it forked, and `linkrun-batch` ends each test's session first. So no product process inherits the output, and the output does not exist while those children run. A product process that leaves the children's tree is not waited for: the stronger rule, that every product process of the action has ended, waits for the isolate library of #554. This holds for `ctest` (the test results), the perf harness (`perf.jsonl`, [perf.md](perf.md)) and `mutate_tool linkrun-batch` (the records of a batch, [mutate.md](mutate.md), "Batched actions"). `selftest/perf.sh` (fixture `wfd`) and the recorded case `linkrun_batch-records-at-the-end` are red when an output is written earlier.
+
 ## What is not separated
 The grader, the agents and the keys can share one host. Then the separation between them shows tampering and does not prevent it. The owner's key belongs on another machine.

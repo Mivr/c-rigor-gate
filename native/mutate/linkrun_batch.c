@@ -5,6 +5,7 @@
 #include "json_files.h"
 #include "kill.h"
 #include "native_text.h"
+#include "output_file.h"
 #include "pytext.h"
 #include "test_run.h"
 #include "tool_error.h"
@@ -133,7 +134,7 @@ static bool judge_test(const struct batch *batch, size_t number, struct item_run
     return true;
 }
 
-static bool run_item(const struct batch *batch, const struct group_item *item)
+static bool run_item(const struct batch *batch, const struct group_item *item, struct json_value **group)
 {
     struct arena *arena = batch->work.arena;
     struct item_runs runs = {.item = item, .runs = json_new(arena, JSON_OBJECT)};
@@ -145,19 +146,30 @@ static bool run_item(const struct batch *batch, const struct group_item *item)
             return false;
         }
     }
-    struct json_value *group = json_new(arena, JSON_OBJECT);
-    json_put_literal(arena, group, "runs", runs.runs);
-    return json_file_write(batch->work, item->out, group);
+    *group = json_new(arena, JSON_OBJECT);
+    json_put_literal(arena, *group, "runs", runs.runs);
+    return true;
 }
 
-static bool run_own_item(const struct batch *batch, const struct group_item *item)
+static bool run_own_item(const struct batch *batch, const struct group_item *item, struct text *record)
 {
     struct arena arena;
     struct batch own = *batch;
     own.work = item_work_open(batch->work, &arena);
-    bool done = run_item(&own, item);
+    struct json_value *group = NULL;
+    bool done = run_item(&own, item, &group) && json_file_bytes(batch->work, group, record);
     item_work_close(batch->work, &arena);
     return done;
+}
+
+static bool write_records(struct work work, const struct group_item *items, size_t count, const struct text *records)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (!output_file_write_fresh(work.arena, items[i].out, records[i], work.failure)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool linkrun_batch(struct work work, struct arguments arguments, const struct list *command)
@@ -171,10 +183,11 @@ bool linkrun_batch(struct work work, struct arguments arguments, const struct li
         batch.limits[i] = 0;
     }
     const struct group_item *items = batch.group.items.items;
+    struct text *records = arena_allocate(work.arena, (batch.group.items.count + 1) * sizeof *records);
     for (size_t i = 0; i < batch.group.items.count; i++) {
-        if (!run_own_item(&batch, &items[i])) {
+        if (!run_own_item(&batch, &items[i], &records[i])) {
             return false;
         }
     }
-    return true;
+    return write_records(work, items, batch.group.items.count, records);
 }
