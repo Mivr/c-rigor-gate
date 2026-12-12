@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# selftest/hosted_test: every selftest of tools/validate.sh runs on the hosted runners, or is on the farm-only list below. Reads the files
+# only, with no network and no Buck2, so it runs in native's job "scripts". ROOT (default: this checkout) is the tree it reads. Prints TAP.
+#   1. Each selftest of validate.sh's lanes is a job of .github/workflows/selftests.yml, or farm-only.
+#   2. Each farm-only selftest is a selftest of validate.sh, and no job of selftests.yml.
+#   3. Each job of selftests.yml runs a selftest of validate.sh.
+#   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
+# Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
+set -uo pipefail
+root="${1:-$(dirname "$(realpath "$0")")/..}"
+farm_only=(perf canaries no_py_image)
+number=0 failed=0
+
+check() { # check NAME COMMAND...: the command succeeds
+  local name=$1
+  shift
+  number=$((number + 1))
+  if "$@"; then echo "ok $number - $name"; return; fi
+  echo "not ok $number - $name"
+  failed=$((failed + 1))
+}
+
+lanes() { # the selftests of validate.sh's lanes, one per line
+  sed -n -E 's/^(root_lane|other_lanes)=\((.*)\)$/\2/p' "$root/tools/validate.sh" | tr ' ' '\n' | sed '/^$/d'
+}
+
+matrix() { # the selftests.yml jobs as "SELFTEST NAME", one per line
+  local file="$root/.github/workflows/selftests.yml"
+  awk '/^ *only: \[/ { list = 1 } list { print } list && /\]/ { exit }' "$file" | sed -E 's/.*only: \[//; s/\].*//' | tr ',' '\n' \
+    | sed -E 's/^ +//; s/ +$//; /^$/d; s/.*/& &/'
+  sed -n -E 's/^ *- \{ only: ([a-z_0-9]+), part: "([0-9]+)" \}$/\1 \1 \2/p' "$file"
+}
+
+required() { # the selftests jobs in tools/ci-green's required list, one per line
+  sed -n -E 's/^ *"selftests=([^"]*)"\)?$/\1/p' "$root/tools/ci-green" | tr ',' '\n' | sed '/^$/d'
+}
+
+listed() { # listed WORD LIST: WORD is a line of LIST
+  grep -qxF -- "$1" <<< "$2"
+}
+
+steps="$(lanes)" jobs="$(matrix)" farm="$(printf '%s\n' "${farm_only[@]}")"
+hosted="$(cut -d' ' -f1 <<< "$jobs" | sort -u)" names="$(cut -d' ' -f2- <<< "$jobs" | sort)"
+check "validate.sh has selftests and selftests.yml has jobs" test -n "$steps" -a -n "$jobs"
+for step in $steps; do
+  if listed "$step" "$farm"; then check "$step: farm-only" true
+  else check "$step: a hosted job runs it" listed "$step" "$hosted"; fi
+done
+for step in "${farm_only[@]}"; do
+  check "farm-only $step is a selftest of validate.sh" listed "$step" "$steps"
+  check "farm-only $step is no hosted job" eval '! listed "$step" "$hosted"'
+done
+for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" listed "$step" "$steps"; done
+check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
+echo "1..$number"
+[ "$failed" = 0 ]

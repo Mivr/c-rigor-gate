@@ -25,7 +25,9 @@ a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this 
 tripwires run at once (32 and 12 by default), and `VALIDATE_SIM_PART` (1 or 2) runs that part of `selftest/sim.sh`. `.github/workflows/selftests.yml` runs
 every selftest that way on GitHub-hosted runners, one job each and `sim` in two, through `tools/buck2-auto` in mode local, except three: `perf` needs a
 hardware instruction counter that the runners lack, the canaries run the perf gate, and the pinned slim image has none of the interpreter programs that
-`no_py_image` replaces (#696). The farm's `farm` status stays the required result.
+`no_py_image` replaces (#696). `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither a job of that workflow nor on its
+farm-only list, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes in both. The farm's `farm` status stays the required
+result.
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 
