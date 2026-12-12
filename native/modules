@@ -28,6 +28,7 @@ module native/src
 kind library
 uses native/rigor
 uses native/mutate
+test unit:arena_test
 test unit:entropy_test
 test unit:json_test
 test unit:look_test
@@ -42,7 +43,9 @@ test script:oracle_run
 test script:trace_test
 test script:judge_looks
 test script:unicode_check
+test script:arena_poison
 test cases:judge/*
+own native/tests/arena_test.c
 own native/tests/entropy_test.c
 own native/tests/entropy_vectors.txt
 own native/tests/json_test.c
