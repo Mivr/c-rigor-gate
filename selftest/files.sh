@@ -89,6 +89,70 @@ while IFS=: read -r file line text; do
 done < "$out/sections" >> "$out/left"
 none
 
+begin "each table of the documents that many changes add rows to is sorted by its first column, or is excepted with its reason (#728)"
+# unsorted EXCEPTIONS DOCUMENT...: each row of a table of a DOCUMENT that comes before the row above it in the order of the first column without its ` and * marks
+# (the header row and the |---| row stay first; a table in a ``` block is text), each exception of a sorted table and each exception that names no table. An exception
+# of a table is an entry of EXCEPTIONS with the DOCUMENT as its FILE and a regular expression of the table's header row that starts with `^\|` as its
+# TEXT: two tables with one header row are excepted together. The exceptions that hold go to the descriptor 3, as FILE<tab>TEXT.
+unsorted() {
+  awk -F '\t' '
+    function first(row) { sub(/^\| */, "", row); sub(/ *\|.*$/, "", row); gsub(/[`*]/, "", row); return row }
+    function finish(   i, held) {
+      if (!start) return
+      for (i = 1; i <= n; i++) if (file[i] == document && head ~ text[i]) {
+        named[i] = held = 1
+        if (bads) print file[i] "\t" text[i] >> "/dev/fd/3"; else print document ":" start ": the exception " text[i] " is for a sorted table: " head
+      }
+      if (!held) for (i = 1; i <= bads; i++) print bad[i]
+      start = bads = 0
+    }
+    FILENAME == ARGV[1] { if ($0 !~ /^#/ && substr($2, 1, 3) == "^\\|") { n++; file[n] = $1; text[n] = $2 }; next }
+    FNR == 1 { finish(); fence = 0 }
+    /^```/ { fence = !fence }
+    { row = !fence && /^\|/ }
+    row && !start { start = FNR; head = $0; count = 0; document = FILENAME }
+    row && ++count > 2 { key = first($0); if (count > 3 && key < last) bad[++bads] = document ":" FNR ": the table of line " start " is not sorted by its first column: " key " after " last; last = key }
+    !row { finish() }
+    END { finish(); for (i = 1; i <= n; i++) if (!named[i]) print ARGV[1] ": the exception " file[i] " " text[i] " names no table" }' "$@"
+}
+mkdir -p "$out/sorted"
+cat > "$out/sorted/a.md" << 'END'
+| ordered | v |
+|---|---|
+| b | 1 |
+| a | 2 |
+
+| out | v |
+|---|---|
+| a | 1 |
+| c | 2 |
+| b | 3 |
+| d | 4 |
+| a | 5 |
+```
+| fenced | v |
+|---|---|
+| b | 1 |
+| a | 2 |
+```
+| plain | v |
+|---|---|
+| a | 1 |
+| a | 2 |
+| b | 3 |
+| `x` | 4 |
+| `x-y` (control) | 5 |
+| **y** | 6 |
+END
+printf "$out/sorted/a.md\t%s\treason\n" '^\| ordered \|' '^\| plain \|' '^\| nowhere \|' > "$out/sorted/files.txt"
+unsorted "$out/sorted/files.txt" "$out/sorted/a.md" 3> "$out/sorted/held" | sed "s#$out/sorted/##g" > "$out/sorted/found"
+cat "$out/sorted/held" >> "$out/sorted/found"
+printf '%s\n' 'a.md:10: the table of line 6 is not sorted by its first column: b after c' 'a.md:12: the table of line 6 is not sorted by its first column: a after d' \
+  'a.md:19: the exception ^\| plain \| is for a sorted table: | plain | v |' 'files.txt: the exception a.md ^\| nowhere \| names no table' "$out/sorted/a.md	^\\| ordered \\|" > "$out/wanted"
+same "$out/sorted/found" "$out/wanted"
+unsorted selftest/files.txt docs/canaries.md docs/grade.md docs/structure.md 3>> "$out/used" > "$out/left"
+none
+
 begin "every exception is needed"
 grep -vE '^(#|$)' selftest/files.txt | cut -f1,2 | sort > "$out/exceptions"
 sort -u "$out/used" > "$out/needed"
