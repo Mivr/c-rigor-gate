@@ -463,10 +463,14 @@ case_a_start_mark_that_is_no_boot_id() { # only a well-formed boot id names anot
 case_no_subreaper() { # a driver that cannot become the subreaper of its processes does not grade (#613)
   local filter
   world ''
+  grade
+  case "$said" in *"cannot become the subreaper"*) fail "a driver that is free to become the subreaper says it cannot" ;; esac
+  [ -e "$w/work/grade.started" ] || fail "a grade without the filter did not mark its start"
+  world ''
   grade_call
-  filter=$w/no-subreaper.bpf
+  filter=$w/no-subreaper.bpf # prctl(PR_SET_CHILD_SUBREAPER, ...) fails with EPERM, every other call is allowed
   printf '\x20\x00\x00\x00\x00\x00\x00\x00\x15\x00\x00\x03\x9d\x00\x00\x00\x20\x00\x00\x00\x10\x00\x00\x00\x15\x00\x00\x01\x24\x00\x00\x00\x06\x00\x00\x00\x01\x00\x05\x00\x06\x00\x00\x00\x00\x00\xff\x7f' > "$filter"
-  code=0 && bwrap --dev-bind / / --seccomp 9 -- "${call[@]}" 9< "$filter" > "$w/said" 2>&1 < /dev/null || code=$?
+  code=0 && "$out/seccomp-run" 9 "${call[@]}" 9< "$filter" > "$w/said" 2>&1 < /dev/null || code=$?
   heard
   expect LATE "cannot become the subreaper of the grade's processes"
   [ ! -e "$w/work/grade.started" ] || fail "a grade that cannot end its processes marked its start"

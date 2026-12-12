@@ -153,6 +153,7 @@ for helper in "$here"/tests/*.c; do
 done
 test_program command-probe "$here/tests/command/probe.c"
 test_program scan-probe "$here/tests/scan/probe.c"
+test_program seccomp-run "$here/tests/grade/seccomp_run.c"
 if [ "$mode" = release ]; then
   # shellcheck disable=SC2086
   "$cc" $flags $sealed -D_GNU_SOURCE -fPIC -shared -o "$out/opens.so" "$here/tests/trace/opens.c" -ldl
