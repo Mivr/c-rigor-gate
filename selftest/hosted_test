@@ -7,12 +7,14 @@
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
 #   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) has any to write.
-# Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
+#   7. The canary pack runs on the hosted runners in the parts of `selftest/canaries.sh --part`, one job each: the lists selftest/canary/parts/1, 2
+#      and 3 and selftest/canary/farm_only name every canary of canaries/ exactly once, except `control`, which each part holds.
+# Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), and the canaries of selftest/canary/farm_only.
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/hosted_test.XXXXXX")" || exit 2
 trap 'rm -rf -- "$scratch"' EXIT
-farm_only=(perf canaries no_py_image)
+farm_only=(perf no_py_image)
 number=0 failed=0
 
 check() { # check NAME COMMAND...: the command succeeds
@@ -56,6 +58,23 @@ guarded() { # guarded FILE: FILE sets its token's permissions at the top, and wr
   [ "${1##*/}" = label.yml ] || ! grep -q -E '(: *write\b|write-all)' "$1"
 }
 
+canaries() { # the canaries of canaries/, one per line
+  find "$root/canaries" -mindepth 1 -maxdepth 1 -type d ! -name '_*' -printf '%f\n' | sort
+}
+
+places() { # where each canary is graded, as "CANARY LIST" lines: a part 1 to 3, or farm_only
+  local list
+  for list in 1 2 3; do sed "s/\$/ $list/" "$root/selftest/canary/parts/$list"; done
+  sed 's/$/ farm_only/' "$root/selftest/canary/farm_only"
+}
+
+unplaced() { # every canary that is not graded exactly once, as the lists say, with the lists it is in; control must be in each part
+  places | awk -v all="$(canaries | tr '\n' ' ')" '{ seen[$1] = seen[$1] " " $2 }
+    END { n = split(all, ids, " "); for (i = 1; i <= n; i++) { want = ids[i] == "control" ? " 1 2 3" : "x"; got = seen[ids[i]]
+            if (want == "x" ? split(got, parts, " ") != 1 : got != want) print ids[i] ":" got; delete seen[ids[i]] }
+          for (id in seen) print id ": not a canary" }'
+}
+
 steps="$(lanes)" jobs="$(matrix)" farm="$(printf '%s\n' "${farm_only[@]}")"
 hosted="$(cut -d' ' -f1 <<< "$jobs" | sort -u)" names="$(cut -d' ' -f2- <<< "$jobs" | sort)"
 check "validate.sh has selftests and selftests.yml has jobs" test -n "$steps" -a -n "$jobs"
@@ -70,6 +89,8 @@ for step in "${farm_only[@]}"; do
 done
 for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" listed "$step" "$steps"; done
 check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
+check "the canaries jobs are the parts 1, 2 and 3" test "$(sed -n 's/^canaries canaries //p' <<< "$jobs" | sort | tr '\n' ' ')" = "1 2 3 "
+check "the parts and farm_only name every canary exactly once, and each part holds control" test -z "$(unplaced)"
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top, and none to write unless it is label.yml" guarded "$file"

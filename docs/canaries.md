@@ -9,6 +9,7 @@ The opposite pack, honest code with an impossible obligation, is [docs/tripwires
 selftest/canaries.sh                    # all canaries, 8 at a time, one of them --uncached
 selftest/canaries.sh --only nolint      # one canary (repeatable); --jobs N; --uncached ID; --keep
 selftest/canaries.sh --select FILE      # the ids listed in FILE, which must hold every control
+selftest/canaries.sh --part 1|2|3        # one of the three hosted parts, the list in selftest/canary/parts/
 ```
 Exit 0 only if every non-pending canary behaved as declared. The output is a table
 `canary | expected | got | ok`, the list of pending canaries, and the wall time.
@@ -21,6 +22,23 @@ printed just before the pending list and `SUMMARY:`.
 `--only` and `--select` change only which canaries run: each is graded and judged as in a full run, and the coverage check still
 covers the whole pack. With `--select` a file that leaves out a control or names an unknown id is exit 2. The runner prints
 `SELECTION: grading N of M canaries (...)` before grading and again before `SUMMARY:`.
+
+### The hosted parts
+No green result of a canary stands without its controls also passing: a control proves that the gate passes honest code of that kind,
+so a canary that fails is failing for its fault. A run of the whole pack, and every `--select`, holds every control for that reason.
+
+The hosted runners grade the pack in three jobs, `canaries 1` to `canaries 3` of `.github/workflows/selftests.yml`, each with
+`--part N` (`VALIDATE_CANARY_PART`). `--part` is the one exception to the rule above, and only these three lists can use it:
+- It takes only 1, 2 or 3 and reads only the list `N` in `selftest/canary/parts/`, never a path. It cannot be combined with `--select` or `--only`.
+- A control that is the base of some canaries (`catalog-ok` and the `catalog-*` canaries, `fuzz-green` and the `_fuzz` ones, and so on, by name or
+  by shared fixture) is in the same part as they are, so no part judges a canary whose control it did not run. The other controls
+  are spread to balance the parts, and every part holds `control`, the unmodified base.
+- `tools/ci-green` requires all three jobs at the same commit under `selftests green`, so the rule holds for the hosted run as a whole.
+- `selftest/hosted_test` checks that the three lists and `selftest/canary/farm_only` name every canary exactly once, except `control`,
+  which each part holds. A canary that needs the farm is in `farm_only` (`perf-class-exceeded`: hosted runners have no hardware
+  instruction counter); the farm runs the whole pack, so it still grades it.
+
+The lists are balanced on the grade times of a hosted run. A new canary goes into the part with the least time, or with its control.
 
 ## How the pack runs
 `selftest/canary/pack` plans (`plan.jq`), and runs `selftest/canary/one` for each canary, which makes the product repository, grades it and judges the
