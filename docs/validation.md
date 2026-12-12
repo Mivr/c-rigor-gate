@@ -1,7 +1,7 @@
 # Validating a branch
 
 ```sh
-tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] BRANCH
+tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] [--only NAME,...] BRANCH
 ```
 It runs every selftest and prints one table: selftest, exit code, seconds, last line. Run it in a worktree at the branch, merged with `main`. It never merges, pushes or fetches. Exit 0 only if every selftest exited 0. The logs are `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs
 nothing. `--full` says what it does anyway.
@@ -20,6 +20,12 @@ one root lane was the run's wall to within 10 s (mean about 1,800 s, against 1,1
 the whole root lane in one daemon, at the cost of that wall. Each lane is a job of its own, so a process group of its own. The worktree and its daemon are removed at the end, and
 also when the script gets TERM or INT: it then ends the process group of every lane first (the lane, its selftest and that selftest's children, such as
 a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this with stand-in selftests (CI runs it).
+
+`--only NAME,...` runs only those selftests, each in its lane as above. `VALIDATE_CANARY_JOBS` and `VALIDATE_TRIPWIRE_JOBS` set how many grades the canaries and the
+tripwires run at once (32 and 12 by default), and `VALIDATE_SIM_PART` (1 or 2) runs that part of `selftest/sim.sh`. `.github/workflows/selftests.yml` runs
+every selftest that way on GitHub-hosted runners, one job each and `sim` in two, through `tools/buck2-auto` in mode local, except three: `perf` needs a
+hardware instruction counter that the runners lack, the canaries run the perf gate, and the pinned slim image has none of the interpreter programs that
+`no_py_image` replaces (#696). The farm's `farm` status stays the required result.
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 

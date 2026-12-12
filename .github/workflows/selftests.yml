@@ -5,7 +5,8 @@
 # The perf selftest stays on the farm only: GitHub's runners are virtual machines without a hardware instruction counter
 # (perf_event_open fails with ENOENT whatever the permissions, perf_event_paranoid 1 included), so the perf gate cannot count there.
 # The canaries stay on the farm too: their grades run the perf gate. sim runs as two parts (selftest/sim.sh --part), each under
-# 15 min here.
+# 15 min here. no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696)
+# (on the farm it skips for want of docker).
 name: selftests
 on:
   push:
@@ -24,7 +25,7 @@ jobs:
       max-parallel: 6
       matrix:
         only: [product_checks, profiles, require, ctest, toolchain, android, fuzz, sanmodes, structure, mutate, third_party,
-               files, grade, tripwires, no_py_image]
+               files, grade, tripwires]
         part: [""]
         include:
           - { only: sim, part: "1" }
