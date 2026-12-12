@@ -1,4 +1,5 @@
 # Throwaway (runners lane): one job on a self-hosted runner of this repository, on pushes to runners-test/** only. Not for main.
+# It prints what the runs-on expressions of branch ci/self-hosted-runners evaluate to while the variables are unset.
 name: runners-smoke
 on:
   push:
@@ -11,19 +12,24 @@ jobs:
     runs-on: crg-farm
     timeout-minutes: 15
     steps:
-      - name: Where it runs
+      - name: The runs-on expressions with the variables as they are now
+        env:
+          FILES_NATIVE_GREENS: >-
+            ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+            && vars.CI_RUNNER || 'ubuntu-24.04' }}
+          SHARDS: >-
+            ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+            && vars.CI_RUNNER_RE || 'ubuntu-24.04' }}
+          LABEL_JOB: ${{ github.event.workflow_run.head_repository.full_name == github.repository && vars.CI_RUNNER || 'ubuntu-24.04' }}
+          VARS_SET: ${{ vars.CI_RUNNER != '' || vars.CI_RUNNER_RE != '' }}
+          FORK_PR_WITH_VARS_SET: ${{ ('pull_request' != 'pull_request' || 'someone/c-rigor-gate' == github.repository) && 'crg-farm' || 'ubuntu-24.04' }}
+          PUSH_WITH_VARS_SET: ${{ (github.event_name != 'pull_request' || false) && 'crg-farm' || 'ubuntu-24.04' }}
+          RUNNER_KIND: ${{ runner.environment }}
         run: |
-          echo "runner.environment=${RUNNER_ENVIRONMENT:-?} name=$RUNNER_NAME"
-          id; nproc; free -m | sed -n 2p; df -h . | tail -1
-          gcc --version | head -1; clang --version | head -1; shellcheck --version | sed -n 2p
-          sha256sum /usr/local/bin/buck2 | cut -c1-16
-          ls -A "$HOME" ~/.ssh 2>&1 | head -3
-          command -v docker sudo || echo "no docker, no sudo"
-      - name: The farm front answers
-        run: timeout 3 bash -c 'exec 3<>/dev/tcp/forge.internal/9092' && echo "forge.internal:9092 open"
-      - name: Check out and run selftest/files.sh
-        run: |
-          git init -q .
-          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
-          git checkout -q FETCH_HEAD
-          selftest/files.sh | tail -5
+          echo "event: $GITHUB_EVENT_NAME; any variable set: $VARS_SET; this runner: $RUNNER_KIND"
+          echo "files, native scripts, greens -> $FILES_NATIVE_GREENS"
+          echo "selftests shards              -> $SHARDS"
+          echo "label (not a workflow_run)    -> $LABEL_JOB"
+          echo "simulated, variables set: fork pull request -> $FORK_PR_WITH_VARS_SET; push -> $PUSH_WITH_VARS_SET"
+          [ "$FILES_NATIVE_GREENS $SHARDS $LABEL_JOB $FORK_PR_WITH_VARS_SET" = "ubuntu-24.04 ubuntu-24.04 ubuntu-24.04 ubuntu-24.04" ]
+          [ "$PUSH_WITH_VARS_SET" = crg-farm ]
