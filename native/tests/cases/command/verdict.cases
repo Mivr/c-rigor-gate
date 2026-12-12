@@ -722,6 +722,10 @@ data 535
 M 100644 inline grade-manifest-long-pair/case/results/assemble.json
 data 184
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [[1, 2, 3]], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-long-pair/note
+data 489
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 3; 2 is required`.
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 M 100644 inline grade-manifest-no-buck/case/results/assemble.json
 data 258
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [[".buckconfig", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
@@ -734,6 +738,10 @@ data 267
 M 100644 inline grade-manifest-null-pair/case/results/assemble.json
 data 189
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [["a", 1], null], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-null-pair/note
+data 489
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #1 to a sequence`.
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 M 100644 inline grade-manifest-null/case/results/assemble.json
 data 177
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": null, "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
@@ -743,6 +751,10 @@ data 174
 M 100644 inline grade-manifest-numbers/case/results/assemble.json
 data 179
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [1, 2], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-numbers/note
+data 489
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #0 to a sequence`.
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 M 100644 inline grade-manifest-object-pair/case/request-1.json
 data 2056
 {"order":"clone\nassemble\nbuild\n","order_file":"@CASE@/inputs/order.txt","results":"@CASE@/results","out":"@CASE@/verdict.json","tree":"@CASE@/tree","approvals":null,"resolved":"@CASE@/resolved.json","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","gate_clean":true,"uncached":false,"product":"demo","tier":"nightly","inputs":{"task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":null,"sim_spec_sha256":null,"sim_regressions_sha256":null,"sim_salt_id":null,"oracle_sha256":null,"oracle_policy_sha256":null,"oracle_normalise_sha256":null,"oracle_excluded_sha256":null,"baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"check_classes":"schema = 1\n\n[check]\n\n[check.\"clone\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"assemble\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"build\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n"}
@@ -760,12 +772,24 @@ data 444
 M 100644 inline grade-manifest-short-pair/case/results/assemble.json
 data 190
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [["a", 1], ["b"]], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-short-pair/note
+data 489
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #1 has length 1; 2 is required`.
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 M 100644 inline grade-manifest-text-pairs/case/results/assemble.json
 data 197
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": ["ab", {"x": 1, "y": 2}], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-text-pairs/note
+data 576
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, so the string `ab` was the pair a, b and the object {"x": 1, "y": 2} the pair x, y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 M 100644 inline grade-manifest-text/case/results/assemble.json
 data 177
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": "ab", "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-text/note
+data 489
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 1; 2 is required`.
+The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
 M 100644 inline grade-manifest-unhashable/case/results/assemble.json
 data 182
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [[[], 1]], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
@@ -3934,7 +3958,6 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-long-pair/case/request
 C "check-classes-bad-id/case/results/build.json" grade-manifest-long-pair/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-long-pair/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-long-pair/case/tree
-C "grade-bad-order/note" grade-manifest-long-pair/note
 C "grade-bad-order/run" grade-manifest-long-pair/run
 C "check-classes-bad-id/steps" grade-manifest-long-pair/steps
 C "check-classes-bad-id/case/bin" grade-manifest-no-buck/case/bin
@@ -3966,7 +3989,6 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-null-pair/case/request
 C "check-classes-bad-id/case/results/build.json" grade-manifest-null-pair/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-null-pair/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-null-pair/case/tree
-C "grade-bad-order/note" grade-manifest-null-pair/note
 C "grade-bad-order/run" grade-manifest-null-pair/run
 C "check-classes-bad-id/steps" grade-manifest-null-pair/steps
 C "check-classes-bad-id/case/bin" grade-manifest-null/case/bin
@@ -3990,7 +4012,6 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-numbers/case/request-1
 C "check-classes-bad-id/case/results/build.json" grade-manifest-numbers/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-numbers/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-numbers/case/tree
-C "grade-bad-order/note" grade-manifest-numbers/note
 C "grade-bad-order/run" grade-manifest-numbers/run
 C "check-classes-bad-id/steps" grade-manifest-numbers/steps
 C "check-classes-bad-id/case/bin" grade-manifest-object-pair/case/bin
@@ -4012,7 +4033,6 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-short-pair/case/reques
 C "check-classes-bad-id/case/results/build.json" grade-manifest-short-pair/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-short-pair/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-short-pair/case/tree
-C "grade-bad-order/note" grade-manifest-short-pair/note
 C "grade-bad-order/run" grade-manifest-short-pair/run
 C "check-classes-bad-id/steps" grade-manifest-short-pair/steps
 C "check-classes-bad-id/case/bin" grade-manifest-text-pairs/case/bin
@@ -4020,7 +4040,6 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-text-pairs/case/reques
 C "check-classes-bad-id/case/results/build.json" grade-manifest-text-pairs/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-text-pairs/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-text-pairs/case/tree
-C "grade-bad-order/note" grade-manifest-text-pairs/note
 C "grade-bad-order/run" grade-manifest-text-pairs/run
 C "check-classes-bad-id/steps" grade-manifest-text-pairs/steps
 C "check-classes-bad-id/case/bin" grade-manifest-text/case/bin
@@ -4028,7 +4047,6 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-text/case/request-1.js
 C "check-classes-bad-id/case/results/build.json" grade-manifest-text/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-text/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-text/case/tree
-C "grade-bad-order/note" grade-manifest-text/note
 C "grade-bad-order/run" grade-manifest-text/run
 C "check-classes-bad-id/steps" grade-manifest-text/steps
 C "check-classes-bad-id/case/bin" grade-manifest-unhashable/case/bin
