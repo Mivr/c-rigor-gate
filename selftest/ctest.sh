@@ -743,21 +743,26 @@ loads=()
 load() { for _ in $(seq "$2"); do taskset -c "$1" bash -c 'while :; do :; done' & loads+=($!); done; }
 # on CPU NAME BIN: runs BIN on CPU in a directory of its own; its exit code, results and stderr go to $out/NAME.*
 on() { local d; d="$(mktemp -d)"; ( cd "$d" && taskset -c "$1" "$3" --out "$out/$2.jsonl" > /dev/null 2> "$out/$2.err"; echo $? > "$out/$2.rc" ); rm -rf "$d"; }
+# Each scenario is NAME BIN LOAD: BIN runs on a CPU of its own behind LOAD busy shells. A CPU is never shared, so one scenario's
+# load cannot reach another's; CPU 0 is left to the rest of the host. They run in waves of as many as there are CPUs for them.
+scenarios=("loaded $work_bin 7" "starved $work_bin 31" "itself $self_bin 0" "escape $escape_bin 0" "orphans $orphans_bin 0"
+  "suite_starved $scaled_starved_bin 31" "slow $scaled_slow_bin 0")
 last=$(($(nproc) - 1))
-[ "$last" -ge 6 ] || fail "$CUR: these checks need 7 processors"
-load "$last" 7
-load "$((last - 1))" 31
-load "$((last - 5))" 31
-on "$last" loaded "$work_bin" & a=$!
-on "$((last - 1))" starved "$work_bin" & b=$!
-on "$((last - 2))" itself "$self_bin" & c=$!
-on "$((last - 3))" escape "$escape_bin" & d=$!
-on "$((last - 4))" orphans "$orphans_bin" & e=$!
-on "$((last - 5))" suite_starved "$scaled_starved_bin" & f=$!
-on "$((last - 6))" slow "$scaled_slow_bin" & g=$!
-wait "$a" "$b" "$c" "$d" "$e" "$f" "$g"
-kill "${loads[@]}" 2> /dev/null
-wait "${loads[@]}" 2> /dev/null
+[ "$last" -ge 1 ] || fail "$CUR: these checks need 2 processors, one for the scenarios and one for the rest of the host"
+width=$((last < ${#scenarios[@]} ? last : ${#scenarios[@]}))
+echo "  ${#scenarios[@]} scenarios, $width at a time, each on a CPU of its own"
+for ((first = 0; first < ${#scenarios[@]}; first += width)); do
+  loads=()
+  runs=()
+  for ((i = first; i < first + width && i < ${#scenarios[@]}; i++)); do
+    read -r name bin count <<< "${scenarios[i]}"
+    cpu=$((last - i + first))
+    [ "$count" = 0 ] || load "$cpu" "$count"
+    on "$cpu" "$name" "$bin" & runs+=($!)
+  done
+  wait "${runs[@]}"
+  [ "${#loads[@]}" = 0 ] || { kill "${loads[@]}" 2> /dev/null; wait "${loads[@]}" 2> /dev/null; }
+done
 # 4 s of CPU behind 7 busy shells is about 32 s of wall time: the test's own time is about 4 s, and it passes.
 [ "$(cat "$out/loaded.rc")" = 0 ] && jq -e -s '.[0].status == "pass"' "$out/loaded.jsonl" > /dev/null ||
   fail "$CUR: a test that waited for a CPU did not pass" "$out/loaded.err"
