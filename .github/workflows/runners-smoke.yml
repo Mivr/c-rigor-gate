@@ -1,0 +1,29 @@
+# Throwaway (runners lane): one job on a self-hosted runner of this repository, on pushes to runners-test/** only. Not for main.
+name: runners-smoke
+on:
+  push:
+    branches: ["runners-test/**"]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request'
+    runs-on: crg-farm
+    timeout-minutes: 15
+    steps:
+      - name: Where it runs
+        run: |
+          echo "runner.environment=${RUNNER_ENVIRONMENT:-?} name=$RUNNER_NAME"
+          id; nproc; free -m | sed -n 2p; df -h . | tail -1
+          gcc --version | head -1; clang --version | head -1; shellcheck --version | sed -n 2p
+          sha256sum /usr/local/bin/buck2 | cut -c1-16
+          ls -A "$HOME" ~/.ssh 2>&1 | head -3
+          command -v docker sudo || echo "no docker, no sudo"
+      - name: The farm front answers
+        run: timeout 3 bash -c 'exec 3<>/dev/tcp/forge.internal/9092' && echo "forge.internal:9092 open"
+      - name: Check out and run selftest/files.sh
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+          selftest/files.sh | tail -5
