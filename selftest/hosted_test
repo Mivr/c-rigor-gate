@@ -7,7 +7,8 @@
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
 #   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) may name write: no other workflow
-#      has the word write anywhere, comments included (write-all too). Fixed workflows check the rule both ways.
+#      has the word write anywhere, comments included (write-all too), and no escapes that could spell it. Fixed workflows check the rule
+#      both ways.
 # Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
@@ -52,9 +53,11 @@ listed() { # listed WORD LIST: WORD is a line of LIST
   grep -qxF -- "$1" <<< "$2"
 }
 
-guarded() { # guarded FILE: FILE sets its token's permissions at the top, and has the word write only if it is label.yml
+guarded() { # guarded FILE: FILE sets its token's permissions at the top, and has the word write, or escapes that could spell it, only if
+  # it is label.yml
   grep -q '^permissions:' "$1" || return 1
-  [ "${1##*/}" = label.yml ] || ! grep -q -w write "$1"
+  [ "${1##*/}" = label.yml ] && return 0
+  ! grep -q -w write "$1" && ! grep -q -E '\\[xuU]' "$1" && awk '{ sub(/\r$/, "") } /\\$/ { if (gsub(/"/, "&") % 2) bad = 1 } END { exit bad }' "$1"
 }
 
 spelled() { # spelled TEXT: guarded passes a workflow that starts "permissions:TEXT"
@@ -85,8 +88,11 @@ writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\''
   $' {}\nenv:\n  mode: &w write\njobs:\n  x:\n    permissions:\n      contents: *w'
   $'\n  contents: >-\n    write' $' read-all # only label.yml may write'
   $' {}\njobs: { x: { name: \'n #\', permissions: { contents: write }, runs-on: r } }'
-  $' {}\nenv: { a: \' #\', b: &w write }\njobs:\n  x:\n    permissions:\n      contents: *w')
-reads=($'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}' $' read-all # only label.yml labels')
+  $' {}\nenv: { a: \' #\', b: &w write }\njobs:\n  x:\n    permissions:\n      contents: *w'
+  $'\n  contents: "wr\\x69te"' $'\n  contents: "\\u0077rite"' $'\n  contents: "\\U00000077rite"' $'\n  contents: "wr\\\n    ite"'
+  $'\n  contents: "wr\\\r\n    ite"')
+reads=($'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}' $' read-all # only label.yml labels'
+  $' {}\njobs:\n  x:\n    steps:\n      - run: |\n          echo "$x" \\\n            done')
 for text in "${writes[@]}"; do
   check "permissions:${text//$'\n'/ } names write" eval '! spelled "$text"'
 done
