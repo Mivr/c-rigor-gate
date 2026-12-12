@@ -8,6 +8,7 @@
 #   native/tools/cc_build.sh flags|link [release|san]    print the compile or the link flags it would use, and nothing else
 # A release build also has the trace shims (OUT_DIR/opens.so, failing.so and sweep) unless CC_BUILD_TRACE=0. OUT_DIR/mode says what it built,
 #   MODE TRACE   (release 1, release 0 or san 0), and native/tools/test.sh reads it.
+# AR (default ar) makes the archives; llvm-ar of the pinned toolchain does as well.
 # Without CC it uses the clang of the pinned toolchain (toolchains/BUCK) when that major version is installed, else cc:
 # another compiler or major version gives other warnings (clang 19 refuses a file without a final newline, 22 does not).
 set -eu
@@ -119,7 +120,7 @@ while IFS= read -r module; do
   done
   [ -z "$members" ] && continue
   # shellcheck disable=SC2086
-  ar qcsD "$name" $members
+  "${AR:-ar}" qcsD "$name" $members
   archives="$archives $name"
 done < "$out/order"
 

@@ -33,7 +33,7 @@ step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 80 "$2" >&2; }; exit 1; }
 begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
 
-begin "the pinned clang, lld and sysroot (toolchains//:cc, toolchains//:ld), and the libraries lld needs from toolchains//:libxml2 and :icu"
+begin "the pinned clang, lld, llvm-ar and sysroot (toolchains//:cc, toolchains//:ld), and the libraries lld needs from toolchains//:libxml2 and :icu"
 tools/buck2 build toolchains//:libxml2 toolchains//:icu --show-full-output > "$scratch/libs" 2> "$scratch/toolchain.log" &&
   tools/buck2 run --emit-shell toolchains//:cc > "$scratch/cc" 2>> "$scratch/toolchain.log" &&
   tools/buck2 run --emit-shell toolchains//:ld > "$scratch/ld" 2>> "$scratch/toolchain.log" || fail "$CUR" "$scratch/toolchain.log"
@@ -42,6 +42,8 @@ compile="$(cat "$scratch/cc")" link="$(cat "$scratch/ld")"
 lld="$(grep -o -E "'--ld-path=[^']+'" "$scratch/ld" | sed -E "s/^'--ld-path=//; s/'$//")"
 case "$compile" in */bin/clang-[0-9]*) ;; *) fail "$CUR: not the pinned clang: $compile" ;; esac
 [ -x "$lld" ] || fail "$CUR: no pinned ld.lld in: $link"
+archiver="$(dirname "$lld")/llvm-ar"
+[ -x "$archiver" ] || fail "$CUR: no llvm-ar beside the pinned ld.lld: $archiver"
 LD_TRACE_LOADED_OBJECTS=1 LD_LIBRARY_PATH="$libs" "$lld" > "$scratch/resolved" 2>&1
 for library in libxml2.so.2 libicuuc.so.67 libicudata.so.67; do
   where="$(awk -v name="$library" '$1 == name { print $3 }' "$scratch/resolved")"
@@ -52,7 +54,7 @@ chmod +x "$scratch/clang"
 
 begin "native/tools/cc_build.sh release builds every program and test with it, without the trace shims"
 out="$scratch/out"
-CC="$scratch/clang" CC_BUILD_TRACE=0 JOBS="$jobs" native/tools/cc_build.sh release "$out" > "$scratch/build.log" 2>&1 || fail "$CUR" "$scratch/build.log"
+CC="$scratch/clang" AR="$archiver" CC_BUILD_TRACE=0 JOBS="$jobs" native/tools/cc_build.sh release "$out" > "$scratch/build.log" 2>&1 || fail "$CUR" "$scratch/build.log"
 [ "$(cat "$out/mode")" = "release 0" ] || fail "$CUR: the build says it is $(cat "$out/mode"), not release 0"
 
 begin "native/tools/test.sh passes in full on that build"
