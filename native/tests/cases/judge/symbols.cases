@@ -395,6 +395,43 @@ M 100644 inline symbols-fuzz-entry-only/note
 data 145
 #449 change 1: a c_fuzz target that defines only its entry point passes, and static helpers are not exports. Unchanged from the gate at 64b6e93.
 
+M 100644 inline symbols-fuzz-fixed-deny-more/case/facts/000.json
+data 333
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["close", "fclose"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-deny-more/case/facts/001.json
+data 682
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["_IO_puts", "__assert_fail", "__errno_location", "__write", "close", "close_range", "closefrom", "core_add", "dlmopen", "dlopen", "dlsym", "dlvsym", "fclose", "fcloseall", "makecontext", "mprotect", "mremap", "pkey_mprotect", "prctl", "process_vm_writev", "ptrace", "setbuf", "setbuffer", "setcontext", "setlinebuf", "setvbuf", "swapcontext"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-deny-more/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-deny-more/case/policy/policy.toml
+data 523
+[global]
+deny = []
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["close", "fclose"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["_IO_puts", "__assert_fail", "__errno_location", "__write", "close", "close_range", "closefrom", "dlmopen", "dlopen", "dlsym", "dlvsym", "fclose", "fcloseall", "makecontext", "mprotect", "mremap", "pkey_mprotect", "prctl", "process_vm_writev", "ptrace", "setbuf", "setbuffer", "setcontext", "setlinebuf", "setvbuf", "swapcontext"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-deny-more/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-deny-more/note
+data 251
+A c_fuzz target may not reference these calls either, whatever its policy allows (#631). Since #526 the library it links, //core:core, is held to the same list, so its close and fclose are denied-symbol too. The gate at 64b6e93 let allow permit them.
+
 M 100644 inline symbols-fuzz-fixed-deny/case/facts/000.json
 data 334
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["fwrite", "stderr"], "weak": []}]}
@@ -3056,6 +3093,10 @@ C "symbols-android-without-list/case/manifest.json" symbols-fuzz-entry-only/case
 C "symbols-fuzz-default-exports/case/policy" symbols-fuzz-entry-only/case/policy
 C "symbols-android-missing/case/third_party" symbols-fuzz-entry-only/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-entry-only/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-deny-more/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-deny-more/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-deny-more/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-deny-more/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-deny/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-deny/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-deny/case/third_party
@@ -3856,6 +3897,18 @@ symbols PASS (0 findings)
 M 100644 inline symbols-fuzz-entry-only/work/out.json
 data 107
 {"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"PASS"}
+
+M 100644 inline symbols-fuzz-fixed-deny-more/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-deny-more/stdout
+data 27
+symbols FAIL (26 findings)
+
+M 100644 inline symbols-fuzz-fixed-deny-more/work/out.json
+data 2861
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_IO_puts","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__write","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"close","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"close","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"close_range","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"closefrom","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlmopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlsym","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlvsym","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fclose","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fclose","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fcloseall","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"makecontext","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mprotect","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mremap","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"pkey_mprotect","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"prctl","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"process_vm_writev","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"ptrace","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"setbuf","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"setbuffer","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"setcontext","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"setlinebuf","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"setvbuf","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"swapcontext","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-fixed-deny/exit
 data 2
