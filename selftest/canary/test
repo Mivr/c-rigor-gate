@@ -112,6 +112,16 @@ check 'a selection of an unknown canary' 2 'unknown canaries: ["ghost"]' select_
 check 'a selection grades what it names' 0 'grading 2 of 5 canaries' select_only control weak-test
 check 'a selection that is not there' 2 absent "$pack" --select "$scratch/absent"
 check 'a selection of nothing' 2 'no canary is selected' "$pack" --root tripwires --select /dev/null
+canary second-control '{"control": true}'
+echo 1 > "$GATE/canaries/weak-test/part" && echo 2 > "$GATE/canaries/second-control/part"
+check 'a part grades its canaries and control, and may leave out another control' 0 'grading 2 of 6 canaries (--part 1)' "$pack" --part 1
+check 'a part that is not 1, 2 or 3' 2 '--part wants 1, 2 or 3' "$pack" --part 4
+check 'a part given as a path' 2 '--part wants 1, 2 or 3' "$pack" --part "$GATE/canaries/weak-test/part"
+check 'a part with a selection' 2 '--part excludes --select and --only' "$pack" --part 1 --select "$scratch/selected"
+check 'a part with --only' 2 '--part excludes --select and --only' "$pack" --only control --part 1
+check 'a part without canaries grades control alone' 0 'grading 1 of 6 canaries (--part 3)' "$pack" --part 3
+rm "$GATE/canaries/weak-test/part"
+forget second-control
 check 'an unknown canary to grade uncached' 2 'there is no canary typo to grade --uncached' "$pack" --uncached typo
 check 'an empty pack' 2 'the pack is empty' "$pack" --root empty
 check 'a pack that is not there' 2 '' "$pack" --root absent

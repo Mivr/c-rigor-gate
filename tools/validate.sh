@@ -9,6 +9,7 @@
 #   --only NAME,...: only these selftests, each in its lane as always (a hosted runner runs a shard of them; .github/workflows/selftests.yml)
 #   VALIDATE_CANARY_JOBS (32) and VALIDATE_TRIPWIRE_JOBS (12): the grades that canaries and tripwires run at once
 #   VALIDATE_SIM_PART (unset): 1 or 2 runs only that part of selftest/sim.sh (sim.sh --part), as a hosted shard does
+#   VALIDATE_CANARY_PART (unset): 1, 2 or 3 grades only that part of the canary pack (canaries.sh --part), as a hosted shard does
 #
 # Logs: $TMPDIR/validate/<selftest>.log (TMPDIR defaults to /var/tmp). Exit 0 only if every selftest exited 0.
 # Needs bash and git. See docs/validation.md.
@@ -67,7 +68,7 @@ root2="$logdir/root2"
 
 command_of() {
   case "$1" in
-    canaries) echo "selftest/canaries.sh --jobs ${VALIDATE_CANARY_JOBS:-32}" ;;
+    canaries) echo "selftest/canaries.sh --jobs ${VALIDATE_CANARY_JOBS:-32}${VALIDATE_CANARY_PART:+ --part $VALIDATE_CANARY_PART}" ;;
     tripwires) echo "selftest/tripwires.sh --jobs ${VALIDATE_TRIPWIRE_JOBS:-12}" ;;
     no_py_image) echo "selftest/no_py_image.sh --or-skip" ;;
     sim) echo "selftest/sim.sh${VALIDATE_SIM_PART:+ --part $VALIDATE_SIM_PART}" ;;

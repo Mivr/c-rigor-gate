@@ -31,12 +31,17 @@ jobs:
         include:
           - { only: sim, part: "1" }
           - { only: sim, part: "2" }
+          - { only: canaries, part: "1" }
+          - { only: canaries, part: "2" }
+          - { only: canaries, part: "3" }
     name: ${{ matrix.only }}${{ matrix.part && format(' {0}', matrix.part) || '' }}
     env:
       BUCK2_AUTO_MODE: local
       BUCK2_AUTO_IMAGE: pinned
       VALIDATE_TRIPWIRE_JOBS: 4
+      VALIDATE_CANARY_JOBS: 4
       VALIDATE_SIM_PART: ${{ matrix.part }}
+      VALIDATE_CANARY_PART: ${{ matrix.part }}
     steps:
       - name: Check out the pushed commit with its history, and main for the image pins (plain git, no third-party action)
         run: |

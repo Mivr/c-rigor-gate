@@ -1,5 +1,5 @@
 #!/bin/bash
-# canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--uncached ID] [--keep] [--tier merge|nightly]
+# canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--part 1|2|3] [--uncached ID] [--keep] [--tier merge|nightly]
 #             [--product-cell NAME] [--hist-repo NAME=PATH]...
 # Grade a canary pack: exit 0 when every canary is what its expect.json says, 1 when one is not, 2 on a wrong call.
 # Every grade is at tier merge unless --tier nightly is given (#472): a nightly grade fuzzes ten times longer, and every canary holds at both tiers.
@@ -12,7 +12,7 @@ here=$(dirname "$(realpath "$0")")
 CANARY_GATE=$(realpath "${GATE:-$here/..}")
 CANARY_RIGOR=$(realpath "${RIGOR:-$CANARY_GATE/gate/rigor}")
 CANARY_TIER=merge CANARY_CELL='' CANARY_KEEP='' CANARY_UNCACHED=''
-root=canaries jobs=8 only='' select='' selection=/dev/null uncached='' repos=()
+root=canaries jobs=8 only='' select='' part='' selection=/dev/null uncached='' repos=()
 
 refuse() { echo "pack: $1" >&2; exit 2; }
 
@@ -24,6 +24,7 @@ while [ "$#" -gt 0 ]; do
     --jobs) jobs=$2 ;;
     --only) only+=$2$'\n' ;;
     --select) select=$2 selection=$2 ;;
+    --part) part=$2 ;;
     --uncached) uncached=$2 ;;
     --tier) CANARY_TIER=$2 ;;
     --product-cell) CANARY_CELL=$2 ;;
@@ -34,8 +35,15 @@ while [ "$#" -gt 0 ]; do
 done
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || refuse "--jobs wants a number"
 [[ "$CANARY_TIER" =~ ^(merge|nightly)$ ]] || refuse "--tier wants merge or nightly"
+if [ -n "$part" ]; then
+  [[ "$part" =~ ^[123]$ ]] || refuse "--part wants 1, 2 or 3"
+  [ -z "$select$only" ] || refuse "--part excludes --select and --only"
+  select="part $part"
+fi
 root=$(cd "$CANARY_GATE" && realpath -- "$root")
 [ -d "$root" ] || refuse "no such pack directory: $root"
+parted=''
+[ -z "$part" ] || parted=$({ grep -lx -- "$part" "$root"/*/part 2> /dev/null || :; } | sed -E 's|.*/([^/]+)/part$|\1|'; echo control)
 
 names='' expects=()
 for directory in "$root"/*/; do
@@ -51,8 +59,8 @@ tripwires=false
 [ "${root##*/}" != tripwires ] || tripwires=true
 started=$(date +%s)
 values=$(jq -n --stream '[inputs | select(length == 2)] | length' "${expects[@]}" < /dev/null 2> /dev/null) || values=0 # plan.jq then refuses the pack, and says why
-plan=$(jq -n -r -f "$here/plan.jq" --arg names "$names" --arg only "$only" --arg select "$select" --rawfile selection "$selection" \
-  --arg uncached "$uncached" --argjson tripwires "$tripwires" --argjson day "$((started / 86400))" --argjson values "$values" \
+plan=$(jq -n -r -f "$here/plan.jq" --arg names "$names" --arg only "$only" --arg select "$select" --arg part "$part" --arg parted "$parted" \
+  --rawfile selection "$selection" --arg uncached "$uncached" --argjson tripwires "$tripwires" --argjson day "$((started / 86400))" --argjson values "$values" \
   --rawfile order "$CANARY_GATE/gate/order.txt" "${expects[@]}" < /dev/null)
 ids=() files=() chosen=''
 while read -r kind text; do

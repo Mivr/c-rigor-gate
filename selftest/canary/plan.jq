@@ -1,7 +1,8 @@
 # What canary/pack grades: the line `selection TEXT`, the line `uncached ID`, and `grade ID` for each canary in the order they start: the
 # uncached one (the longest grade, which ended the pack's wall when it waited for the controls), the controls, and the others, the ones that
 # run the most gates first. The inputs are the expect.json files of the whole pack, and `values` is how many values they hold. Refuses a pack
-# or a selection that would leave something out, and an expect.json that expects nothing or that `one` and judge.jq would not look at in full.
+# or a selection that would leave something out (a control, except in a part of --part: docs/canaries.md), and an expect.json that
+# expects nothing or that `one` and judge.jq would not look at in full.
 def refuse: "pack: \(.)\n" | halt_error(2);
 def keys_known: ["absent", "bypass", "contains", "control", "description", "exit", "fail", "not_run", "pending", "verify"];
 def text: type == "string" and test("\\S") and (test("\n") | not);
@@ -30,18 +31,18 @@ def wrong: # what is wrong with an expect.json
   (select([$read[][] | tostream | select(length == 2)] | length != $values) | "an expect.json has a key twice" | refuse),
   ( [$ids[] | select($pack[.].control == true)] as $controls
   | ($only | split("\n") | map(select(. != ""))) as $only
-  | ($selection | split("\n") | map(gsub("^\\s+|\\s+$"; "") | select(. != ""))) as $listed
+  | ($selection + $parted | split("\n") | map(gsub("^\\s+|\\s+$"; "") | select(. != ""))) as $listed
   | (if $select != "" then $listed else $only end) as $named
   | (if $named == [] and $select == "" then $ids else [$ids[] | select(IN($named[]))] end) as $chosen
   | (if $uncached != "" then $uncached elif $tripwires then ($ids | .[$day % length]) else "weak-test" end) as $uncached
   | if $only != [] and $select != "" then "--only and --select exclude each other" | refuse
     elif $named - $ids != [] then "unknown canaries: \($named - $ids)" | refuse
-    elif $select != "" and $controls - $chosen != [] then "\($select) leaves out controls: \($controls - $chosen)" | refuse
+    elif $select != "" and $part == "" and $controls - $chosen != [] then "\($select) leaves out controls: \($controls - $chosen)" | refuse
     elif $ids | index($uncached) == null then "there is no canary \($uncached) to grade --uncached" | refuse
     else . end
   | (($order | split("\n") | map(select(. != ""))) - ["toolchain"] - [$pack[] | select(.pending == null and .control != true) | .fail // {} | keys[]]) as $blind
   | if ($tripwires or $only != [] | not) and $blind != [] then "no live canary expects these gates to fail: \($blind)\n" | halt_error(1) else . end
-  | (if $select != "" then "--select \($select)" elif $only != [] then "--only" else "the whole pack" end) as $source
+  | (if $part != "" then "--part \($part)" elif $select != "" then "--select \($select)" elif $only != [] then "--only" else "the whole pack" end) as $source
   | ($chosen | index($uncached) != null) as $cold
   | "selection grading \($chosen | length) of \($ids | length) canaries (\($source)), skipping \(($ids | length) - ($chosen | length)); uncached: \(if $cold then $uncached else "none (\($uncached) is not selected)" end)",
     "uncached \($uncached)",
