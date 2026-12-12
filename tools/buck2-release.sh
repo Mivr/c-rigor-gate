@@ -22,6 +22,6 @@ for licence in LICENSE-MIT LICENSE-APACHE; do
 done
 (cd "$work" && sha256sum buck2-x86_64-linux.zst buck2-x86_64-linux > SHA256SUMS)
 rm "$work/buck2-x86_64-linux"
-gh release create "$tag" --repo Mivr/c-rigor-gate --target main --prerelease --latest=false --title "$tag" \
+gh release create "$tag" --repo SimpleSoftwareOrg/c-rigor-gate --target main --prerelease --latest=false --title "$tag" \
   --notes "Modified build of facebook/buck2 (build id 6e0c046) used by tools/buck2; verified by sha256 $pin; MIT OR Apache-2.0" \
   "$work/buck2-x86_64-linux.zst" "$work/SHA256SUMS" "$work/LICENSE-MIT" "$work/LICENSE-APACHE"
