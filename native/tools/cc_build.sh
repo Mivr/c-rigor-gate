@@ -6,6 +6,8 @@
 # OUT_DIR/lib/NAME.a. Every program links its entry (main.c, or NAME_main.c for the program NAME) and the archives, users before deps.
 # The flags are read from native/c.bzl, the file the Buck2 build uses, so the two cannot drift (#559).
 #   native/tools/cc_build.sh flags|link [release|san]    print the compile or the link flags it would use, and nothing else
+# A release build also has the trace shims (OUT_DIR/opens.so, failing.so and sweep) unless CC_BUILD_TRACE=0. OUT_DIR/mode says what it built,
+#   MODE TRACE   (release 1, release 0 or san 0), and native/tools/test.sh reads it.
 # Without CC it uses the clang of the pinned toolchain (toolchains/BUCK) when that major version is installed, else cc:
 # another compiler or major version gives other warnings (clang 19 refuses a file without a final newline, 22 does not).
 set -eu
@@ -74,7 +76,11 @@ case "$mode" in
   san) flags="$san_flags"; link="$san_link" ;;
   *) echo "cc_build.sh: mode must be release or san" >&2; exit 2 ;;
 esac
+trace=0
+[ "$mode" = san ] || trace="${CC_BUILD_TRACE:-1}"
+case "$trace" in 0 | 1) ;; *) echo "cc_build.sh: CC_BUILD_TRACE must be 0 or 1" >&2; exit 2 ;; esac
 mkdir -p "$out/obj" "$out/lib"
+rm -f -- "$out/mode" "$out/opens.so" "$out/failing.so" "$out/sweep"
 root="$(cd "$here/.." && pwd)"
 modules_file="${MODULES:-$here/modules}"
 
@@ -154,7 +160,7 @@ done
 test_program command-probe "$here/tests/command/probe.c"
 test_program scan-probe "$here/tests/scan/probe.c"
 test_program seccomp-run "$here/tests/grade/seccomp_run.c"
-if [ "$mode" = release ]; then
+if [ "$trace" = 1 ]; then
   # shellcheck disable=SC2086
   "$cc" $flags $sealed -D_GNU_SOURCE -fPIC -shared -o "$out/opens.so" "$here/tests/trace/opens.c" -ldl
   # shellcheck disable=SC2086
@@ -178,4 +184,5 @@ for source in "$here"/isolate/test/*.c; do
 done
 # shellcheck disable=SC2086
 "$cc" -o "$out/isolate_test" $cases $archives $link
+echo "$mode $trace" > "$out/mode"
 echo "$out/rigor"

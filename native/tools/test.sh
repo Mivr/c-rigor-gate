@@ -3,6 +3,8 @@
 # or only some, named as native/modules names them (unit:NAME, cases:COLLECTION/NAME or COLLECTION/*, script:NAME):
 #   native/tools/test.sh OUT_DIR --only TEST...     for example --only $(native/tools/modules tests $(native/tools/modules affected -)); docs/modules.md
 # Every part runs even when an earlier one failed (native/tools/coverage.sh needs them all); the exit code is 1 when any failed.
+# OUT_DIR/mode says which build it is (release or san, with the trace shims or without), so that a part runs only on its build:
+# a release build without the shims (CC_BUILD_TRACE=0) runs no part of a san build, and says which of its own it did not run.
 set -eu
 out="$1"
 shift
@@ -11,6 +13,12 @@ if [ "${1:-}" = --only ]; then
   shift
   exec "$here/tools/test_only" "$out" "$@"
 fi
+mode="" trace=""
+[ ! -r "$out/mode" ] || read -r mode trace < "$out/mode"
+case "$mode $trace" in
+  "release 1" | "release 0" | "san 0") ;;
+  *) echo "test.sh: $out/mode does not say release 1, release 0 or san 0; build with native/tools/cc_build.sh" >&2; exit 2 ;;
+esac
 (cd "$here/tests" && sha256sum -c --quiet vectors.sums)
 "$here/tools/modules" check
 modules_tap=$("$here/tools/modules_test") || { echo "$modules_tap" | grep -v "^ok"; exit 1; }
@@ -43,14 +51,8 @@ beside=$!
 prove "$here/tests/grade_faults" "$here/tests/lane_faults" "$here/tests/grade_choices" "$here/tests/grade_runs" :: "$out" || code=1
 wait "$beside" || code=1
 cat "$tools"
-if [ -e "$out/opens.so" ]; then # a release build: the sanitizers do not go with it
-  "$here/tests/oracle/trace_test" "$out" || code=1
-  prove "$here/tests/grade_looks" "$here/tests/judge_looks" "$here/tests/judge_scale" :: "$out" || code=1
-else # a san build: ASan stops a read of what arena_clear took back
-  said=$("$out/arena_test" --read-after-clear 2>&1) || true
-  case "$said" in
-    *use-after-poison*) ;;
-    *) echo "arena_test --read-after-clear: no use-after-poison: $said" && code=1 ;;
-  esac
+if [ "$mode" = release ]; then # the sanitizers do not go with it
+  prove "$here/tests/judge_scale" :: "$out" || code=1
 fi
+"$here/tools/test_only" "$out" script:trace_test script:grade_looks script:judge_looks script:arena_poison || code=1
 [ "$code" = 0 ]

@@ -2,12 +2,20 @@
 # native/tools/test_only OUT_DIR TEST...: the tests of native/tools/test.sh that native/modules names TEST (docs/modules.md), on a build
 # directory of native/tools/cc_build.sh. `native/tools/modules check` always runs. A name it does not know is exit 2, and so is no name
 # at all (an empty selection is no pass); a failed test, exit 1.
+# OUT_DIR/mode (cc_build.sh) says which build it is: arena_poison runs on a san build; trace_test, grade_looks and judge_looks on a
+# release build with the trace shims, and on one without them (CC_BUILD_TRACE=0) they are not run and it says so. No such mode is exit 2.
 set -eu
 out="$1"
 shift
 [ $# -gt 0 ] || { echo "test_only: no test named; an empty selection is no pass (native/tools/test.sh OUT_DIR runs them all)" >&2; exit 2; }
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tests="$here/tests"
+mode="" trace=""
+[ ! -r "$out/mode" ] || read -r mode trace < "$out/mode"
+case "$mode $trace" in
+  "release 1" | "release 0" | "san 0") ;;
+  *) echo "test_only: $out/mode does not say release 1, release 0 or san 0; build with native/tools/cc_build.sh" >&2; exit 2 ;;
+esac
 "$here/tools/modules" check
 units="" cases="" scripts=""
 for name in "$@"; do
@@ -50,11 +58,12 @@ run_script() {
     changed) "$tests/changed" "$out" "$tests"/cases/tool/*.cases "$tests"/cases/scan/*.cases ;;
     unicode_check) "$tests/unicode_check" "$tests/unicode_vectors.txt" ;;
     arena_poison)
-      [ ! -e "$out/opens.so" ] || { echo "test_only: arena_poison needs a san build; skipped in a release build"; return 0; }
+      [ "$mode" = san ] || { echo "test_only: arena_poison needs a san build; skipped in a release build"; return 0; }
       said=$("$out/arena_test" --read-after-clear 2>&1) || true
       case "$said" in *use-after-poison*) ;; *) echo "arena_test --read-after-clear: no use-after-poison: $said" && return 1 ;; esac ;;
     trace_test | grade_looks | judge_looks)
-      [ -e "$out/opens.so" ] || { echo "test_only: $1 needs a release build; skipped in a san build"; return 0; }
+      [ "$mode" = release ] || { echo "test_only: $1 needs a release build; skipped in a san build"; return 0; }
+      [ "$trace" = 1 ] || { echo "test_only: $1 needs the trace shims; not run, the build had CC_BUILD_TRACE=0"; return 0; }
       if [ "$1" = trace_test ]; then "$tests/oracle/trace_test" "$out"; else prove "$tests/$1" :: "$out"; fi ;;
   esac
 }

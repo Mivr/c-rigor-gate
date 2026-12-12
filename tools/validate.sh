@@ -9,7 +9,7 @@
 #   --only NAME,...: only these selftests, each in its lane as always (a hosted runner runs a shard of them; .github/workflows/selftests.yml)
 #   VALIDATE_CANARY_JOBS (32) and VALIDATE_TRIPWIRE_JOBS (12): the grades that canaries and tripwires run at once
 #   VALIDATE_SIM_PART (unset): 1 or 2 runs only that part of selftest/sim.sh (sim.sh --part), as a hosted shard does
-#   VALIDATE_NATIVE_JOBS (4): the recorded-case streams that native_tests replays at once
+#   VALIDATE_NATIVE_JOBS (4): the compiles and tests that native_tests runs at once
 #
 # Logs: $TMPDIR/validate/<selftest>.log (TMPDIR defaults to /var/tmp). Exit 0 only if every selftest exited 0.
 # Needs bash and git. See docs/validation.md.
