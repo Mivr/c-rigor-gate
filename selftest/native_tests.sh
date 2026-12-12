@@ -49,7 +49,7 @@ for library in libxml2.so.2 libicuuc.so.67 libicudata.so.67; do
   where="$(awk -v name="$library" '$1 == name { print $3 }' "$scratch/resolved")"
   case "$where" in */__libxml2__/tree/*|*/__icu__/tree/*) ;; *) fail "$CUR: ld.lld takes $library from ${where:-nowhere}, not the pinned trees" "$scratch/resolved" ;; esac
 done
-printf '#!/bin/sh\nexport LD_LIBRARY_PATH=%s\ncase " $* " in *" -c "*) exec %s "$@" ;; esac\nexec %s "$@"\n' "$libs" "$compile" "$link" > "$scratch/clang"
+printf '#!/bin/sh\nexport LD_LIBRARY_PATH=%s\ncase " $* " in *" -c "* | *" -fsyntax-only "* | *" -E "*) exec %s "$@" ;; esac\nexec %s "$@"\n' "$libs" "$compile" "$link" > "$scratch/clang"
 chmod +x "$scratch/clang"
 
 begin "native/tools/cc_build.sh release builds every program and test with it, without the trace shims"
@@ -59,7 +59,7 @@ CC="$scratch/clang" AR="$archiver" CC_BUILD_TRACE=0 JOBS="$jobs" native/tools/cc
 
 begin "native/tools/test.sh passes in full on that build"
 log="$scratch/test.log"
-TMPDIR="$scratch" JOBS="$jobs" native/tools/test.sh "$out" > "$log" 2>&1 || fail "$CUR" "$log"
+CC="$scratch/clang" TMPDIR="$scratch" JOBS="$jobs" native/tools/test.sh "$out" > "$log" 2>&1 || fail "$CUR" "$log"
 
 begin "each part of test.sh ran at least its floor"
 floor() { # floor COUNT WHAT PATTERN: at least COUNT lines of the log match PATTERN
