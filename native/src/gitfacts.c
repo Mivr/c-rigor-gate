@@ -133,7 +133,8 @@ static bool is_version_document(const struct json_value *document)
             return false;
         }
     }
-    return json_number_equals(json_get_literal(document, "version"), 1);
+    const struct json_value *version = json_get_literal(document, "version");
+    return json_is_integer(version) && version->digits.length == 0 && version->integer == 1;
 }
 
 static bool wrap_entry_error(struct arena *arena, const struct failure *inner, struct failure *failure)

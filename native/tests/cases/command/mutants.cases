@@ -948,6 +948,10 @@ data 47
 M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/case/perf/000.json
 data 1231
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "targets": {"//gate-perf:walk_perf": {"baseline": [{"name": "walk", "seed": 1, "n": 1, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 1, "instructions": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, "libc_bytes": 0, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 1, "libc_bytes": 0, "cpu": "Model X"}], "mutants": {"0000000000000003": [{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 64, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 9000, "libc_bytes": 256, "cpu": "Model X"}]}}}}
+M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/note
+data 171
+A perf record whose n or counter does not fit in 64 bits cannot be used (#421), so it kills no mutant. The gate at 64b6e93 computed with it and ended in an OverflowError.
+
 M 100644 inline judged-mutants-perf-baseline-unavailable/case/modules.toml
 data 47
 [module."//gate-mutants:m_core_core_e8c011ea"]
@@ -1004,6 +1008,10 @@ data 47
 M 100644 inline judged-mutants-perf-same-id-killed/case/reports/000.json
 data 2610
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}, {"file": "core/b.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000003", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 3, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000003"}, "runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}}, {"id": "0000000000000003", "file": "core/b.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 3, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000003"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline judged-mutants-perf-same-id-killed/note
+data 191
+Two mutants of one report with the same id are refused as duplicate mutant ids (#421). The gate at 64b6e93 allowed them in different files, and then looked their verdicts up by the id alone.
+
 M 100644 inline judged-mutants-perf-same-id/case/modules.toml
 data 47
 [module."//gate-mutants:m_core_core_e8c011ea"]
@@ -2671,6 +2679,7 @@ C "judged-mutants-account-all/steps" judged-mutants-perf-no-evidence/steps
 C "judged-mutants-account-all/case/bin" judged-mutants-perf-overflow/case/bin
 C "judged-mutants-evidence-baseline-item/case/perf.toml" judged-mutants-perf-overflow/case/perf.toml
 C "judged-mutants-evidence-baseline-item/case/reports" judged-mutants-perf-overflow/case/reports
+C "judged-mutants-perf-baseline-overflow-no-survivor/note" judged-mutants-perf-overflow/note
 C "judged-mutants-account-all/run" judged-mutants-perf-overflow/run
 C "judged-mutants-account-all/steps" judged-mutants-perf-overflow/steps
 C "judged-mutants-account-all/case/bin" judged-mutants-perf-same-id-killed/case/bin
@@ -2681,6 +2690,7 @@ C "judged-mutants-account-all/steps" judged-mutants-perf-same-id-killed/steps
 C "judged-mutants-account-all/case/bin" judged-mutants-perf-same-id/case/bin
 C "judged-mutants-evidence-baseline-item/case/perf.toml" judged-mutants-perf-same-id/case/perf.toml
 C "judged-mutants-perf-same-id-killed/case/perf" judged-mutants-perf-same-id/case/perf
+C "judged-mutants-perf-same-id-killed/note" judged-mutants-perf-same-id/note
 C "judged-mutants-account-all/run" judged-mutants-perf-same-id/run
 C "judged-mutants-account-all/steps" judged-mutants-perf-same-id/steps
 C "judged-mutants-account-all/case/bin" judged-mutants-perf-timeout/case/bin
@@ -5333,8 +5343,8 @@ data 389
 {"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}}},"status":"PASS"}
 
 M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/case/perf.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"OverflowError: int too large to convert to float"},"status":"FAIL"}
+data 461
+{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":1},"perf":{"candidates":0,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}}},"status":"PASS"}
 
 M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/exit
 data 2
@@ -5344,13 +5354,13 @@ M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/unseen
 data 12
 d case/keys
 
-M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/work/1.err
-data 72
-rigor: internal error: OverflowError: int too large to convert to float
-
 M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/work/1.exit
 data 2
-2
+0
+
+M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/work/1.out
+data 27
+mutants: PASS (0 findings)
 
 M 100644 inline judged-mutants-perf-baseline-overflow-no-survivor/work/2.exit
 data 2
@@ -5572,8 +5582,8 @@ data 709
 {"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
 
 M 100644 inline judged-mutants-perf-overflow/case/perf.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"OverflowError: int too large to convert to float"},"status":"FAIL"}
+data 781
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
 
 M 100644 inline judged-mutants-perf-overflow/exit
 data 2
@@ -5583,13 +5593,14 @@ M 100644 inline judged-mutants-perf-overflow/unseen
 data 12
 d case/keys
 
-M 100644 inline judged-mutants-perf-overflow/work/1.err
-data 72
-rigor: internal error: OverflowError: int too large to convert to float
-
 M 100644 inline judged-mutants-perf-overflow/work/1.exit
 data 2
-2
+1
+
+M 100644 inline judged-mutants-perf-overflow/work/1.out
+data 258
+mutants: FAIL (1 findings)
+  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
 
 M 100644 inline judged-mutants-perf-overflow/work/2.exit
 data 2
@@ -5601,12 +5612,12 @@ mutants: FAIL (1 findings)
   {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
 
 M 100644 inline judged-mutants-perf-same-id-killed/case/out.json
-data 709
-{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline judged-mutants-perf-same-id-killed/case/perf.json
-data 655
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[{"at":"core/core.c:3","class":"O(n)","count1":1000,"count2":9000,"counter":"instructions","id":"0000000000000003","limit":4416,"n1":200,"n2":800,"ratio":"9.000","target":"//gate-perf:walk_perf"}],"targets":["//gate-perf:walk_perf"]},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":1,"survived":0,"unrun":0,"unviable":0}}}},"status":"PASS"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline judged-mutants-perf-same-id-killed/exit
 data 2
@@ -5616,30 +5627,29 @@ M 100644 inline judged-mutants-perf-same-id-killed/unseen
 data 12
 d case/keys
 
+M 100644 inline judged-mutants-perf-same-id-killed/work/1.err
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
+
 M 100644 inline judged-mutants-perf-same-id-killed/work/1.exit
 data 2
-0
+2
 
-M 100644 inline judged-mutants-perf-same-id-killed/work/1.out
-data 27
-mutants: PASS (0 findings)
+M 100644 inline judged-mutants-perf-same-id-killed/work/2.err
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
 
 M 100644 inline judged-mutants-perf-same-id-killed/work/2.exit
 data 2
-1
-
-M 100644 inline judged-mutants-perf-same-id-killed/work/2.out
-data 258
-mutants: FAIL (1 findings)
-  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+2
 
 M 100644 inline judged-mutants-perf-same-id/case/out.json
-data 1025
-{"findings":[{"file":"core/b.c","function":"add","id":"0000000000000003","line":9,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"},{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"},{"at":"core/b.c:9","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":0,"killed-crash":0,"killed-perf":0,"survived":2,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline judged-mutants-perf-same-id/case/perf.json
-data 847
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"perf":{"candidates":2,"killed":[{"at":"core/core.c:3","class":"O(n)","count1":1000,"count2":9000,"counter":"instructions","id":"0000000000000003","limit":4416,"n1":200,"n2":800,"ratio":"9.000","target":"//gate-perf:walk_perf"},{"at":"core/b.c:9","class":"O(n)","count1":1000,"count2":9000,"counter":"instructions","id":"0000000000000003","limit":4416,"n1":200,"n2":800,"ratio":"9.000","target":"//gate-perf:walk_perf"}],"targets":["//gate-perf:walk_perf"]},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":0,"killed-crash":0,"killed-perf":2,"survived":0,"unrun":0,"unviable":0}}}},"status":"PASS"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline judged-mutants-perf-same-id/exit
 data 2
@@ -5649,23 +5659,21 @@ M 100644 inline judged-mutants-perf-same-id/unseen
 data 12
 d case/keys
 
+M 100644 inline judged-mutants-perf-same-id/work/1.err
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
+
 M 100644 inline judged-mutants-perf-same-id/work/1.exit
 data 2
-0
+2
 
-M 100644 inline judged-mutants-perf-same-id/work/1.out
-data 27
-mutants: PASS (0 findings)
+M 100644 inline judged-mutants-perf-same-id/work/2.err
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
 
 M 100644 inline judged-mutants-perf-same-id/work/2.exit
 data 2
-1
-
-M 100644 inline judged-mutants-perf-same-id/work/2.out
-data 486
-mutants: FAIL (2 findings)
-  {"file":"core/b.c","function":"add","id":"0000000000000003","line":9,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
-  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+2
 
 M 100644 inline judged-mutants-perf-timeout/case/out.json
 data 709

@@ -211,6 +211,12 @@ const char *json_type_name(const struct json_value *value)
     return names[value->kind];
 }
 
+const char *json_kind_name(const struct json_value *value)
+{
+    static const char *const names[] = {"null", "a boolean", "a boolean", "an integer", "a number", "a string", "a list", "an object"};
+    return names[value->kind];
+}
+
 int json_member_compare(const void *left, const void *right)
 {
     return text_compare(((const struct json_member *)left)->key, ((const struct json_member *)right)->key);

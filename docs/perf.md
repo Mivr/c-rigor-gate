@@ -54,6 +54,8 @@ function of its input; any state it keeps must not change its cost).
 
 When `status` is not `ok` the record carries `input_len` (and `signal`/`exit_code`) and **no counts**: never a zero.
 
+The gate reads `n`, `instructions` and `libc_bytes` as integers that fit in a signed 64-bit integer (below 2^63). A record with a larger value, or a results file without records, is `perf-record-bad` (#421): no test run counts near 9.2e18, and the bounds below are then computed in floating point without an overflow.
+
 ## Determinism
 
 `instructions` and `libc_bytes` are the **median of 7 counted runs**. The first run is cold (lazy symbol binding and

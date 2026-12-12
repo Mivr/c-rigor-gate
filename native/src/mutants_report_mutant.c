@@ -83,8 +83,7 @@ static int compare_mutants(const void *left, const void *right)
 {
     const struct mutant *first = *(const struct mutant *const *)left;
     const struct mutant *second = *(const struct mutant *const *)right;
-    int order = text_compare(first->ident, second->ident);
-    return order != 0 ? order : text_compare(first->file, second->file);
+    return text_compare(first->ident, second->ident);
 }
 
 static bool distinct_mutants(const struct report_reader *reader)
