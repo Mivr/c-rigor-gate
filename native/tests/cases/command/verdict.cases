@@ -2581,11 +2581,11 @@ data 3
 {}
 
 M 100644 inline sign-path/note
-data 474
+data 681
 Only rigor-c runs with what the run gives it here (a PATH of planted programs, or a repository that hides its changes). The expectation is what the Python gate at 64b6e93 answered without it, as the old tests/command_cases.py compared.
+#450: rigor runs ssh-keygen and git only from /usr/local/bin, /usr/bin and /bin, whatever PATH it is given; the case finds its bin/ there, so a PATH without the tool or with another one first changes nothing
 
 The verdict lists every check with its applicability, status and classes, from gate/check-classes.toml (#36, #280), and binds the table as check_classes_sha256; the gate at 64b6e93 had no table. This case gives the table to the command.
-
 M 100644 inline sign-path/run
 data 302
 . ../steps

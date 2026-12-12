@@ -852,6 +852,10 @@ The verdict lists its checks and the classes they cover, and binds check-classes
 M 100644 inline verify-no-signers/case/signers
 data 0
 
+M 100644 inline verify-no-tool/note
+data 395
+#450: rigor runs ssh-keygen and git only from /usr/local/bin, /usr/bin and /bin, whatever PATH it is given; the case finds its bin/ there, so a PATH without the tool or with another one first changes nothing
+The verdict lists its checks and the classes they cover, and binds check-classes.toml (#36, #280); the fixture has them, and its digest and signature are made again where they were right.
 M 100644 inline verify-no-tool/run
 data 123
 . ../steps
@@ -1088,10 +1092,10 @@ echo ssh-keygen >> '@CASE@/planted.log'
 echo x
 
 M 100644 inline verify-planted/note
-data 424
+data 631
 Only rigor-c runs with what the run gives it here (a PATH of planted programs, or a repository that hides its changes). The expectation is what the Python gate at 64b6e93 answered without it, as the old tests/command_cases.py compared.
+#450: rigor runs ssh-keygen and git only from /usr/local/bin, /usr/bin and /bin, whatever PATH it is given; the case finds its bin/ there, so a PATH without the tool or with another one first changes nothing
 The verdict lists its checks and the classes they cover, and binds check-classes.toml (#36, #280); the fixture has them, and its digest and signature are made again where they were right.
-
 M 100644 inline verify-planted/run
 data 645
 . ../steps
@@ -1593,7 +1597,6 @@ C "verify-any-namespace/note" verify-no-signers/note
 C "verify-any-namespace/run" verify-no-signers/run
 C "verify-any-namespace/steps" verify-no-signers/steps
 C "verify-baselines/case" verify-no-tool/case
-C "verify-any-namespace/note" verify-no-tool/note
 C "verify-any-namespace/steps" verify-no-tool/steps
 C "verify-any-namespace/case/bin" verify-not-json/case/bin
 C "verify-any-namespace/case/keys" verify-not-json/case/keys
