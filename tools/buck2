@@ -3,36 +3,50 @@
 # a directory only this user can write (BUCK2_COPY_DIR, by default .buck2-client/ of the project), read-only, named by its pinned hash; the
 # copy is opened once, the hash is taken of that open file and the same open file is run. Nobody else can change the copy, so what
 # runs is what was hashed, whatever happens to the binary at its own path after the copy.
-# Copies of other pins, and copies left half made, are removed once a day has passed since a run last used them.
+# A copy is never replaced or deleted while it may run: a new one is linked into place only where none is (many calls start at once),
+# and a copy whose hash is wrong is renamed aside, so a daemon that runs it can still open it by its own path. Copies of other pins,
+# copies renamed aside, and copies left half made are removed once a day has passed since a run last used them.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bin="${BUCK2_BIN:-/usr/local/bin/buck2}"
 want="$(tr -d '[:space:]' < "$here/buck2.version")"
 dir="${BUCK2_COPY_DIR:-$here/../.buck2-client}"
-mkdir -p -m 700 "$dir"
-if [ ! -O "$dir" ] || [ -n "$(find "$dir" -maxdepth 0 -perm /022)" ]; then
-  echo "tools/buck2: $dir is not this user's alone" >&2
-  exit 1
-fi
 copy="$dir/buck2-$want"
-if [ ! -f "$copy" ]; then
+refuse() {
+  echo "tools/buck2: $1" >&2
+  exit 1
+}
+make_copy() {
+  local fresh have
   fresh="$(mktemp "$dir/.buck2.XXXXXX")"
   cat < "$bin" > "$fresh"
   chmod 500 "$fresh"
-  mv -f "$fresh" "$copy"
+  have="$(sha256sum < "$fresh" | cut -d' ' -f1)"
+  [ "$have" = "$want" ] || { rm -f "$fresh"; refuse "sha256 of $bin is $have, expected $want"; }
+  ln "$fresh" "$copy" 2> /dev/null || :
+  rm -f "$fresh"
+}
+open_copy() {
+  local owner mode
+  exec {binary}< "$copy"
+  read -r owner mode < <(stat -L -c '%u %a' "/proc/self/fd/$binary")
+  if [ "$owner" != "$(id -u)" ] || [ $((8#$mode & 8#022)) != 0 ]; then
+    refuse "$copy is not this user's alone"
+  fi
+  [ "$(sha256sum <&"$binary" | cut -d' ' -f1)" = "$want" ]
+}
+mkdir -p -m 700 "$dir"
+if [ ! -O "$dir" ] || [ -n "$(find "$dir" -maxdepth 0 -perm /022)" ]; then
+  refuse "$dir is not this user's alone"
+fi
+[ -f "$copy" ] || make_copy
+if ! open_copy; then
+  exec {binary}<&-
+  aside="$(mktemp -u "$dir/.buck2.XXXXXX")"
+  mv -n "$copy" "$aside" 2> /dev/null && touch "$aside" || :
+  make_copy
+  open_copy || refuse "$copy has another hash than $want"
 fi
 touch "$copy"
 find "$dir" -maxdepth 1 \( -name 'buck2-*' -o -name '.buck2.*' \) ! -name "buck2-$want" -mmin +1440 -ignore_readdir_race -delete
-exec {binary}< "$copy"
-read -r owner mode < <(stat -L -c '%u %a' "/proc/self/fd/$binary")
-if [ "$owner" != "$(id -u)" ] || [ $((8#$mode & 8#022)) != 0 ]; then
-  echo "tools/buck2: $copy is not this user's alone" >&2
-  exit 1
-fi
-have="$(sha256sum <&"$binary" | cut -d' ' -f1)"
-if [ "$have" != "$want" ]; then
-  rm -f "$copy"
-  echo "tools/buck2: sha256 of $bin is $have, expected $want" >&2
-  exit 1
-fi
 exec -a "$bin" "/proc/self/fd/$binary" "$@"
