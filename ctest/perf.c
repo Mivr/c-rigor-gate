@@ -277,7 +277,8 @@ static int parse_sizes(const char *s, size_t *v) {
 }
 
 static int write_records(const char *path, const char *text, size_t length) {
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (unlink(path) != 0 && errno != ENOENT) { return 2; }
+    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
     size_t done = 0;
     if (fd < 0) { return 2; }
     while (done < length) {

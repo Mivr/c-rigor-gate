@@ -4726,6 +4726,24 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100755 inline linkrun_batch-records-not-through-links/case/bin
+data 92
+#!/bin/sh
+[ -L 1.json ] || ln -s 0.json 1.json
+[ -L 0.json ] || ln -s outside 0.json
+exit 0
+
+M 100644 inline linkrun_batch-records-not-through-links/case/m
+data 0
+
+M 100644 inline linkrun_batch-records-not-through-links/case/outside
+data 10
+untouched
+
+M 100644 inline linkrun_batch-records-not-through-links/note
+data 229
+A test leaves 0.json a link to a file outside the records and 1.json a link to 0.json. The records are written as new regular files after the tests have run, so each mutant keeps its own record and the outside file is untouched.
+
 M 100644 inline no-command/run
 data 171
 mkdir "$WORK/tmp"
@@ -8781,6 +8799,8 @@ C "hash-empty/run" hash-missing/run
 C "hash-empty/case" hash-separator/case
 C "hash-empty/run" hash/run
 C "group-baseline-count-0/case/ld" linkrun_batch-records-at-the-end/case/ld
+C "group-baseline-count-0/case/ld" linkrun_batch-records-not-through-links/case/ld
+C "linkrun_batch-records-at-the-end/run" linkrun_batch-records-not-through-links/run
 C "group-baseline-count-0/case/ld" normalise_reason-0/case/ld
 C "group-baseline-count-0/case/ld" normalise_reason-1/case/ld
 C "normalise_reason-0/run" normalise_reason-1/run
@@ -13843,6 +13863,22 @@ data 2
 0
 
 M 100644 inline linkrun_batch-records-at-the-end/unseen
+data 11
+d work/tmp
+
+M 100644 inline linkrun_batch-records-not-through-links/case/0.json
+data 57
+{"runs":{"x":{"rc":0,"results":null,"timed_out":false}}}
+
+M 100644 inline linkrun_batch-records-not-through-links/case/1.json
+data 57
+{"runs":{"x":{"rc":0,"results":null,"timed_out":false}}}
+
+M 100644 inline linkrun_batch-records-not-through-links/exit
+data 2
+0
+
+M 100644 inline linkrun_batch-records-not-through-links/unseen
 data 11
 d work/tmp
 

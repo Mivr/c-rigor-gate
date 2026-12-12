@@ -165,7 +165,7 @@ static bool run_own_item(const struct batch *batch, const struct group_item *ite
 static bool write_records(struct work work, const struct group_item *items, size_t count, const struct text *records)
 {
     for (size_t i = 0; i < count; i++) {
-        if (!output_file_write(work.arena, items[i].out, records[i], work.failure)) {
+        if (!output_file_write_fresh(work.arena, items[i].out, records[i], work.failure)) {
             return false;
         }
     }
