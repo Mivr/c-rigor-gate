@@ -343,6 +343,44 @@ allow = []
 M 100644 inline symbols-exports/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-allowlist/case/facts/000.json
+data 331
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["qsort", "time"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-allowlist/case/facts/001.json
+data 530
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["__clear_cache", "__ctype_b_loc", "__gcc_personality_v0", "__isoc23_strtol", "__muldc3", "__udivti3", "bcmp", "core_add", "getenv", "memcpy", "qsort", "snprintf", "sscanf", "strtod", "time"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-allowlist/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-allowlist/case/policy/policy.toml
+data 402
+[global]
+deny = ["getenv"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["qsort", "time"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["__clear_cache", "__ctype_b_loc", "__gcc_personality_v0", "__isoc23_strtol", "__udivti3", "__muldc3", "bcmp", "getenv", "memcpy", "qsort", "snprintf", "sscanf", "strtod", "time"]
+deny_exempt = ["getenv"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-allowlist/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-allowlist/note
+data 207
+A c_fuzz target references only its deps' exports and a fixed list of C library calls, whatever its allow or deny_exempt says; a library may use the others (#637). The gate at 64b6e93 let allow permit them.
+
 M 100644 inline symbols-fuzz-default-exports/case/facts/001.json
 data 364
 {"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "fz_helper"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
@@ -3082,6 +3120,10 @@ C "symbols-android-missing/case/third_party" symbols-exports/case/third_party
 C "symbols-android-missing/note" symbols-exports/note
 C "symbols-android-missing/run" symbols-exports/run
 C "symbols-android-missing/work" symbols-exports/work
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-allowlist/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-allowlist/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-allowlist/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-allowlist/run
 C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-default-exports/case/facts/000.json
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-default-exports/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-default-exports/case/manifest.json
@@ -3873,6 +3915,18 @@ symbols FAIL (6 findings)
 M 100644 inline symbols-exports/work/out.json
 data 774
 {"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"exports-missing","severity":"error","target":"//core:bin"},{"rule":"mutable-global-export","severity":"error","symbol":"y","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"main","target":"//core:bin","unit":"b.o"},{"rule":"unexpected-export","severity":"error","symbol":"x","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"y","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//core:bin":{"product":0,"third_party":0,"total":0,"unmeasured":[]}},"targets":5,"units":4},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-allowlist/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-allowlist/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-fuzz-allowlist/work/out.json
+data 748
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"__clear_cache","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__gcc_personality_v0","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"getenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"qsort","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"strtod","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"time","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-default-exports/exit
 data 2

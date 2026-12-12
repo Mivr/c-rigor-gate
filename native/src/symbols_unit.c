@@ -53,14 +53,21 @@ struct text_set symbols_unit_references(struct arena *arena, const struct facts_
     return text_set_join(arena, &unit->undefined, &called);
 }
 
+static bool fuzz_refused(const struct symbols_target *target, struct text symbol, bool owned)
+{
+    bool outside = !owned && !symbols_fuzz_allowed(symbol);
+    return (target->fuzz_linked && symbols_fuzz_denied(symbol)) || (symbols_fuzz_target(target->facts->kind) && outside);
+}
+
 static void reference_finding(const struct symbols_target *target, const struct facts_unit *unit, struct text symbol)
 {
     const struct policy_module *module = target->module;
-    bool fixed = target->fuzz_linked && symbols_fuzz_denied(symbol);
+    bool owned = symbol_owner_find(&target->allowed, symbol) != NULL;
+    bool fixed = fuzz_refused(target, symbol, owned);
     bool exempt = text_set_has(&module->deny_exempt, symbol) && !fixed;
     if ((text_set_has(&target->policy->deny, symbol) || fixed) && !exempt) {
         unit_finding(target, "denied-symbol", unit, symbol);
-    } else if (symbol_owner_find(&target->allowed, symbol) == NULL && !text_set_has(&module->allow, symbol) && !exempt) {
+    } else if (!owned && !text_set_has(&module->allow, symbol) && !exempt) {
         unit_finding(target, "undeclared-symbol", unit, symbol);
     }
 }
