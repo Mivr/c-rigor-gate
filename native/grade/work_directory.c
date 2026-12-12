@@ -30,9 +30,15 @@ static bool stop_earlier_daemons(const struct grading *grading)
     return stop_earlier_daemon(grading, "tree") && stop_earlier_daemon(grading, "tree-witness");
 }
 
+static bool share_client(const struct grading *grading)
+{
+    const char *client = directory_join(grading->arena, grading->gate.root, text_of(".buck2-client"));
+    return setenv("BUCK2_COPY_DIR", client, 1) == 0 || file_os_error(grading->arena, errno, "the environment", grading->failure);
+}
+
 bool work_directory_open(const struct grading *grading)
 {
-    if (!files_make_directories(grading->arena, grading->work, true, grading->failure)) {
+    if (!share_client(grading) || !files_make_directories(grading->arena, grading->work, true, grading->failure)) {
         return false;
     }
     int lock = open(grading->work, O_RDONLY | O_DIRECTORY | O_CLOEXEC);

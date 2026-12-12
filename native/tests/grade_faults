@@ -1057,7 +1057,7 @@ case_odd_witness() {
 }
 
 sealed() { # the stand-in refuses what the caller of a grade has in its environment, also a name that bash does not take, and the grade passes
-  local given=(env -i "PATH=$PATH" "HOME=${root:?}/home" "TMPDIR=$root/tmp")
+  local given=(env -i "PATH=$PATH" "HOME=${root:?}/home" "TMPDIR=$root/tmp" "BUCK2_COPY_DIR=/nonexistent/.buck2-client")
   world sealed
   "${given[@]}" bash "$w/gate/tools/buck2" kill || fail "the stand-in refuses the environment that the driver gives it"
   code=0 && "${given[@]}" 'odd name=1' RIGOR_STRANGE=1 bash "$w/gate/tools/buck2" kill > "$w/said" 2>&1 || code=$?
