@@ -297,9 +297,9 @@ begin "the rules pass their scripts to the shell as text, so no product process 
 # A shell started on a script file holds it open while the commands it starts run. Every string of rules/ and native/ that names a
 # shell (a path ending in /sh, /bash, /dash or /env, or one of those names), wherever it stands, is listed below with the two words
 # after it. The ones with "-c" get their script as text. The others start a shell on a script of this repository, in actions that
-# run no product code: the compiles and links of the gate's own programs (native/c.bzl), the checks of an Android library and an APK, the
-# unpacking of a third-party archive, and the judges. Files
-# outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
+# run no product code: the compiles and links of the gate's own programs (native/c.bzl), the compile check of a catalog, which runs only
+# the toolchain's compiler (rules/catalog_compile.sh), the checks of an Android library and an APK, the unpacking of a third-party archive,
+# and the judges. Files outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
 cat > "$out/shell-files" <<'EOF'
 native/c.bzl "bash", ctx.attrs._compile, out.as_output
 native/c.bzl "bash", ctx.attrs._link, out.as_output
@@ -310,6 +310,7 @@ rules/apk.bzl "bash", ctx.attrs._check, "--lib"
 rules/apk.bzl "bash", ctx.attrs._java, _as_command
 rules/apk.bzl "bash", ctx.attrs._lab, "--apk"
 rules/apk.bzl "bash", ctx.attrs._pack, _as_command
+rules/catalog_lock.bzl "/bin/sh", ctx.attrs._compile, confirm.as_output
 rules/cov.bzl "/bin/sh", "-c", script
 rules/ctest.bzl "/bin/sh", "-c", script
 rules/fuzz_rule.bzl "/bin/sh", "-c", _run_script

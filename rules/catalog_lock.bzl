@@ -62,7 +62,7 @@ def _catalog_unit_impl(ctx: AnalysisContext) -> list[Provider]:
     for unit in _units(ctx):
         cmd.add("--in", unit)
     cmd.add("--confirm", checks.as_output())
-    ctx.actions.run(cmd_args("/bin/sh", "-c", 'mkdir -p "$1" && shift && exec "$@"', "sh", checks.as_output(), cmd), category = "catalog_scan")
+    ctx.actions.run(cmd, category = "catalog_scan")
     ctx.actions.run(
         cmd_args(
             "/bin/sh",

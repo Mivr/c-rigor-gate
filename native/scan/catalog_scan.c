@@ -5,12 +5,14 @@
 #include "file_io.h"
 #include "tool.h"
 
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
+#include <sys/stat.h>
 
 enum catalog_option { NAME, INPUT, OUTPUT, CONFIRM, OPTION_COUNT };
 
-enum { UNIT_LIMIT = 256 };
+enum { UNIT_LIMIT = 256, CONFIRM_DIRECTORY_MODE = 0777 };
 
 static const struct option option_table[OPTION_COUNT] = {
     [NAME] = {"--name", 1, true, {NULL, 0, 0}},
@@ -60,8 +62,20 @@ struct text catalog_checked_unit(struct catalog_scan *scan, size_t unit, struct 
     return buffer_text(&out);
 }
 
+static bool make_confirm_directory(struct work work, const char *directory)
+{
+    if (mkdir(directory, CONFIRM_DIRECTORY_MODE) == 0) {
+        return true;
+    }
+    int problem = errno;
+    return (problem == EEXIST && directory_exists(directory)) || file_os_error(work.arena, problem, directory, work.failure);
+}
+
 static bool write_confirm(struct catalog_scan *scan, const char *directory, const struct text *units)
 {
+    if (!make_confirm_directory(scan->work, directory)) {
+        return false;
+    }
     if (scan->findings->count > 0) {
         return true;
     }
