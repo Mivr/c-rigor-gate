@@ -2287,9 +2287,6 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-mutable-data-64/case/manifest.json
-data 217
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-mutable-data-64/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -2451,8 +2448,8 @@ pthread_create
 open
 
 M 100644 inline symbols-ram-64/case/manifest.json
-data 237
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 253
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-64/case/policy/ram-budget.toml
 data 126
 [binary."//app:small"]
@@ -2502,9 +2499,6 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-ram-budget-named-missing/case/manifest.json
-data 253
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-budget-named-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -3494,6 +3488,7 @@ C "symbols-android-missing/run" symbols-lifetime/run
 C "symbols-android-missing/work" symbols-lifetime/work
 C "symbols-android-missing/case/facts/001.json" symbols-mutable-data-64/case/facts/001.json
 C "symbols-android-missing/case/facts/002.json" symbols-mutable-data-64/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-mutable-data-64/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-mutable-data-64/case/policy
 C "symbols-android-missing/case/third_party" symbols-mutable-data-64/case/third_party
 C "symbols-android-missing/run" symbols-mutable-data-64/run
@@ -3555,12 +3550,13 @@ C "symbols-android-missing/case/facts/000.json" symbols-ram-budget-named-missing
 C "symbols-android-missing/case/facts/001.json" symbols-ram-budget-named-missing/case/facts/002.json
 C "symbols-android-missing/case/facts/002.json" symbols-ram-budget-named-missing/case/facts/003.json
 C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-budget-named-missing/case/facts/004.json
+C "symbols-ram-64/case/manifest.json" symbols-ram-budget-named-missing/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-ram-budget-named-missing/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram-budget-named-missing/case/third_party
 C "symbols-android-missing/run" symbols-ram-budget-named-missing/run
 C "symbols-android-missing/work" symbols-ram-budget-named-missing/work
 C "symbols-android-missing/case/facts" symbols-ram-budget-strings-493/case/facts
-C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
+C "symbols-ram-64/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
 C "symbols-android-missing/case/policy/policy.toml" symbols-ram-budget-strings-493/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-ram-budget-strings-493/case/third_party
 C "symbols-android-missing/note" symbols-ram-budget-strings-493/note
@@ -3592,7 +3588,7 @@ C "symbols-android-missing/case/third_party" symbols-ram-role-missing/case/third
 C "symbols-android-missing/run" symbols-ram-role-missing/run
 C "symbols-android-missing/work" symbols-ram-role-missing/work
 C "symbols-ram-role-missing/case/facts" symbols-ram/case/facts
-C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram/case/manifest.json
+C "symbols-ram-64/case/manifest.json" symbols-ram/case/manifest.json
 C "symbols-ram-role-missing/case/policy" symbols-ram/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram/case/third_party
 C "symbols-mutable-data/note" symbols-ram/note
