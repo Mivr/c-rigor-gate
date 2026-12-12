@@ -10,7 +10,7 @@ file p/a.c
   longest_line 70
 file p/a.h
   lines 70000
-  bytes 123456789012345678901234567890
+  bytes 9223372036854775807
   longest_line 9
 function run
   key p/a.c:run
