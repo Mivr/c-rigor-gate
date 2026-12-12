@@ -889,8 +889,8 @@ pthread_create
 open
 
 M 100644 inline scale-symbols-rows/case/manifest.json
-data 217
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 233
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline scale-symbols-rows/case/policy/policy.toml
 data 235
 [global]
