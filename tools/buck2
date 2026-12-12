@@ -1,13 +1,29 @@
 #!/usr/bin/env bash
-# Pinned Buck2 client: refuses to run unless the binary matches tools/buck2.version. The binary is opened once; the hash is
-# taken of that open file and the same open file is run, so a file put at the path after the check is not the one that runs.
+# Pinned Buck2 client: refuses to run unless the binary matches tools/buck2.version. It runs a private copy: the binary is copied into
+# a directory only this user can write (BUCK2_COPY_DIR, by default .buck2-client/ of the project), read-only, named by its pinned hash; the
+# copy is opened once, the hash is taken of that open file and the same open file is run. Nobody else can change the copy, so what
+# runs is what was hashed, whatever happens to the binary at its own path after the copy.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bin="${BUCK2_BIN:-/usr/local/bin/buck2}"
 want="$(tr -d '[:space:]' < "$here/buck2.version")"
-exec {binary}< "$bin"
+dir="${BUCK2_COPY_DIR:-$here/../.buck2-client}"
+mkdir -p -m 700 "$dir"
+if [ ! -O "$dir" ] || [ -n "$(find "$dir" -maxdepth 0 -perm /022)" ]; then
+  echo "tools/buck2: $dir is not this user's alone" >&2
+  exit 1
+fi
+copy="$dir/buck2-$want"
+if [ ! -f "$copy" ]; then
+  fresh="$(mktemp "$dir/.buck2.XXXXXX")"
+  cat < "$bin" > "$fresh"
+  chmod 500 "$fresh"
+  mv -f "$fresh" "$copy"
+fi
+exec {binary}< "$copy"
 have="$(sha256sum <&"$binary" | cut -d' ' -f1)"
 if [ "$have" != "$want" ]; then
+  rm -f "$copy"
   echo "tools/buck2: sha256 of $bin is $have, expected $want" >&2
   exit 1
 fi
