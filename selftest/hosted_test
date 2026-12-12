@@ -6,7 +6,8 @@
 #   3. Each job of selftests.yml runs a selftest of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
-#   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) has any to write.
+#   6. Each workflow sets its permissions at the top, and only label.yml (main's, the one that labels) has any to write, however YAML spells
+#      it (bare or quoted, write or write-all); fixed workflows check the matching both ways.
 # Farm-only: perf (hosted runners have no hardware instruction counter), canaries, no_py_image (#696).
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
@@ -53,7 +54,12 @@ listed() { # listed WORD LIST: WORD is a line of LIST
 
 guarded() { # guarded FILE: FILE sets its token's permissions at the top, and writes with them only if it is label.yml
   grep -q '^permissions:' "$1" || return 1
-  [ "${1##*/}" = label.yml ] || ! grep -q -E '(: *write\b|write-all)' "$1"
+  [ "${1##*/}" = label.yml ] || ! grep -q -E ":[[:space:]]*[\"']?write\\b|write-all" "$1"
+}
+
+spelled() { # spelled TEXT: guarded passes a workflow whose top permissions are "permissions:TEXT"
+  printf 'permissions:%s\n' "$1" > "$scratch/spelled.yml"
+  guarded "$scratch/spelled.yml"
 }
 
 steps="$(lanes)" jobs="$(matrix)" farm="$(printf '%s\n' "${farm_only[@]}")"
@@ -73,6 +79,12 @@ check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(requir
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top, and none to write unless it is label.yml" guarded "$file"
+done
+for text in $'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'; do
+  check "permissions:${text//$'\n'/ } is a write, in any YAML spelling" eval '! spelled "$text"'
+done
+for text in $'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}'; do
+  check "permissions:${text//$'\n'/ } is no write" spelled "$text"
 done
 echo "1..$number"
 [ "$failed" = 0 ]
