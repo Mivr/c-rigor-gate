@@ -21,6 +21,19 @@ struct plain_expectation {
     const char *key;
 };
 
+struct file_expectation {
+    enum verdict_expectation option;
+    const char *key;
+    const char *absent;
+};
+
+static const struct file_expectation baselines_file = {EXPECT_BASELINES, "baselines_sha256", "baselines_sha256 is null (no baselines/), expected "};
+static const struct file_expectation hashed_files[] = {
+    {EXPECT_ARCHITECTURE, "architecture_sha256", "architecture_sha256 is null (no architecture.toml), expected "},
+    {EXPECT_DECOUPLING, "decoupling_sha256", "decoupling_sha256 is null (no decoupling.toml), expected "},
+    {EXPECT_DECOUPLING_BASELINE, "decoupling_baseline_sha256", "decoupling_baseline_sha256 is null (no decoupling-baseline.toml), expected "}};
+enum { HASHED_FILE_COUNT = sizeof hashed_files / sizeof hashed_files[0] };
+
 static void add_problem(const struct checking *checking, const struct buffer *problem)
 {
     struct arena *arena = checking->signing.arena;
@@ -98,19 +111,34 @@ static void check_perf(const struct checking *checking, const struct json_value 
     }
 }
 
-static void check_baselines(const struct checking *checking, const struct json_value *inputs)
+static void check_file(const struct checking *checking, const struct json_value *inputs, const struct file_expectation *file)
 {
-    const struct json_value *value = json_get_literal(inputs, "baselines_sha256");
-    struct text wanted = checking->request->expected[EXPECT_BASELINES];
+    const struct json_value *value = json_get_literal(inputs, file->key);
+    struct text wanted = checking->request->expected[file->option];
     bool bound = json_is_truthy(value);
     if (bound ? is_expected(value, wanted) : wanted.bytes == NULL || text_is(wanted, "none")) {
         return;
     }
     if (bound) {
-        add_difference(checking, "baselines_sha256", value, wanted);
+        add_difference(checking, file->key, value, wanted);
         return;
     }
-    add_text_problem(checking, "baselines_sha256 is null (no baselines/), expected ", wanted);
+    add_text_problem(checking, file->absent, wanted);
+}
+
+static void check_files(const struct checking *checking, const struct json_value *inputs, long long format)
+{
+    bool asked = false;
+    check_file(checking, inputs, &baselines_file);
+    for (size_t i = 0; i < HASHED_FILE_COUNT; i++) {
+        if (format >= VERDICT_FORMAT) {
+            check_file(checking, inputs, &hashed_files[i]);
+        }
+        asked = asked || checking->request->expected[hashed_files[i].option].bytes != NULL;
+    }
+    if (asked && format < VERDICT_FORMAT) {
+        add_literal_problem(checking, "verdict format 1 predates the architecture and decoupling hashes");
+    }
 }
 
 static void check_grade(const struct checking *checking, const struct json_value *core, const struct json_value *inputs)
@@ -133,10 +161,10 @@ static void check_grade(const struct checking *checking, const struct json_value
     }
 }
 
-static void check_missing(const struct checking *checking, const struct json_value *inputs)
+static void check_missing(const struct checking *checking, const struct json_value *inputs, long long format)
 {
     struct arena *arena = checking->signing.arena;
-    const struct json_value *missing = verdict_inputs_missing(arena, inputs);
+    const struct json_value *missing = verdict_inputs_missing(arena, inputs, format);
     for (size_t i = 0; i < missing->count; i++) {
         struct buffer problem;
         buffer_start(&problem, arena);
@@ -147,20 +175,20 @@ static void check_missing(const struct checking *checking, const struct json_val
     }
 }
 
-static void check_inputs(const struct checking *checking, const struct json_value *core)
+static void check_inputs(const struct checking *checking, const struct json_value *core, long long format)
 {
     const struct json_value *inputs = json_get_literal(core, "inputs");
-    if (inputs == NULL || !verdict_inputs_complete(checking->signing.arena, inputs)) {
+    if (inputs == NULL || !verdict_inputs_complete(checking->signing.arena, inputs, format)) {
         add_literal_problem(checking, "core has no well-formed inputs");
         return;
     }
-    check_missing(checking, inputs);
+    check_missing(checking, inputs, format);
     check_grade(checking, core, inputs);
     check_plain(checking, inputs);
     check_bundle(checking, inputs, EXPECT_WITNESS);
     check_bundle(checking, inputs, EXPECT_ORACLE);
     check_perf(checking, inputs);
-    check_baselines(checking, inputs);
+    check_files(checking, inputs, format);
 }
 
 static bool check_digest(const struct checking *checking, const struct json_value *document, const struct json_value *core, bool *right)
@@ -195,6 +223,36 @@ static void check_overall(const struct checking *checking, const struct json_val
     add_problem(checking, &problem);
 }
 
+static bool read_format(const struct checking *checking, const struct json_value *core, long long *format)
+{
+    const struct json_value *given = json_get_literal(core, "format");
+    *format = VERDICT_FORMAT_FIRST;
+    if (given == NULL) {
+        return true;
+    }
+    if (json_is_integer(given) && given->integer >= VERDICT_FORMAT_FIRST && given->integer <= VERDICT_FORMAT) {
+        *format = given->integer;
+        return true;
+    }
+    struct buffer problem;
+    buffer_start(&problem, checking->signing.arena);
+    buffer_add_string(&problem, "verdict format ");
+    pyrepr_value(&problem, given);
+    buffer_add_string(&problem, " is not known");
+    add_problem(checking, &problem);
+    return false;
+}
+
+static void check_core(const struct checking *checking, const struct json_value *core)
+{
+    long long format = VERDICT_FORMAT_FIRST;
+    check_overall(checking, core);
+    if (read_format(checking, core, &format)) {
+        check_inputs(checking, core, format);
+    }
+    verdict_recheck(checking->signing.arena, core, checking->problems);
+}
+
 static bool check_document(const struct checking *checking, const struct json_value *document)
 {
     static const char *const keys[] = {"core", "core_sha256", "metadata"};
@@ -212,9 +270,7 @@ static bool check_document(const struct checking *checking, const struct json_va
         return false;
     }
     if (right) {
-        check_overall(checking, core);
-        check_inputs(checking, core);
-        verdict_recheck(checking->signing.arena, core, checking->problems);
+        check_core(checking, core);
     }
     return true;
 }

@@ -12,6 +12,7 @@ struct verdict_grade {
     struct text head;
     const char *approvals;
     const char *resolved;
+    const char *sign_key;
 };
 
 bool verdict_grade_core(struct pyaccess access, const struct verdict_grade *grade, struct gate_documents *documents, struct json_value **core);

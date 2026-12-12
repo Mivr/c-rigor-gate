@@ -8,6 +8,7 @@ struct verdict_place {
     const char *order_file;
     const char *results;
     const char *out;
+    struct text *written;
 };
 
 bool verdict_write(struct command *command, const struct verdict_place *place, const struct gate_documents *documents, struct json_value *core);

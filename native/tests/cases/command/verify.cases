@@ -3,11 +3,12 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
 M 100755 inline verify-any-namespace/case/bin/ssh-keygen
-data 4922
+data 5192
 #!/bin/bash
 # A stand-in for `ssh-keygen -Y`, in the bin/ of each command case (tests/cases/command). It writes each call to calls.log beside that bin/:
 # the words, the environment and the sha256 of the standard input. Its keys are files `STAND-IN KEY NAME`, its public key the base64 of
-# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes.
+# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes. `-y -f KEY`
+# prints the public key.
 # It reads allowed signers as ssh-keygen does: fields between spaces and tabs, principals and `namespaces="..."` as lists of patterns
 # (`*`, `?`, `!`), other options refused. Exit 255 for anything it cannot do, as ssh-keygen.
 set -u
@@ -44,6 +45,14 @@ public() { # the public key of the key file $1
   # shellcheck disable=SC2059 # the format is the bytes of the digest
   printf 'ssh-ed25519 %s' "$(printf "$bytes" | base64 -w 0)"
 }
+
+if [ "${words[0]-}" = -y ] && [ "${words[1]-}" = -f ]; then
+  readable "${words[2]-}"
+  read -r -N 13 start < "${words[2]}"
+  [ "$start" = 'STAND-IN KEY ' ] || exit 255
+  printf '%s stand-in\n' "$(public "${words[2]}")"
+  exit 0
+fi
 
 if [ "$action" = sign ]; then
   need -f -n
@@ -532,6 +541,184 @@ STAND-IN SIGNATURE
 ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
 c-rigor-gate-verdict
 0c0e41a2d9c71b6bd13f26a6b7e66c7f96641d2d77c9ea009d952dca9b48cb5f
+
+M 100644 inline verify-format-one/note
+data 126
+Verdict format 2 and the architecture and decoupling hashes are rigor-c's own (#450): the Python gate at 64b6e93 had neither.
+
+M 100644 inline verify-format-one/run
+data 589
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+r 2 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-architecture-sha 1111111111111111111111111111111111111111111111111111111111111111
+r 3 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-sha none
+r 4 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-baseline-sha 3333333333333333333333333333333333333333333333333333333333333333
+end
+
+M 100644 inline verify-format-two-flipped/case/checks-flipped.json
+data 3505
+{"core":{"checks":[{"applies":"yes","classes":{"MEM-04":"removed"},"fact":"every grada","key":"clone","kind":"rule","status":"PASS"}],"classes":{"MEM-04":{"checks":["clone"],"label":"removed"}},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"e834e41fab2f6aea11e7f7de4be2baf92ae2395827ca567933c2ddc04e547493","metadata":{}}
+
+M 100644 inline verify-format-two-flipped/case/checks-flipped.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+12507237b478b3fc678efee0d039fda27aca36431bc182225141e87f39ad0b47
+
+M 100644 inline verify-format-two-flipped/case/checks-rehashed.json
+data 3505
+{"core":{"checks":[{"applies":"yes","classes":{"MEM-04":"removed"},"fact":"every grada","key":"clone","kind":"rule","status":"PASS"}],"classes":{"MEM-04":{"checks":["clone"],"label":"removed"}},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"25ffb9d99ff0bc75042347dbbc1d25b4b17b7a23a30aac232d0775f35c44ec08","metadata":{}}
+
+M 100644 inline verify-format-two-flipped/case/classes-flipped.json
+data 3505
+{"core":{"checks":[{"applies":"yes","classes":{"MEM-04":"removed"},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{"MEM-04":{"checks":["clone"],"label":"removea"}},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"e834e41fab2f6aea11e7f7de4be2baf92ae2395827ca567933c2ddc04e547493","metadata":{}}
+
+M 100644 inline verify-format-two-flipped/case/classes-rehashed.json
+data 3505
+{"core":{"checks":[{"applies":"yes","classes":{"MEM-04":"removed"},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{"MEM-04":{"checks":["clone"],"label":"removea"}},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"5f84c85d892a67cadc61dc2eda23e5b8f6b19e9f58480b4bb188ca17c1e51d04","metadata":{}}
+
+M 100644 inline verify-format-two-flipped/case/verdict.json
+data 3505
+{"core":{"checks":[{"applies":"yes","classes":{"MEM-04":"removed"},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{"MEM-04":{"checks":["clone"],"label":"removed"}},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"e834e41fab2f6aea11e7f7de4be2baf92ae2395827ca567933c2ddc04e547493","metadata":{}}
+
+M 100644 inline verify-format-two-flipped/note
+data 341
+Verdict format 2 and its signature over every byte written are rigor-c's own (#450, #36): the Python gate at 64b6e93 had neither. A signed format-2 verdict with checks and classes passes; one byte changed in core.checks or in core.classes, with the old core_sha256 or one computed again, is refused because the signature no longer verifies.
+
+M 100644 inline verify-format-two-flipped/run
+data 492
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+r 2 "$BIN/rigor" verify --verdict "$CASE"/checks-flipped.json --allowed-signers "$CASE"/signers
+r 3 "$BIN/rigor" verify --verdict "$CASE"/classes-flipped.json --allowed-signers "$CASE"/signers
+r 4 "$BIN/rigor" verify --verdict "$CASE"/checks-rehashed.json --allowed-signers "$CASE"/signers
+r 5 "$BIN/rigor" verify --verdict "$CASE"/classes-rehashed.json --allowed-signers "$CASE"/signers
+end
+
+M 100644 inline verify-format-two-none/case/verdict.json
+data 3254
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":null,"base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":null,"decoupling_sha256":null,"expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"3dc0806d0bb4790eee114b00a72cc3463fa0f3e97563ab1f441d91b100ed7667","metadata":{}}
+
+M 100644 inline verify-format-two-none/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+3f1892fbde26f5377d9caa4e831728a116d909122687ba4cb49d7acda94981c4
+
+M 100644 inline verify-format-two-none/run
+data 747
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-architecture-sha none --expect-decoupling-sha none --expect-decoupling-baseline-sha none
+r 2 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-architecture-sha 1111111111111111111111111111111111111111111111111111111111111111
+r 3 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-sha 2222222222222222222222222222222222222222222222222222222222222222
+r 4 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-baseline-sha 3333333333333333333333333333333333333333333333333333333333333333
+end
+
+M 100644 inline verify-format-two/case/verdict.json
+data 3440
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"08d5c1b9a5debb9f5382ffbc892600a162e4fc185d955bf6384b8a880b257a5b","metadata":{}}
+
+M 100644 inline verify-format-two/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+b39543d179f28717d3a2ccd7c4853cb78c40d71d9954b8f96f62a263a7826457
+
+M 100644 inline verify-format-two/run
+data 1203
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+r 2 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-architecture-sha 1111111111111111111111111111111111111111111111111111111111111111 --expect-decoupling-sha 2222222222222222222222222222222222222222222222222222222222222222 --expect-decoupling-baseline-sha 3333333333333333333333333333333333333333333333333333333333333333
+r 3 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-architecture-sha 9999999999999999999999999999999999999999999999999999999999999999
+r 4 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-sha 9999999999999999999999999999999999999999999999999999999999999999
+r 5 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-baseline-sha 9999999999999999999999999999999999999999999999999999999999999999
+r 6 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-architecture-sha none --expect-decoupling-sha none --expect-decoupling-baseline-sha none
+end
+
+M 100644 inline verify-format-unknown/case/none.json
+data 3171
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":null,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"c4c2dcf64fb8879b62beaa4d2c99bf2824758cb0d57072d9728a8773bfca990d","metadata":{}}
+
+M 100644 inline verify-format-unknown/case/none.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+6a30879408812305119614adb9030e32a8dea84f43f3bf2f0a5bc2a408dcb15c
+
+M 100644 inline verify-format-unknown/case/text.json
+data 3442
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":"2","gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"15dc9bde344089ce632f73845510ca9f07a170cf6804d8f250d9db7909f25800","metadata":{}}
+
+M 100644 inline verify-format-unknown/case/text.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+b543ea95479bc0a40ea16372177625bedd4cafc768980ae0efe1d615f754cfd2
+
+M 100644 inline verify-format-unknown/case/verdict.json
+data 3440
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":3,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"4326876086ebd2ff5b3e3872a34f10bcf93230f85e62176fc4fc5fc276cced35","metadata":{}}
+
+M 100644 inline verify-format-unknown/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+3a0a43b210588b4b90be5dc29059f5321ef780a038d7c8ec6f329fcba80121a6
+
+M 100644 inline verify-format-unknown/run
+data 276
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+r 2 "$BIN/rigor" verify --verdict "$CASE"/text.json --allowed-signers "$CASE"/signers
+r 3 "$BIN/rigor" verify --verdict "$CASE"/none.json --allowed-signers "$CASE"/signers
+end
+
+M 100644 inline verify-format-wrong-keys/case/bare.json
+data 3168
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"cd2ec8e9d771ea6344335d124d07606793efbf8cf4521d0c6adc9917d6333217","metadata":{}}
+
+M 100644 inline verify-format-wrong-keys/case/bare.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+c90d3f305ae9c67a1686ef2f2e40e774fcc70ec24a951a086c6e2e04bae6f3d0
+
+M 100644 inline verify-format-wrong-keys/case/old.json
+data 3429
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"115acaa4c5bad262db8d4bfa2c13b3e0d5b94a147265094779e65e2cb1c30180","metadata":{}}
+
+M 100644 inline verify-format-wrong-keys/case/old.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+bee98cf91898b295e4ce46deba16bf8c78b4df42963e514b06a648079b673df0
+
+M 100644 inline verify-format-wrong-keys/case/verdict.json
+data 3344
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":2,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"06869e31f10efe9b45b1e3159c42740966aa5e0ff0f6cea96799de2eee8a571a","metadata":{}}
+
+M 100644 inline verify-format-wrong-keys/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+09d7f8d6c0be971d8a5da9ece860e4165ad98ac896450a9e5ec65d61f0264a31
+
+M 100644 inline verify-format-wrong-keys/run
+data 275
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers
+r 2 "$BIN/rigor" verify --verdict "$CASE"/old.json --allowed-signers "$CASE"/signers
+r 3 "$BIN/rigor" verify --verdict "$CASE"/bare.json --allowed-signers "$CASE"/signers
+end
 
 M 100644 inline verify-gate-no-status/case/verdict.json
 data 2958
@@ -1249,8 +1436,8 @@ c-rigor-gate-verdict
 7e19b9fd44a7db54168178435649ae1137cc212eca8d8092e7f14f7fae80b8fe
 
 M 100644 inline verify-usage/note
-data 242
-rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). The rest is what the Python gate at 64b6e93 answered.
+data 362
+rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). `verify` has --expect-architecture-sha, --expect-decoupling-sha and --expect-decoupling-baseline-sha of its own (#450). The rest is what the Python gate at 64b6e93 answered.
 
 M 100644 inline verify-usage/run
 data 301
@@ -1421,6 +1608,36 @@ C "verify-approval-namespace/case/signers" verify-fewer-keys/case/signers
 C "verify-any-namespace/note" verify-fewer-keys/note
 C "verify-any-namespace/run" verify-fewer-keys/run
 C "verify-any-namespace/steps" verify-fewer-keys/steps
+C "verify-baselines/case" verify-format-one/case
+C "verify-any-namespace/steps" verify-format-one/steps
+C "verify-any-namespace/case/bin" verify-format-two-flipped/case/bin
+C "verify-format-two-flipped/case/checks-flipped.json.sig" verify-format-two-flipped/case/checks-rehashed.json.sig
+C "verify-format-two-flipped/case/checks-flipped.json.sig" verify-format-two-flipped/case/classes-flipped.json.sig
+C "verify-format-two-flipped/case/checks-flipped.json.sig" verify-format-two-flipped/case/classes-rehashed.json.sig
+C "verify-any-namespace/case/keys" verify-format-two-flipped/case/keys
+C "verify-approval-namespace/case/signers" verify-format-two-flipped/case/signers
+C "verify-format-two-flipped/case/checks-flipped.json.sig" verify-format-two-flipped/case/verdict.json.sig
+C "verify-any-namespace/steps" verify-format-two-flipped/steps
+C "verify-any-namespace/case/bin" verify-format-two-none/case/bin
+C "verify-any-namespace/case/keys" verify-format-two-none/case/keys
+C "verify-approval-namespace/case/signers" verify-format-two-none/case/signers
+C "verify-format-one/note" verify-format-two-none/note
+C "verify-any-namespace/steps" verify-format-two-none/steps
+C "verify-any-namespace/case/bin" verify-format-two/case/bin
+C "verify-any-namespace/case/keys" verify-format-two/case/keys
+C "verify-approval-namespace/case/signers" verify-format-two/case/signers
+C "verify-format-one/note" verify-format-two/note
+C "verify-any-namespace/steps" verify-format-two/steps
+C "verify-any-namespace/case/bin" verify-format-unknown/case/bin
+C "verify-any-namespace/case/keys" verify-format-unknown/case/keys
+C "verify-approval-namespace/case/signers" verify-format-unknown/case/signers
+C "verify-format-one/note" verify-format-unknown/note
+C "verify-any-namespace/steps" verify-format-unknown/steps
+C "verify-any-namespace/case/bin" verify-format-wrong-keys/case/bin
+C "verify-any-namespace/case/keys" verify-format-wrong-keys/case/keys
+C "verify-approval-namespace/case/signers" verify-format-wrong-keys/case/signers
+C "verify-format-one/note" verify-format-wrong-keys/note
+C "verify-any-namespace/steps" verify-format-wrong-keys/steps
 C "verify-any-namespace/case/bin" verify-gate-no-status/case/bin
 C "verify-any-namespace/case/keys" verify-gate-no-status/case/keys
 C "verify-approval-namespace/case/signers" verify-gate-no-status/case/signers
@@ -2728,6 +2945,400 @@ rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
 rigor verify: REJECTED: verdict has the wrong shape
+
+M 100644 inline verify-format-one/case/calls.log
+data 1308
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < fc42207d4bd6cc9e61051217d74f020f7cc90c1ee7a75f29039e6ef094155da8
+
+M 100644 inline verify-format-one/exit
+data 2
+0
+
+M 100644 inline verify-format-one/work/1.exit
+data 2
+0
+
+M 100644 inline verify-format-one/work/1.out
+data 417
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: OK (signed PASS, core_sha256 7567f9c2aff217444111aed7ceb82b953d6ae7d9f20d5afd1b48b4b3f1bf249b)
+
+M 100644 inline verify-format-one/work/2.exit
+data 2
+1
+
+M 100644 inline verify-format-one/work/2.out
+data 397
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: verdict format 1 predates the architecture and decoupling hashes
+
+M 100644 inline verify-format-one/work/3.exit
+data 2
+1
+
+M 100644 inline verify-format-one/work/3.out
+data 397
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: verdict format 1 predates the architecture and decoupling hashes
+
+M 100644 inline verify-format-one/work/4.exit
+data 2
+1
+
+M 100644 inline verify-format-one/work/4.out
+data 397
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: verdict format 1 predates the architecture and decoupling hashes
+
+M 100644 inline verify-format-two-flipped/case/calls.log
+data 1699
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 12507237b478b3fc678efee0d039fda27aca36431bc182225141e87f39ad0b47
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/checks-flipped.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/checks-flipped.json.sig < 9614ee99c353f6134a8cea3bcae3e3d13de6946dae4e396edc2617ea5664fba5
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/classes-flipped.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/classes-flipped.json.sig < 1973bf0bf83a27fce4fdd40b98606679d9c68a7037ab3f2f54d6048e71ed17d2
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/checks-rehashed.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/checks-rehashed.json.sig < f983052f423f0f1eef6d4b77d416729637059119527a0f3d70638f9709312a4d
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/classes-rehashed.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/classes-rehashed.json.sig < fca3ebee3c1e0c3fef25da23391b2d0232092889f14da4ed05e6bfbe6a623233
+
+M 100644 inline verify-format-two-flipped/exit
+data 2
+0
+
+M 100644 inline verify-format-two-flipped/work/1.exit
+data 2
+0
+
+M 100644 inline verify-format-two-flipped/work/1.out
+data 417
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: OK (signed PASS, core_sha256 e834e41fab2f6aea11e7f7de4be2baf92ae2395827ca567933c2ddc04e547493)
+
+M 100644 inline verify-format-two-flipped/work/2.exit
+data 2
+1
+
+M 100644 inline verify-format-two-flipped/work/2.out
+data 411
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+
+M 100644 inline verify-format-two-flipped/work/3.exit
+data 2
+1
+
+M 100644 inline verify-format-two-flipped/work/3.out
+data 411
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+
+M 100644 inline verify-format-two-flipped/work/4.exit
+data 2
+1
+
+M 100644 inline verify-format-two-flipped/work/4.out
+data 411
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+
+M 100644 inline verify-format-two-flipped/work/5.exit
+data 2
+1
+
+M 100644 inline verify-format-two-flipped/work/5.out
+data 411
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
+
+M 100644 inline verify-format-two-none/case/calls.log
+data 1308
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 3f1892fbde26f5377d9caa4e831728a116d909122687ba4cb49d7acda94981c4
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 3f1892fbde26f5377d9caa4e831728a116d909122687ba4cb49d7acda94981c4
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 3f1892fbde26f5377d9caa4e831728a116d909122687ba4cb49d7acda94981c4
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 3f1892fbde26f5377d9caa4e831728a116d909122687ba4cb49d7acda94981c4
+
+M 100644 inline verify-format-two-none/exit
+data 2
+0
+
+M 100644 inline verify-format-two-none/work/1.exit
+data 2
+0
+
+M 100644 inline verify-format-two-none/work/1.out
+data 417
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: OK (signed PASS, core_sha256 3dc0806d0bb4790eee114b00a72cc3463fa0f3e97563ab1f441d91b100ed7667)
+
+M 100644 inline verify-format-two-none/work/2.exit
+data 2
+1
+
+M 100644 inline verify-format-two-none/work/2.out
+data 458
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: architecture_sha256 is null (no architecture.toml), expected 1111111111111111111111111111111111111111111111111111111111111111
+
+M 100644 inline verify-format-two-none/work/3.exit
+data 2
+1
+
+M 100644 inline verify-format-two-none/work/3.out
+data 454
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: decoupling_sha256 is null (no decoupling.toml), expected 2222222222222222222222222222222222222222222222222222222222222222
+
+M 100644 inline verify-format-two-none/work/4.exit
+data 2
+1
+
+M 100644 inline verify-format-two-none/work/4.out
+data 472
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: decoupling_baseline_sha256 is null (no decoupling-baseline.toml), expected 3333333333333333333333333333333333333333333333333333333333333333
+
+M 100644 inline verify-format-two/case/calls.log
+data 1962
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b39543d179f28717d3a2ccd7c4853cb78c40d71d9954b8f96f62a263a7826457
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b39543d179f28717d3a2ccd7c4853cb78c40d71d9954b8f96f62a263a7826457
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b39543d179f28717d3a2ccd7c4853cb78c40d71d9954b8f96f62a263a7826457
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b39543d179f28717d3a2ccd7c4853cb78c40d71d9954b8f96f62a263a7826457
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b39543d179f28717d3a2ccd7c4853cb78c40d71d9954b8f96f62a263a7826457
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b39543d179f28717d3a2ccd7c4853cb78c40d71d9954b8f96f62a263a7826457
+
+M 100644 inline verify-format-two/exit
+data 2
+0
+
+M 100644 inline verify-format-two/work/1.exit
+data 2
+0
+
+M 100644 inline verify-format-two/work/1.out
+data 417
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: OK (signed PASS, core_sha256 08d5c1b9a5debb9f5382ffbc892600a162e4fc185d955bf6384b8a880b257a5b)
+
+M 100644 inline verify-format-two/work/2.exit
+data 2
+0
+
+M 100644 inline verify-format-two/work/2.out
+data 417
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: OK (signed PASS, core_sha256 08d5c1b9a5debb9f5382ffbc892600a162e4fc185d955bf6384b8a880b257a5b)
+
+M 100644 inline verify-format-two/work/3.exit
+data 2
+1
+
+M 100644 inline verify-format-two/work/3.out
+data 495
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: architecture_sha256 is 1111111111111111111111111111111111111111111111111111111111111111, expected 9999999999999999999999999999999999999999999999999999999999999999
+
+M 100644 inline verify-format-two/work/4.exit
+data 2
+1
+
+M 100644 inline verify-format-two/work/4.out
+data 493
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: decoupling_sha256 is 2222222222222222222222222222222222222222222222222222222222222222, expected 9999999999999999999999999999999999999999999999999999999999999999
+
+M 100644 inline verify-format-two/work/5.exit
+data 2
+1
+
+M 100644 inline verify-format-two/work/5.out
+data 502
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: decoupling_baseline_sha256 is 3333333333333333333333333333333333333333333333333333333333333333, expected 9999999999999999999999999999999999999999999999999999999999999999
+
+M 100644 inline verify-format-two/work/6.exit
+data 2
+1
+
+M 100644 inline verify-format-two/work/6.out
+data 694
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: architecture_sha256 is 1111111111111111111111111111111111111111111111111111111111111111, expected none
+rigor verify: REJECTED: decoupling_sha256 is 2222222222222222222222222222222222222222222222222222222222222222, expected none
+rigor verify: REJECTED: decoupling_baseline_sha256 is 3333333333333333333333333333333333333333333333333333333333333333, expected none
+
+M 100644 inline verify-format-unknown/case/calls.log
+data 969
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 3a0a43b210588b4b90be5dc29059f5321ef780a038d7c8ec6f329fcba80121a6
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/text.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/text.json.sig < b543ea95479bc0a40ea16372177625bedd4cafc768980ae0efe1d615f754cfd2
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/none.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/none.json.sig < 6a30879408812305119614adb9030e32a8dea84f43f3bf2f0a5bc2a408dcb15c
+
+M 100644 inline verify-format-unknown/exit
+data 2
+0
+
+M 100644 inline verify-format-unknown/work/1.exit
+data 2
+1
+
+M 100644 inline verify-format-unknown/work/1.out
+data 362
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: verdict format 3 is not known
+
+M 100644 inline verify-format-unknown/work/2.exit
+data 2
+1
+
+M 100644 inline verify-format-unknown/work/2.out
+data 364
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: verdict format '2' is not known
+
+M 100644 inline verify-format-unknown/work/3.exit
+data 2
+1
+
+M 100644 inline verify-format-unknown/work/3.out
+data 365
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: verdict format None is not known
+
+M 100644 inline verify-format-wrong-keys/case/calls.log
+data 967
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 09d7f8d6c0be971d8a5da9ece860e4165ad98ac896450a9e5ec65d61f0264a31
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/old.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/old.json.sig < bee98cf91898b295e4ce46deba16bf8c78b4df42963e514b06a648079b673df0
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/bare.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/bare.json.sig < c90d3f305ae9c67a1686ef2f2e40e774fcc70ec24a951a086c6e2e04bae6f3d0
+
+M 100644 inline verify-format-wrong-keys/exit
+data 2
+0
+
+M 100644 inline verify-format-wrong-keys/work/1.exit
+data 2
+1
+
+M 100644 inline verify-format-wrong-keys/work/1.out
+data 363
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: core has no well-formed inputs
+
+M 100644 inline verify-format-wrong-keys/work/2.exit
+data 2
+1
+
+M 100644 inline verify-format-wrong-keys/work/2.out
+data 363
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: core has no well-formed inputs
+
+M 100644 inline verify-format-wrong-keys/work/3.exit
+data 2
+1
+
+M 100644 inline verify-format-wrong-keys/work/3.out
+data 363
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: REJECTED: core has no well-formed inputs
 
 M 100644 inline verify-gate-no-status/case/calls.log
 data 327
@@ -4332,7 +4943,7 @@ data 12
 d case/keys
 
 M 100644 inline verify-usage/work/1.err
-data 853
+data 1079
 usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     --allowed-signers ALLOWED_SIGNERS
                     [--expect-head EXPECT_HEAD] [--expect-gate EXPECT_GATE]
@@ -4344,6 +4955,9 @@ usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     [--expect-sim-spec-sha EXPECT_SIM_SPEC_SHA]
                     [--expect-baselines-sha EXPECT_BASELINES_SHA]
                     [--expect-worker-image EXPECT_WORKER_IMAGE]
+                    [--expect-architecture-sha EXPECT_ARCHITECTURE_SHA]
+                    [--expect-decoupling-sha EXPECT_DECOUPLING_SHA]
+                    [--expect-decoupling-baseline-sha EXPECT_DECOUPLING_BASELINE_SHA]
                     [--require-uncached] [--require-tier {merge,nightly}]
 rigor verify: error: the following arguments are required: --verdict, --allowed-signers
 
@@ -4352,7 +4966,7 @@ data 2
 2
 
 M 100644 inline verify-usage/work/2.err
-data 842
+data 1068
 usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     --allowed-signers ALLOWED_SIGNERS
                     [--expect-head EXPECT_HEAD] [--expect-gate EXPECT_GATE]
@@ -4364,6 +4978,9 @@ usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     [--expect-sim-spec-sha EXPECT_SIM_SPEC_SHA]
                     [--expect-baselines-sha EXPECT_BASELINES_SHA]
                     [--expect-worker-image EXPECT_WORKER_IMAGE]
+                    [--expect-architecture-sha EXPECT_ARCHITECTURE_SHA]
+                    [--expect-decoupling-sha EXPECT_DECOUPLING_SHA]
+                    [--expect-decoupling-baseline-sha EXPECT_DECOUPLING_BASELINE_SHA]
                     [--require-uncached] [--require-tier {merge,nightly}]
 rigor verify: error: the following arguments are required: --allowed-signers
 
@@ -4372,7 +4989,7 @@ data 2
 2
 
 M 100644 inline verify-usage/work/3.err
-data 864
+data 1090
 usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     --allowed-signers ALLOWED_SIGNERS
                     [--expect-head EXPECT_HEAD] [--expect-gate EXPECT_GATE]
@@ -4384,6 +5001,9 @@ usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     [--expect-sim-spec-sha EXPECT_SIM_SPEC_SHA]
                     [--expect-baselines-sha EXPECT_BASELINES_SHA]
                     [--expect-worker-image EXPECT_WORKER_IMAGE]
+                    [--expect-architecture-sha EXPECT_ARCHITECTURE_SHA]
+                    [--expect-decoupling-sha EXPECT_DECOUPLING_SHA]
+                    [--expect-decoupling-baseline-sha EXPECT_DECOUPLING_BASELINE_SHA]
                     [--require-uncached] [--require-tier {merge,nightly}]
 rigor verify: error: argument --require-tier: invalid choice: 'later' (choose from merge, nightly)
 
@@ -4392,7 +5012,7 @@ data 2
 2
 
 M 100644 inline verify-usage/work/4.err
-data 845
+data 1071
 usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     --allowed-signers ALLOWED_SIGNERS
                     [--expect-head EXPECT_HEAD] [--expect-gate EXPECT_GATE]
@@ -4404,6 +5024,9 @@ usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]
                     [--expect-sim-spec-sha EXPECT_SIM_SPEC_SHA]
                     [--expect-baselines-sha EXPECT_BASELINES_SHA]
                     [--expect-worker-image EXPECT_WORKER_IMAGE]
+                    [--expect-architecture-sha EXPECT_ARCHITECTURE_SHA]
+                    [--expect-decoupling-sha EXPECT_DECOUPLING_SHA]
+                    [--expect-decoupling-baseline-sha EXPECT_DECOUPLING_BASELINE_SHA]
                     [--require-uncached] [--require-tier {merge,nightly}]
 rigor verify: error: argument --require-uncached: ignored explicit argument '1'
 

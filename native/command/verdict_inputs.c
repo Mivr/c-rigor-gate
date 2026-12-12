@@ -54,6 +54,13 @@ static const struct input_key input_keys[] = {
 };
 enum { INPUT_KEY_COUNT = sizeof input_keys / sizeof input_keys[0] };
 
+static const struct input_key hash_keys[] = {
+    {"architecture_sha256", INPUT_OPTIONAL_SHA256},
+    {"decoupling_baseline_sha256", INPUT_OPTIONAL_SHA256},
+    {"decoupling_sha256", INPUT_OPTIONAL_SHA256},
+};
+enum { HASH_KEY_COUNT = sizeof hash_keys / sizeof hash_keys[0] };
+
 const char *const verdict_tiers[] = {"merge", "nightly"};
 
 static bool is_hex(const struct json_value *value, size_t digits)
@@ -103,33 +110,68 @@ static bool is_absent(const struct input_key *key, const struct json_value *valu
     return key->kind == INPUT_OPTIONAL_SHA256 && (value == NULL || value->kind == JSON_NULL);
 }
 
-static void add_missing(struct arena *arena, const struct json_value *inputs, bool optional, struct json_value *missing)
+struct key_table {
+    const struct input_key *keys;
+    size_t count;
+};
+
+static struct key_table table_of(size_t part)
 {
-    for (size_t i = 0; i < INPUT_KEY_COUNT; i++) {
-        const struct json_value *value = json_get_literal(inputs, input_keys[i].name);
-        bool wanted = (input_keys[i].kind == INPUT_OPTIONAL_SHA256) == optional;
-        if (wanted && !is_absent(&input_keys[i], value) && !fits(input_keys[i].kind, value)) {
-            json_append(arena, missing, json_literal(arena, input_keys[i].name));
+    return part == 0 ? (struct key_table){input_keys, INPUT_KEY_COUNT} : (struct key_table){hash_keys, HASH_KEY_COUNT};
+}
+
+static size_t parts_of(long long format)
+{
+    return format >= VERDICT_FORMAT ? 2 : 1;
+}
+
+static void add_missing(struct arena *arena, const struct json_value *inputs, struct key_table table, struct json_value *missing)
+{
+    for (size_t i = 0; i < table.count; i++) {
+        const struct input_key *key = &table.keys[i];
+        const struct json_value *value = json_get_literal(inputs, key->name);
+        if (!is_absent(key, value) && !fits(key->kind, value)) {
+            json_append(arena, missing, json_literal(arena, key->name));
         }
     }
 }
 
-struct json_value *verdict_inputs_missing(struct arena *arena, const struct json_value *inputs)
+static struct key_table kind_only(struct arena *arena, struct key_table table, bool optional)
+{
+    struct input_key *chosen = arena_allocate(arena, (table.count + 1) * sizeof *chosen);
+    size_t count = 0;
+    for (size_t i = 0; i < table.count; i++) {
+        if ((table.keys[i].kind == INPUT_OPTIONAL_SHA256) == optional) {
+            chosen[count++] = table.keys[i];
+        }
+    }
+    return (struct key_table){chosen, count};
+}
+
+struct json_value *verdict_inputs_missing(struct arena *arena, const struct json_value *inputs, long long format)
 {
     struct json_value *missing = json_new(arena, JSON_ARRAY);
-    add_missing(arena, inputs, false, missing);
-    add_missing(arena, inputs, true, missing);
+    for (size_t optional = 0; optional < 2; optional++) {
+        for (size_t part = 0; part < parts_of(format); part++) {
+            add_missing(arena, inputs, kind_only(arena, table_of(part), optional == 1), missing);
+        }
+    }
     return missing;
 }
 
-static struct text_set known_keys(struct arena *arena)
+static struct text_set known_keys(struct arena *arena, long long format)
 {
-    const char *names[INPUT_KEY_COUNT];
-    for (size_t i = 0; i < INPUT_KEY_COUNT; i++) {
-        names[i] = input_keys[i].name;
+    const char *names[INPUT_KEY_COUNT + HASH_KEY_COUNT];
+    size_t count = 0;
+    for (size_t part = 0; part < parts_of(format); part++) {
+        struct key_table table = table_of(part);
+        for (size_t i = 0; i < table.count; i++) {
+            names[count++] = table.keys[i].name;
+        }
     }
-    return text_set_of_literals(arena, names, INPUT_KEY_COUNT);
+    return text_set_of_literals(arena, names, count);
 }
+
 
 static struct text_set keys_of(struct arena *arena, const struct json_value *object)
 {
@@ -142,9 +184,9 @@ static struct text_set keys_of(struct arena *arena, const struct json_value *obj
     return set;
 }
 
-static struct json_value *wrong_keys(struct arena *arena, const struct json_value *inputs)
+static struct json_value *wrong_keys(struct arena *arena, const struct json_value *inputs, long long format)
 {
-    struct text_set known = known_keys(arena);
+    struct text_set known = known_keys(arena, format);
     struct text_set given = keys_of(arena, inputs);
     struct text_set absent = text_set_minus(arena, &known, &given);
     struct text_set unknown = text_set_minus(arena, &given, &known);
@@ -156,9 +198,9 @@ static struct json_value *wrong_keys(struct arena *arena, const struct json_valu
     return list;
 }
 
-bool verdict_inputs_complete(struct arena *arena, const struct json_value *inputs)
+bool verdict_inputs_complete(struct arena *arena, const struct json_value *inputs, long long format)
 {
-    return inputs->kind == JSON_OBJECT && wrong_keys(arena, inputs)->count == 0;
+    return inputs->kind == JSON_OBJECT && wrong_keys(arena, inputs, format)->count == 0;
 }
 
 const struct json_value *verdict_metadata(const struct gate_documents *documents, const char *gate)
@@ -218,7 +260,7 @@ static void put_pins(const struct building *building, const struct verdict_pins 
 
 static bool refuse_incomplete(struct pyaccess access, const struct json_value *inputs)
 {
-    const struct json_value *wrong = wrong_keys(access.arena, inputs);
+    const struct json_value *wrong = wrong_keys(access.arena, inputs, VERDICT_FORMAT);
     if (wrong->count == 0) {
         return true;
     }

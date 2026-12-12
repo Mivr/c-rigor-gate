@@ -89,8 +89,13 @@ bool verdict_write(struct command *command, const struct verdict_place *place, c
     json_put_literal(access.arena, verdict, "core", core);
     json_put_literal(access.arena, verdict, "core_sha256", digest);
     json_put_literal(access.arena, verdict, "metadata", metadata);
-    return json_canonical_bytes(access.arena, verdict, &bytes, access.failure) &&
-           file_write_atomic(access.arena, place->out, bytes, access.failure);
+    if (!json_canonical_bytes(access.arena, verdict, &bytes, access.failure) || !file_write_atomic(access.arena, place->out, bytes, access.failure)) {
+        return false;
+    }
+    if (place->written != NULL) {
+        *place->written = bytes;
+    }
+    return true;
 }
 
 static bool print_gate(struct command *command, const struct json_value *entry)

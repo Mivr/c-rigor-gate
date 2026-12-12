@@ -3,6 +3,7 @@
 #include "bundle_snapshot.h"
 #include "child.h"
 #include "command.h"
+#include "file_io.h"
 #include "cli.h"
 #include "json_write.h"
 #include "native_text.h"
@@ -80,14 +81,15 @@ static bool run_grade(struct command *command, int *exit_code)
         return false;
     }
     struct verdict_grade grade = {
-        .place = {path_of(command, request, "order_file"), path_of(command, request, "results"), path_of(command, request, "out")},
+        .place = {path_of(command, request, "order_file"), path_of(command, request, "results"), path_of(command, request, "out"), NULL},
         .facts = {json_get_literal(request, "inputs"), path_of(command, request, "tree"), text_member(request, "gate_sha"),
                   text_member(request, "product"), text_member(request, "tier"), is_set(request, "gate_clean"), is_set(request, "uncached")},
         .order = text_member(request, "order"),
         .check_classes = text_member(request, "check_classes"),
         .head = text_member(request, "head"),
         .approvals = path_of(command, request, "approvals"),
-        .resolved = path_of(command, request, "resolved")};
+        .resolved = path_of(command, request, "resolved"),
+        .sign_key = path_of(command, request, "sign_key")};
     return verdict_grade_write(command, &grade, exit_code);
 }
 
@@ -95,8 +97,10 @@ static bool run_sign(struct command *command, int *exit_code)
 {
     struct json_value *request = NULL;
     struct signing signing = {command_arena(command), command_failure(command)};
+    struct text written;
     *exit_code = EXIT_PASS;
-    return read_request(command, &request) && signatures_sign_verdict(signing, path_of(command, request, "key"), path_of(command, request, "path"));
+    return read_request(command, &request) && file_read(signing.arena, path_of(command, request, "path"), &written, signing.failure) &&
+           signatures_sign_verdict(signing, path_of(command, request, "key"), written, path_of(command, request, "path"));
 }
 
 static void put_path(struct command *command, struct json_value *object, const char *key, const char *path)
