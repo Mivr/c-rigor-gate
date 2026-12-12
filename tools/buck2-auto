@@ -12,12 +12,14 @@
 # In an image the node is two containers, as on the farm: the store (CAS, AC and the scheduler, state/store, the invoking user) and the
 # worker (state/worker only). The worker never sees the store's files. Its NativeLink runs as the invoking user and starts each action
 # through a statically linked entrypoint (tools/buck2-auto-action.c) as a uid and gid of its own, from BUCK2_AUTO_ACTION_UID on, with no
-# capability. Its only network is an internal one with no address of the host, where it reaches the
+# capability, in a network and an IPC namespace of its own, with a TMPDIR of its own on a read-only root (tools/buck2-auto-isolate.c), so
+# the actions of a run share nothing they can write. Its only network is an internal one with no address of the host, where it reaches the
 # store's workers port with a key issued for the run, which it holds only until it registers. Each run gets a new worker in an emptied
 # state/worker, so no file or process of an action outlives its run; the store is reused while its settings are the same and its
 # scheduler holds no action. In mode local the store keeps, in its memory, the result of each action its worker ran with success: the
 # worker writes it over the workers port, Buck2's port only reads, so it lives as long as the store and --stop ends it. In mode cache the
-# worker writes none and the store serves the farm's, read only; a farm endpoint on the host's 127.0.0.1 (a tunnel) makes mode cache mode local.
+# worker writes none (nor without an image) and the store serves the farm's, read only; a farm endpoint on the host's 127.0.0.1 (a
+# tunnel) makes mode cache mode local.
 # Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so for each command
 # buck2-auto stops the daemon, writes .buckconfig.local (first line: the marker below; a file of the user's own is renamed to
 # .buckconfig.local.orig), runs tools/buck2, and on every exit, signals included, stops the daemon again and puts the user's file back.
@@ -233,7 +235,7 @@ $(scheduler_and_servers "$1" "$2")
     name: "buck2-auto",
     worker_api_endpoint: { uri: "grpc://127.0.0.1:$2" },
     cas_fast_slow_store: "CAS",
-    upload_action_result: { $(result_upload AC) },
+    upload_action_result: { upload_ac_results_strategy: "never" },
     work_directory: "$state/node/work",
     max_inflight_tasks: $3,
     platform_properties: { $(platform_properties "$3") } } }],
@@ -318,11 +320,11 @@ write_action_configuration() {
 # printed as a path. NativeLink starts it with the action's environment and its own uid and capabilities, so it is linked statically:
 # no dynamic loader runs before it has made the action its own uid with no capability.
 action_entrypoint() {
-  local source="$here/buck2-auto-action.c" digest binary
-  digest="$(sha256sum < "$source" | cut -c1-16)" || return 1
+  local source="$here/buck2-auto-action.c" isolation="$here/buck2-auto-isolate.c" digest binary
+  digest="$(cat "$source" "$isolation" "${isolation%.c}.h" | sha256sum | cut -c1-16)" || return 1
   binary="$state/entrypoint/buck2-auto-action-$digest"
   if [ ! -x "$binary" ]; then
-    mkdir -p "$state/entrypoint" && cc -std=c17 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -static -o "$binary.tmp" "$source" \
+    mkdir -p "$state/entrypoint" && cc -std=c17 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -static -o "$binary.tmp" "$source" "$isolation" \
       && chmod 0555 "$binary.tmp" && mv -f "$binary.tmp" "$binary" || { rm -f "$binary.tmp"; return 1; }
   fi
   elf_has_interpreter "$binary" && return 1
@@ -392,17 +394,19 @@ docker_node() {
     -c 'exec /usr/local/bin/buck2-auto-nativelink "$1"' node "$config"
 }
 
-# docker_worker: the worker container, with CHOWN, SETUID, SETGID, SETPCAP and DAC_OVERRIDE only, and FOWNER for its first step. It
-# starts as root, empties state/worker whatever modes and owners an action left there, and setpriv runs NativeLink as the invoking
-# user with those five (its bounding set too) and umask 0077: it gives each action its directories and starts it as a uid of its own
+# docker_worker: the worker container, with CHOWN, SETUID, SETGID, SETPCAP, DAC_OVERRIDE, SYS_ADMIN and NET_ADMIN only (the last two
+# give each action its own network and IPC namespaces), FOWNER for its first step, a read-only root, no /dev/shm and /dev/mqueue read
+# only. It starts as root, empties state/worker whatever modes and owners an action left there, and setpriv runs NativeLink as the
+# invoking user with those seven (its bounding set too) and umask 0077: it gives each action its directories and starts it as a uid of its own
 # with none (action_entrypoint), and removes what an action left. Its CAS (cas, cas.exec, cas.tmp) and the uids it gave are 0700, its work
 # directory 0711: an action reads its inputs, read only, and reaches nothing else of the worker or of another action.
 docker_worker() {
-  local entrypoint="$1" caps="-all,+chown,+dac_override,+setgid,+setuid,+setpcap"
+  local entrypoint="$1" caps="-all,+chown,+dac_override,+setgid,+setuid,+setpcap,+sys_admin,+net_admin"
   # shellcheck disable=SC2086 # BUCK2_AUTO_DOCKER_ARGS is a list of words
   docker create --name "$(container_name worker)" ${BUCK2_AUTO_DOCKER_ARGS:-} --security-opt no-new-privileges \
     --security-opt "seccomp=$state/seccomp.json" --network "$(container_name internal)" --user 0:0 --cap-drop ALL \
-    --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETGID --cap-add SETUID --cap-add SETPCAP \
+    --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETGID --cap-add SETUID --cap-add SETPCAP --cap-add SYS_ADMIN \
+    --cap-add NET_ADMIN --read-only --ipc none --tmpfs /dev/mqueue:mode=0755 \
     -v "$nativelink:/usr/local/bin/buck2-auto-nativelink:ro" -v "$state/worker:$state/worker" -v "$state/worker.json5:$state/worker.json5:ro" \
     -v "$state/worker-tls:$state/worker-tls:ro" -v "$entrypoint:/usr/local/bin/buck2-auto-action:ro" \
     -v "$state/action.conf:/usr/local/etc/buck2-auto-action.conf:ro" --entrypoint /bin/sh "$node_image" -c 'find "$1" -mindepth 1 -delete || exit 1
