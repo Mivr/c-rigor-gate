@@ -16,6 +16,8 @@
 #
 # Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY; CI_GREEN_SHA and CI_GREEN_BRANCH, the commit
 # and branch of the completed run (.github/workflows/label.yml takes them from the workflow_run event, whose GITHUB_SHA is main's).
+# Without CI_GREEN_SHA it sets no label and exits 0, whatever its arguments: the aggregator jobs of branches made before label.yml still
+# call main's copy, with arguments, and stay green.
 set -uo pipefail
 label="ci:green"
 required=(native=build-and-test,scripts files=files
@@ -34,9 +36,13 @@ judge() {
 }
 
 if [ "${1:-}" = --judge ]; then judge "${2:-}"; exit 0; fi
+if [ -z "${CI_GREEN_SHA:-}" ]; then
+  echo "ci-green: only .github/workflows/label.yml (main's, on workflow_run) sets the label; this caller gets none" >&2
+  exit 0
+fi
 [ $# = 0 ] || { echo "usage: tools/ci-green | --judge JOB,JOB..." >&2; exit 2; }
 repo="$GITHUB_REPOSITORY" sha="${CI_GREEN_SHA:-}" branch="${CI_GREEN_BRANCH:-}"
-[ -n "$sha" ] && [ -n "$branch" ] || { echo "ci-green: CI_GREEN_SHA and CI_GREEN_BRANCH name the commit and its branch" >&2; exit 2; }
+[ -n "$branch" ] || { echo "ci-green: CI_GREEN_BRANCH names the branch of CI_GREEN_SHA" >&2; exit 2; }
 
 # verdict WORKFLOW=JOB,JOB...: pass, fail or wait over all required workflows
 verdict() {

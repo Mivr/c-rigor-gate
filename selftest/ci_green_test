@@ -7,7 +7,8 @@
 #   5. A run without a required job: no label.
 #   6. A failed job, a failed selftests shard, a failed job named "extra green": no label; a job still going: no label.
 #   7. The aggregators "native green", "files green" and "selftests green", still going, are not judged.
-#   8. Any argument but --judge, or no CI_GREEN_SHA: exit 2.
+#   8. Any argument but --judge: exit 2. No CI_GREEN_SHA (an aggregator of a branch made before label.yml, with arguments): exit 0,
+#      no label.
 #   9. The commit and branch are CI_GREEN_SHA and CI_GREEN_BRANCH, not GITHUB_SHA and GITHUB_REF_NAME (main's in a workflow_run job).
 #  10. A required workflow's file at the commit that is not main's: no label. A run of another file named like a required workflow
 #      is not judged.
@@ -90,9 +91,11 @@ scenario main-commit-not-judged yes "$all" "$ok_native" "$ok_files" "$ok_selftes
 CI_GREEN_TEST_DIR="$scratch" "$root/tools/ci-green" native=x > /dev/null 2>&1
 code=$?
 if [ "$code" = 2 ]; then echo "ok: an argument: exit 2"; else echo "FAIL: an argument: exit $code, want 2"; failures=$((failures + 1)); fi
-CI_GREEN_TEST_DIR="$scratch" CI_GREEN_SHA= "$root/tools/ci-green" > /dev/null 2>&1
+mkdir -p "$scratch/old" && : > "$scratch/old/log"
+CI_GREEN_TEST_DIR="$scratch/old" CI_GREEN_SHA= "$root/tools/ci-green" native=build-and-test,scripts files=files > /dev/null 2>&1
 code=$?
-if [ "$code" = 2 ]; then echo "ok: no CI_GREEN_SHA: exit 2"; else echo "FAIL: no CI_GREEN_SHA: exit $code, want 2"; failures=$((failures + 1)); fi
+if [ "$code" = 0 ] && ! [ -s "$scratch/old/log" ]; then echo "ok: an old caller (arguments, no CI_GREEN_SHA): exit 0, no label"
+else echo "FAIL: an old caller: exit $code, want 0 and no label"; failures=$((failures + 1)); fi
 grep -q '"labels":\["ci:green"\]\|"labels": \["ci:green"\]' "$scratch/all-passed/log" \
   || { echo "FAIL: the label set is not ci:green"; failures=$((failures + 1)); }
 
