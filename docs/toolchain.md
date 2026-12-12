@@ -8,7 +8,7 @@ compiling or linking: no host clang, no `/usr/include`, no `/usr/lib`.
 
 | What | URL | sha256 |
 |---|---|---|
-| Buck2 client | `/usr/local/bin/buck2` (`tools/buck2.version`; `tools/buck2` runs only a private read-only copy with that hash, made from it in `.buck2-client/` or `BUCK2_COPY_DIR`, and refuses a binary with another hash when it makes the copy; a grade sets `BUCK2_COPY_DIR` to `.buck2-client/` of the gate checkout it runs from, so all its grades share one copy per pin, outside every work directory and tree) | `400f5fde930a62ff6f64513fb5a7e88fa1847afa85758cadd9484dc93446fa94` |
+| Buck2 client | `/usr/local/bin/buck2` (`tools/buck2.version`; `tools/buck2` runs only a private read-only copy with that hash, made from it in `.buck2-client/` or `BUCK2_COPY_DIR`, and refuses a binary with another hash, or one built with compression-codecs older than 0.4.42, when it makes the copy; a grade sets `BUCK2_COPY_DIR` to `.buck2-client/` of the gate checkout it runs from, so all its grades share one copy per pin, outside every work directory and tree) | `854720a3b2236d57318917c7789aa6427c65598512fc576dac8b4cefb1494824` |
 | Prelude | bundled in that binary (`[external_cells] prelude = bundled`) | n/a |
 | LLVM 19.1.7 | `https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-Linux-X64.tar.xz` | `4a5ec53951a584ed36f80240f6fbf8fdd46b4cf6c7ee87cc2d5018dc37caf679` |
 | Android NDK r29 (linux zip) | `https://dl.google.com/android/repository/android-ndk-r29-linux.zip` | `4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf` |
@@ -411,7 +411,7 @@ buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and
 user's file back. `tools/buck2-auto --stop` stops the node and does the same if a file of buck2-auto is left. `selftest/buck2_auto_test`
 holds these rules. The script's header lists its variables (mode, endpoint, jobs, state directory, image).
 
-The pinned client comes from this repository's pre-release `tools-buck2-400f5fde` (`tools/buck2-release.sh` made it).
+The pinned client comes from this repository's pre-release `tools-buck2-854720a3` (`tools/buck2-release.sh` made it).
 `tools/buck2-install DEST` downloads it and refuses any other sha256 than `tools/buck2.version`.
 
 ## Known limits (deviations)
