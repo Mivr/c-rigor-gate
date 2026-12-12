@@ -7,7 +7,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ $# -eq 1 ] || { echo "usage: tools/buck2-install DEST" >&2; exit 2; }
 pin="$(tr -d '[:space:]' < "$root/tools/buck2.version")"
-url="https://github.com/Mivr/c-rigor-gate/releases/download/tools-buck2-${pin:0:8}/buck2-x86_64-linux.zst"
+url="https://github.com/SimpleSoftwareOrg/c-rigor-gate/releases/download/tools-buck2-${pin:0:8}/buck2-x86_64-linux.zst"
 if [ -x "$1" ] && [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$pin" ]; then exit 0; fi
 part="$1.part.$$"
 trap 'rm -f "$part" "$part.zst"' EXIT

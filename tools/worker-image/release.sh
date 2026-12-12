@@ -21,6 +21,6 @@ trap 'rm -rf "$work"' EXIT
 docker save "$name" | zstd -q -19 -T0 -o "$work/worker-image.tar.zst"
 cp "$here/files.txt" "$work/files.txt"
 (cd "$work" && sha256sum worker-image.tar.zst files.txt > SHA256SUMS)
-gh release create "$tag" --repo Mivr/c-rigor-gate --target main --prerelease --latest=false --title "$tag" \
+gh release create "$tag" --repo SimpleSoftwareOrg/c-rigor-gate --target main --prerelease --latest=false --title "$tag" \
   --notes "The worker image of remote execution for this gate: Ubuntu 24.04 (pinned base) with the packages that actions need besides the pinned toolchain trees, built by tools/worker-image/build.sh from tools/worker-image/Dockerfile. Image Id (digest of its configuration) $pin, named $name. Packages from the Ubuntu snapshot of 20261210T000000Z; their licences are in the image under /usr/share/doc. files.txt lists every file. Load with: zstd -dc worker-image.tar.zst | docker load" \
   "$work/worker-image.tar.zst" "$work/SHA256SUMS" "$work/files.txt"
