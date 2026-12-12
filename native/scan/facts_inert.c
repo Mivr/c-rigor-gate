@@ -19,6 +19,7 @@ enum inert_option {
     PRODUCT_CELL,
     PRODUCT_ROOT,
     PREPROCESSED,
+    FIRST_RUN,
     OUTPUT,
     OPTION_COUNT
 };
@@ -30,7 +31,8 @@ static const struct option option_table[OPTION_COUNT] = {
     [GATE_MARKER] = {"--gate-marker", 1, false, {NULL, 0, 0}},
     [PRODUCT_CELL] = {"--product-cell", 1, true, {NULL, 0, 0}},
     [PRODUCT_ROOT] = {"--product-root", 1, true, {NULL, 0, 0}},
-    [PREPROCESSED] = {"--preprocessed", 1, true, {NULL, 0, 0}},
+    [PREPROCESSED] = {"--preprocessed", 1, false, {NULL, 0, 0}},
+    [FIRST_RUN] = {"--first-run", 1, false, {NULL, 0, 0}},
     [OUTPUT] = {"--out", 1, true, {NULL, 0, 0}},
 };
 
@@ -43,6 +45,22 @@ struct inert_scan {
     struct inert_plan plan;
 };
 
+static const char *first_run_text(const struct inert_scan *scan)
+{
+    const char *given = option_string(&scan->options[PREPROCESSED]);
+    return given != NULL ? given : option_string(&scan->options[FIRST_RUN]);
+}
+
+static bool make_first_run(struct inert_scan *scan)
+{
+    const char *given = option_string(&scan->options[PREPROCESSED]);
+    const char *wanted = option_string(&scan->options[FIRST_RUN]);
+    if ((given == NULL) == (wanted == NULL)) {
+        return work_fail_literal(scan->work, "SystemExit", "facts_inert: give either --preprocessed or --first-run");
+    }
+    return given != NULL || inert_first_run(scan->work, &scan->plan.command, wanted);
+}
+
 static bool scan_first_run(struct inert_scan *scan)
 {
     const struct option *options = scan->options;
@@ -54,7 +72,7 @@ static bool scan_first_run(struct inert_scan *scan)
     collector_open(&scan->collector, scan->work, &scan->names, &scan->rules);
     bool scanned = file_rules_open(scan->work, &request, &scan->rules) &&
                    file_rules_open_product(scan->work, &request, &scan->rules) &&
-                   collector_scan_file(&scan->collector, option_string(&options[PREPROCESSED]));
+                   collector_scan_file(&scan->collector, first_run_text(scan));
     return scanned || tool_exit_with(scan->work, "facts_inert: ");
 }
 
@@ -125,7 +143,7 @@ static bool check_same_unit(const struct inert_scan *scan)
     struct work work = scan->work;
     struct text first;
     struct text second;
-    if (!find_unit_file(work, option_string(&scan->options[PREPROCESSED]), &first) ||
+    if (!find_unit_file(work, first_run_text(scan), &first) ||
         !find_unit_file(work, option_string(&scan->options[OUTPUT]), &second)) {
         return false;
     }
@@ -171,6 +189,6 @@ enum tool_exit facts_inert_main(struct work work, int argument_count, char **arg
         list_add_text(work.arena, &scan->plan.command, text_of(arguments[i]));
     }
     struct argument_parser parser = {"facts_inert", scan->options, OPTION_COUNT, NULL, {NULL, 0, 0}, NULL};
-    bool done = arguments_parse(work, &parser, separator, arguments) && scan_first_run(scan) && run_again(scan);
+    bool done = arguments_parse(work, &parser, separator, arguments) && make_first_run(scan) && scan_first_run(scan) && run_again(scan);
     return done ? TOOL_DONE : tool_report(work.failure);
 }

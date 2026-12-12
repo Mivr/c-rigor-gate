@@ -2,9 +2,9 @@
 
 `<name>_facts` is built in the release mode, `<name>_facts_san` (same rule, same scanner) in the `san`
 mode (T023). Each also carries the called-function set of the preprocessed text as `[calls]`
-(`rigor-scan facts_modes`); `rigor facts --modes` compares the two modes. For every source of the target the prelude already produces, with
-the very same compile command, the `clang -E` output (`[objects][<unit>][preprocessed]`) and the
-release object. A gate-owned program (`rigor-scan cscan`) scans the former and lists
+(`rigor-scan facts_modes`); `rigor facts --modes` compares the two modes. For every source of the target, the inert action
+runs the unit's own compile command with `-E -dD`, byte for byte the prelude's `[objects][<unit>][preprocessed]` (#530),
+and the prelude gives the release object. A gate-owned program (`rigor-scan cscan`) scans the former and lists
 the symbols of the latter with the pinned `llvm-nm`. The file is data; `rigor facts` decides.
 """
 
@@ -52,8 +52,10 @@ def _compile_commands(ctx: AnalysisContext) -> dict[str, cmd_args]:
         )
     return found
 
-def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command: cmd_args, markers: cmd_args) -> Artifact:
-    """#340: the unit preprocessed again with the same command, where no product macro expands (`rigor-scan facts_inert`)."""
+def _inert_run(ctx: AnalysisContext, name: str, command: cmd_args, markers: cmd_args) -> (Artifact, Artifact):
+    """The unit preprocessed with its own compile command and `-E -dD`, the text the prelude's `[preprocessed]` would be (#530),
+    then again where no product macro expands (#340), in one action (`rigor-scan facts_inert`): (first run, second run)."""
+    first = ctx.actions.declare_output("first/{}.i".format(name))
     out = ctx.actions.declare_output("inert/{}.i".format(name))
     cmd = cmd_args(
         ctx.attrs._scan[RunInfo],
@@ -61,8 +63,8 @@ def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command:
         "--cscan",
         "unread",
         ctx.attrs._roots[RunInfo],
-        "--preprocessed",
-        preprocessed,
+        "--first-run",
+        first.as_output(),
         "--out",
         out.as_output(),
         markers,
@@ -74,7 +76,7 @@ def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command:
         command,
     )
     ctx.actions.run(cmd, category = "c_inert", identifier = name)
-    return out
+    return first, out
 
 def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # The product's cell (#361): the cell of the package whose macro defined this target (`native.get_cell_name()` in
@@ -172,6 +174,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     commands = _compile_commands(ctx)
     markers = cmd_args("--vendor-marker", vendor, "--gate-marker", gate_marker, "--gate-marker", ctest_marker,
                        "--gate-marker", conv_marker)
+    first_runs = {}
     for name in sorted(objects.keys()):
         command = commands.get(name.removeprefix("__objects__/"))
         if command == None:
@@ -179,9 +182,10 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
                 ctx.label, name, sorted(commands.keys()),
             ))
         unit = objects[name][DefaultInfo]
-        preprocessed = unit.sub_targets["preprocessed"][DefaultInfo].default_outputs[0]
-        cmd.add("--unit", name, preprocessed, unit.default_outputs[0])
-        cmd.add("--inert", name, _inert_run(ctx, name, preprocessed, command, markers))
+        first, inert = _inert_run(ctx, name, command, markers)
+        first_runs[name] = first
+        cmd.add("--unit", name, first, unit.default_outputs[0])
+        cmd.add("--inert", name, inert)
     ctx.actions.run(cmd, category = "c_facts")
 
     # The called-function set per unit, from the same preprocessed text (for the mode comparison).
@@ -207,7 +211,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         calls.as_output(),
     )
     for name in sorted(objects.keys()):
-        calls_cmd.add("--unit", name, objects[name][DefaultInfo].sub_targets["preprocessed"][DefaultInfo].default_outputs[0])
+        calls_cmd.add("--unit", name, first_runs[name])
     ctx.actions.run(calls_cmd, category = "c_calls")
     return [DefaultInfo(default_output = facts, sub_targets = {"calls": [DefaultInfo(default_output = calls)]})]
 
