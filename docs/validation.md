@@ -27,7 +27,8 @@ every selftest that way on GitHub-hosted runners, one job each and `sim` in two,
 hardware instruction counter that the runners lack, the canaries run the perf gate, and the pinned slim image has none of the interpreter programs that
 `no_py_image` replaces (#696). `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither a job of that workflow nor on its
 farm-only list, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes in both. The farm's `farm` status stays the required
-result.
+result. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens one issue labelled `main:red`, or adds the run to
+the open one; the fix closes it.
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 

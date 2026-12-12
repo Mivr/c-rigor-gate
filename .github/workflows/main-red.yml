@@ -1,0 +1,41 @@
+# One open issue labelled main:red while a required workflow fails on main: a red run of native, files or selftests on main opens it, or adds a
+# comment to the open one, with the workflow, the commit and the run. A cancelled run (a newer push took its place) is no failure. The fix closes
+# the issue. A workflow_run workflow runs from main's file, whatever the completed run's commit holds. Only this workflow writes to issues, and
+# only label.yml to pull requests (selftest/hosted_test).
+name: main-red
+on:
+  workflow_run:
+    workflows: [native, files, selftests]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: main-red
+  cancel-in-progress: false
+jobs:
+  issue:
+    if: github.event.workflow_run.event == 'push' && contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open the main:red issue, or add the run to the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RED_WORKFLOW: ${{ github.event.workflow_run.name }}
+          RED_SHA: ${{ github.event.workflow_run.head_sha }}
+          RED_URL: ${{ github.event.workflow_run.html_url }}
+          RED_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          text="The workflow $RED_WORKFLOW ended $RED_CONCLUSION on main at $RED_SHA: $RED_URL"
+          open=$(gh issue list -R "$repo" --label main:red --state open --json number --jq 'map(.number) | min // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" -R "$repo" --body "$text"
+          else
+            gh issue create -R "$repo" --label main:red --title "main is red: $RED_WORKFLOW at ${RED_SHA:0:12}" \
+              --body "$text. Until main is green again, every pull request is tested against a red base. Close this with the fix."
+          fi
