@@ -1,13 +1,31 @@
 feature done
+# cases judge/args.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 144
+The text on stderr is our own, shorter than that of Python's argparse (README). The exit code and that nothing is written are what Python does.
+
+blob
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+blob
+data 155
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: the following arguments are required: gate
+
+blob
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+blob
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
-M 100644 inline args-equals/case/manifest.json
-data 67
-{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
-M 100644 inline args-equals/case/status.json
-data 170
-{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+# case args-equals d45404158fd7308c85261a1551d86ff8ed410d87
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-equals/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-equals/case/status.json
 M 100644 inline args-equals/run
 data 94
 "$BIN/rigor" judge build "--inputs=$CASE/manifest.json" "--out=$WORK/out.json" "--root=$CASE"
@@ -15,75 +33,110 @@ data 94
 M 100644 inline args-equals/work/out.json
 data 5
 stale
-M 100644 inline args-no-gate/note
-data 144
-The text on stderr is our own, shorter than that of Python's argparse (README). The exit code and that nothing is written are what Python does.
-
+# case args-no-gate 50684cf3d69a7816af7af81881953967706c57db
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-no-gate/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-no-gate/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-no-gate/note
 M 100644 inline args-no-gate/run
 data 73
 "$BIN/rigor" judge --inputs "$CASE/manifest.json" --out "$WORK/out.json"
 
+M 100644 inline args-no-gate/work/out.json
+data 5
+stale
+# case args-no-inputs eb5b6efd82c4ce8bd9ed6705811d1fe311256c9e
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-no-inputs/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-no-inputs/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-no-inputs/note
 M 100644 inline args-no-inputs/run
 data 48
 "$BIN/rigor" judge build --out "$WORK/out.json"
 
+M 100644 inline args-no-inputs/work/out.json
+data 5
+stale
+# case args-no-out 92e08e206fa45d2b4bb90645d6b29e1b65a5b04f
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-no-out/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-no-out/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-no-out/note
 M 100644 inline args-no-out/run
 data 56
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json"
 
+M 100644 inline args-no-out/work/out.json
+data 5
+stale
+# case args-no-value ccf7ddcd7a8a228420c0da17bbf0db174469b5c1
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-no-value/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-no-value/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-no-value/note
 M 100644 inline args-no-value/run
 data 77
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json" --root "$CASE" --out
 
+M 100644 inline args-no-value/work/out.json
+data 5
+stale
+# case args-nothing 0a074a7740a067f18126a14c8ec919eb821ef361
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-nothing/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-nothing/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-nothing/note
 M 100644 inline args-nothing/run
 data 19
 "$BIN/rigor" judge
 
+M 100644 inline args-nothing/work/out.json
+data 5
+stale
+# case args-twice c4c21da5b9fec5c5e59b1ca325a25d2287bf4394
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-twice/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-twice/case/status.json
 M 100644 inline args-twice/run
 data 135
 "$BIN/rigor" judge build --inputs "$CASE/none" --inputs "$CASE/manifest.json" --out "$WORK/none" --out "$WORK/out.json" --root "$CASE"
 
+M 100644 inline args-twice/work/out.json
+data 5
+stale
+# case args-two-gates 40c8cf19a9d873716c7ba9cd676b978f7be90de0
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-two-gates/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-two-gates/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-two-gates/note
 M 100644 inline args-two-gates/run
 data 103
 "$BIN/rigor" judge build contract --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 
+M 100644 inline args-two-gates/work/out.json
+data 5
+stale
+# case args-unknown-gate 402a91112aa9da85e717ffefe3a49b81827051cf
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-unknown-gate/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-unknown-gate/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-unknown-gate/note
 M 100644 inline args-unknown-gate/run
 data 94
 "$BIN/rigor" judge other --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 
+M 100644 inline args-unknown-gate/work/out.json
+data 5
+stale
+# case args-unknown-option 5c1c24fe02a3ca7b8999b8609bd1714be6a39c7d
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 args-unknown-option/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 args-unknown-option/case/status.json
+M 100644 1ac59c98cee4aca417186dc6a26061b382eb1d85 args-unknown-option/note
 M 100644 inline args-unknown-option/run
 data 102
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE" --other
 
-C "args-equals/case" args-no-gate/case
-C "args-equals/work" args-no-gate/work
-C "args-equals/case" args-no-inputs/case
-C "args-no-gate/note" args-no-inputs/note
-C "args-equals/work" args-no-inputs/work
-C "args-equals/case" args-no-out/case
-C "args-no-gate/note" args-no-out/note
-C "args-equals/work" args-no-out/work
-C "args-equals/case" args-no-value/case
-C "args-no-gate/note" args-no-value/note
-C "args-equals/work" args-no-value/work
-C "args-equals/case" args-nothing/case
-C "args-no-gate/note" args-nothing/note
-C "args-equals/work" args-nothing/work
-C "args-equals/case" args-twice/case
-C "args-equals/work" args-twice/work
-C "args-equals/case" args-two-gates/case
-C "args-no-gate/note" args-two-gates/note
-C "args-equals/work" args-two-gates/work
-C "args-equals/case" args-unknown-gate/case
-C "args-no-gate/note" args-unknown-gate/note
-C "args-equals/work" args-unknown-gate/work
-C "args-equals/case" args-unknown-option/case
-C "args-no-gate/note" args-unknown-option/note
-C "args-equals/work" args-unknown-option/work
+M 100644 inline args-unknown-option/work/out.json
+data 5
+stale
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case args-equals 2534e546cc681773bfe40eea96d2e8a3765b5cdd
+M 100644 a9a2c967fd74eebd1895c2c408ec4b2564d66b33 args-equals/work/out.json
 M 100644 inline args-equals/exit
 data 2
 0
@@ -92,19 +145,13 @@ M 100644 inline args-equals/stdout
 data 24
 build PASS (0 findings)
 
-M 100644 inline args-equals/work/out.json
-data 128
-{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
-
+# case args-no-gate 26afecf26e08955ee95f63d3dd795e2bf0b1671f
+M 100644 6497e197664e461d91fa7034a0ad73bc6a6227bb args-no-gate/stderr
 M 100644 inline args-no-gate/exit
 data 2
 2
 
-M 100644 inline args-no-gate/stderr
-data 155
-usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
-rigor judge: error: the following arguments are required: gate
-
+# case args-no-inputs 84c25dbf2d5198da15a14d92510bada1786415c9
 M 100644 inline args-no-inputs/exit
 data 2
 2
@@ -114,6 +161,7 @@ data 159
 usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
 rigor judge: error: the following arguments are required: --inputs
 
+# case args-no-out bdadc45d7bffdf5b6af39ef062a31d8cc2e4747e
 M 100644 inline args-no-out/exit
 data 2
 2
@@ -123,6 +171,7 @@ data 156
 usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
 rigor judge: error: the following arguments are required: --out
 
+# case args-no-value 748b5c16ea5bdb451e085ecf5f2fd1f744e211c3
 M 100644 inline args-no-value/exit
 data 2
 2
@@ -132,15 +181,14 @@ data 141
 usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
 rigor judge: error: expected one argument: --out
 
+# case args-nothing f2736752290c5851a3c64d65c675fe77d230bb9a
+M 100644 6497e197664e461d91fa7034a0ad73bc6a6227bb args-nothing/stderr
 M 100644 inline args-nothing/exit
 data 2
 2
 
-M 100644 inline args-nothing/stderr
-data 155
-usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
-rigor judge: error: the following arguments are required: gate
-
+# case args-twice 1d3dfe9afd1ca59e63bc3f8c4ec7562c52e5c1c9
+M 100644 a9a2c967fd74eebd1895c2c408ec4b2564d66b33 args-twice/work/out.json
 M 100644 inline args-twice/exit
 data 2
 0
@@ -149,10 +197,7 @@ M 100644 inline args-twice/stdout
 data 24
 build PASS (0 findings)
 
-M 100644 inline args-twice/work/out.json
-data 128
-{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
-
+# case args-two-gates 1cd87c9d4b704bcb4cf27700d78a0d16737b3508
 M 100644 inline args-two-gates/exit
 data 2
 2
@@ -162,6 +207,7 @@ data 145
 usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
 rigor judge: error: unrecognized arguments: contract
 
+# case args-unknown-gate d0f9be09efa93c7dac7afb034264ad255fcc5da3
 M 100644 inline args-unknown-gate/exit
 data 2
 2
@@ -171,6 +217,7 @@ data 149
 usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
 rigor judge: error: argument gate: invalid choice: other
 
+# case args-unknown-option 603d1f9eba6dbb7df70ea255b58fbde1f65a53a8
 M 100644 inline args-unknown-option/exit
 data 2
 2
@@ -181,3 +228,4 @@ usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME
 rigor judge: error: expected one argument: --other
 
 done
+# end judge/args.cases

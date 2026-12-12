@@ -1,35 +1,122 @@
 feature done
+# cases judge/contract.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 188
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'max_files' must be a non-negative integer"},"status":"FAIL"}
+
+blob
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+blob
+data 97
+"$BIN/rigor" judge contract --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+blob
+data 205
+{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+blob
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'id' must be a non-empty string"},"status":"FAIL"}
+
+blob
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+blob
+data 94
+rigor: internal error: InternalError: contract key 'max_files' must be a non-negative integer
+
+blob
+data 63
+rigor: internal error: InternalError: unknown contract keys: x
+
+blob
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: a byte string is not text"},"status":"FAIL"}
+
+blob
+data 181
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'allowed' must be a list of strings"},"status":"FAIL"}
+
+blob
+data 325
+{"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+blob
+data 78
+rigor: internal error: InternalError: gitfacts.json: not a version 1 document
+
+blob
+data 83
+rigor: internal error: InternalError: contract key 'id' must be a non-empty string
+
+blob
+data 90
+{"gate": "contract", "inputs": {"gitfacts": "gitfacts", "task": "TASK.toml"}, "schema": 1}
+blob
+data 210
+{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+blob
+data 157
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+
+blob
+data 79
+rigor: internal error: InternalError: gitfacts.json: a byte string is not text
+
+blob
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: not a version 1 document"},"status":"FAIL"}
+
+blob
+data 87
+rigor: internal error: InternalError: contract key 'allowed' must be a list of strings
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case contract-absolute-glob 43dab7e78b113496e3f07a96805264655f251c44
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-absolute-glob/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-absolute-glob/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-absolute-glob/run
 M 100644 inline contract-absolute-glob/case/TASK.toml
 data 26
 id = "c"
 allowed = ["/x"]
 
-M 100644 inline contract-absolute-glob/case/gitfacts/gitfacts.json
-data 325
-{"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
-M 100644 inline contract-absolute-glob/case/manifest.json
-data 90
-{"gate": "contract", "inputs": {"gitfacts": "gitfacts", "task": "TASK.toml"}, "schema": 1}
-M 100644 inline contract-absolute-glob/run
-data 97
-"$BIN/rigor" judge contract --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
-
 M 100644 inline contract-absolute-glob/work/out.json
 data 5
 stale
+# case contract-allowed-mixed 43f5fd90bc5d6660ec870701addd70871aa7e6f7
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-allowed-mixed/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-allowed-mixed/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-allowed-mixed/run
 M 100644 inline contract-allowed-mixed/case/TASK.toml
 data 28
 id = "c"
 allowed = ["a", 1]
 
+M 100644 inline contract-allowed-mixed/work/out.json
+data 5
+stale
+# case contract-allowed-not-list e18e4eb81a557fc780d3595379d7f0633e06aee2
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-allowed-not-list/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-allowed-not-list/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-allowed-not-list/run
 M 100644 inline contract-allowed-not-list/case/TASK.toml
 data 29
 id = "c"
 allowed = "core/**"
 
+M 100644 inline contract-allowed-not-list/work/out.json
+data 5
+stale
+# case contract-approval-files ac33c41899d6513cc311ec6a48c26dcb92873b9c
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-approval-files/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-approval-files/run
 M 100644 inline contract-approval-files/case/TASK.toml
 data 47
 id = "canary"
@@ -38,11 +125,24 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-approval-files/case/gitfacts/gitfacts.json
 data 1016
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}, {"blob": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "kind": "blob", "mode": "100644", "path": "x/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json"}, {"blob": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "kind": "blob", "mode": "100644", "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json.human.sig"}, {"blob": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "kind": "blob", "mode": "100644", "path": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.json"}, {"blob": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "kind": "blob", "mode": "100644", "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json.sig"}], "version": 1}
+M 100644 inline contract-approval-files/work/out.json
+data 5
+stale
+# case contract-bad-glob 2a06f7013931d327659dd4ae6d77446b68909b42
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-bad-glob/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-bad-glob/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-bad-glob/run
 M 100644 inline contract-bad-glob/case/TASK.toml
 data 33
 id = "c"
 allowed = ["core/../x"]
 
+M 100644 inline contract-bad-glob/work/out.json
+data 5
+stale
+# case contract-bad-paths e1948a79125269e572389e9c698e5c516d14e63b
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-bad-paths/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-bad-paths/run
 M 100644 inline contract-bad-paths/case/TASK.toml
 data 47
 id = "canary"
@@ -51,12 +151,25 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-bad-paths/case/gitfacts/gitfacts.json
 data 1721
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/../x", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "/abs", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core//x", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/./x", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "a\u0000b", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-bad-paths/work/out.json
+data 5
+stale
+# case contract-big-integer-limit d841500779f66afd2f7dec7313329354e1b03730
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-big-integer-limit/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-big-integer-limit/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-big-integer-limit/run
 M 100644 inline contract-big-integer-limit/case/TASK.toml
 data 4340
 id = "c"
 allowed = ["**"]
 max_files = 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 
+M 100644 inline contract-big-integer-limit/work/out.json
+data 5
+stale
+# case contract-change-added-bad 0c1a9204ef5db2316acd435021192e66e8322f3f
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-added-bad/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-added-bad/run
 M 100644 inline contract-change-added-bad/case/TASK.toml
 data 47
 id = "canary"
@@ -65,6 +178,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-added-bad/case/gitfacts/gitfacts.json
 data 559
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x", 2]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-added-bad/work/out.json
+data 5
+stale
+# case contract-change-added-number 058ed7bd74dd47c7da0f5ab21274f314ae4dd466
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-added-number/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-added-number/run
 M 100644 inline contract-change-added-number/case/TASK.toml
 data 47
 id = "canary"
@@ -73,6 +192,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-added-number/case/gitfacts/gitfacts.json
 data 547
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": 7, "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-added-number/work/out.json
+data 5
+stale
+# case contract-change-added-wide 5f005720dfe8b1e53291ae14b4f1ad2f97cd42aa
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-added-wide/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-added-wide/run
 M 100644 inline contract-change-added-wide/case/TASK.toml
 data 47
 id = "canary"
@@ -81,6 +206,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-added-wide/case/gitfacts/gitfacts.json
 data 561
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "\u20ac"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-added-wide/work/out.json
+data 5
+stale
+# case contract-change-list 9a5d1a9352127ef3f9400d560be88c569a368b11
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-list/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-list/run
 M 100644 inline contract-change-list/case/TASK.toml
 data 47
 id = "canary"
@@ -89,6 +220,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-list/case/gitfacts/gitfacts.json
 data 335
 {"base": "1111111111111111111111111111111111111111", "changed": [["core/a"]], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-list/work/out.json
+data 5
+stale
+# case contract-change-missing-key f33eb9bad215e291ffd2c20a211f231dd0c83254
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-missing-key/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-missing-key/run
 M 100644 inline contract-change-missing-key/case/TASK.toml
 data 47
 id = "canary"
@@ -97,6 +234,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-missing-key/case/gitfacts/gitfacts.json
 data 343
 {"base": "1111111111111111111111111111111111111111", "changed": [{"path": "core/a"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-missing-key/work/out.json
+data 5
+stale
+# case contract-change-path-astral 179afa93aed096e9f35102b13514ccab183c8b7a
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-path-astral/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-path-astral/run
 M 100644 inline contract-change-path-astral/case/TASK.toml
 data 47
 id = "canary"
@@ -105,6 +248,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-path-astral/case/gitfacts/gitfacts.json
 data 568
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/x\ud83d\ude00", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-path-astral/work/out.json
+data 5
+stale
+# case contract-change-path-number 00a0c55ed586790d6e8415d493acae1b7da38f45
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-path-number/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-path-number/run
 M 100644 inline contract-change-path-number/case/TASK.toml
 data 47
 id = "canary"
@@ -113,6 +262,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-path-number/case/gitfacts/gitfacts.json
 data 549
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": 5, "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-path-number/work/out.json
+data 5
+stale
+# case contract-change-path-wide b483deea4c215d4d64cefb42d466fd9f9a43be80
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-change-path-wide/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-change-path-wide/run
 M 100644 inline contract-change-path-wide/case/TASK.toml
 data 47
 id = "canary"
@@ -121,6 +276,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-change-path-wide/case/gitfacts/gitfacts.json
 data 574
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/\u0100\u0101x\u0102", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-change-path-wide/work/out.json
+data 5
+stale
+# case contract-changed-dict 911aa2a3f6cddba4587d17c9613371853223cf9a
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-changed-dict/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-changed-dict/run
 M 100644 inline contract-changed-dict/case/TASK.toml
 data 47
 id = "canary"
@@ -129,6 +290,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-changed-dict/case/gitfacts/gitfacts.json
 data 331
 {"base": "1111111111111111111111111111111111111111", "changed": {"x": 1}, "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-changed-dict/work/out.json
+data 5
+stale
+# case contract-changed-null 0cea1c18119f4c60c2748873f51a2d5a2fde2945
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-changed-null/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-changed-null/run
 M 100644 inline contract-changed-null/case/TASK.toml
 data 47
 id = "canary"
@@ -137,11 +304,24 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-changed-null/case/gitfacts/gitfacts.json
 data 327
 {"base": "1111111111111111111111111111111111111111", "changed": null, "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-changed-null/work/out.json
+data 5
+stale
+# case contract-empty-id baae2b81737d6d411edaa61716bd7fcbeeb8dff3
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-empty-id/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-empty-id/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-empty-id/run
 M 100644 inline contract-empty-id/case/TASK.toml
 data 21
 id = ""
 allowed = []
 
+M 100644 inline contract-empty-id/work/out.json
+data 5
+stale
+# case contract-gitfacts-extra-key c9fcf6c1c7db66e0e2107e5884311ff25fb86753
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-gitfacts-extra-key/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-gitfacts-extra-key/run
 M 100644 inline contract-gitfacts-extra-key/case/TASK.toml
 data 47
 id = "canary"
@@ -150,6 +330,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-gitfacts-extra-key/case/gitfacts/gitfacts.json
 data 337
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1, "extra": 1}
+M 100644 inline contract-gitfacts-extra-key/work/out.json
+data 5
+stale
+# case contract-gitfacts-list 5b73a19e251b55f9aafc3f8c289fac7944b88f0e
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-gitfacts-list/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-gitfacts-list/run
 M 100644 inline contract-gitfacts-list/case/TASK.toml
 data 47
 id = "canary"
@@ -158,6 +344,11 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-gitfacts-list/case/gitfacts/gitfacts.json
 data 2
 []
+M 100644 inline contract-gitfacts-list/work/out.json
+data 5
+stale
+# case contract-gitfacts-missing 5c411a81e916121eb6718d7fa071549fb10732be
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-gitfacts-missing/run
 M 100644 inline contract-gitfacts-missing/case/TASK.toml
 data 47
 id = "canary"
@@ -166,6 +357,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-gitfacts-missing/case/manifest.json
 data 89
 {"gate": "contract", "inputs": {"gitfacts": "nowhere", "task": "TASK.toml"}, "schema": 1}
+M 100644 inline contract-gitfacts-missing/work/out.json
+data 5
+stale
+# case contract-gitfacts-version-float b295a2b071ffae7062aba7c323656e42bd274b36
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-gitfacts-version-float/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-gitfacts-version-float/run
 M 100644 inline contract-gitfacts-version-float/case/TASK.toml
 data 47
 id = "canary"
@@ -174,6 +371,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-gitfacts-version-float/case/gitfacts/gitfacts.json
 data 327
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1.0}
+M 100644 inline contract-gitfacts-version-float/work/out.json
+data 5
+stale
+# case contract-gitfacts-version f4e199e86c0c6fc8755aff6f9cbd211e9d35f851
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-gitfacts-version/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-gitfacts-version/run
 M 100644 inline contract-gitfacts-version/case/TASK.toml
 data 47
 id = "canary"
@@ -182,6 +385,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-gitfacts-version/case/gitfacts/gitfacts.json
 data 325
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 2}
+M 100644 inline contract-gitfacts-version/work/out.json
+data 5
+stale
+# case contract-globs 615c2170ae859c8d2d17878bd9b8a4c9a1123a69
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-globs/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-globs/run
 M 100644 inline contract-globs/case/TASK.toml
 data 65
 id = "c"
@@ -190,6 +399,12 @@ allowed = ["core/*_test.c", "*/x*y*", "a/**/b", "**/z"]
 M 100644 inline contract-globs/case/gitfacts/gitfacts.json
 data 1958
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a_test.c", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "q/xay", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "a/b", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "a/1/2/b", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "z", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a_test.h", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "q/xa", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-globs/work/out.json
+data 5
+stale
+# case contract-head-values e14ca1ff386584574ceb2e8074fc64146e8ed7fb
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-head-values/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-head-values/run
 M 100644 inline contract-head-values/case/TASK.toml
 data 47
 id = "canary"
@@ -198,35 +413,76 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-head-values/case/gitfacts/gitfacts.json
 data 257
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": null, "merge_base": {"x": [1.0]}, "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-head-values/work/out.json
+data 5
+stale
+# case contract-id-number 04b30599f2b9edbbe87c50fe5f5ea3be7e8bb52a
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-id-number/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-id-number/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-id-number/run
 M 100644 inline contract-id-number/case/TASK.toml
 data 20
 id = 3
 allowed = []
 
+M 100644 inline contract-id-number/work/out.json
+data 5
+stale
+# case contract-max-files-bool e65c55fd3cc14420b3ca5e77e6545ec932e08181
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-max-files-bool/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-max-files-bool/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-max-files-bool/run
 M 100644 inline contract-max-files-bool/case/TASK.toml
 data 43
 id = "c"
 allowed = ["**"]
 max_files = true
 
+M 100644 inline contract-max-files-bool/work/out.json
+data 5
+stale
+# case contract-max-files-float 5f9fb96bbe9729f094304b183384aa8cbe739d56
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-max-files-float/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-max-files-float/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-max-files-float/run
 M 100644 inline contract-max-files-float/case/TASK.toml
 data 42
 id = "c"
 allowed = ["**"]
 max_files = 1.5
 
+M 100644 inline contract-max-files-float/work/out.json
+data 5
+stale
+# case contract-max-files-negative 751bfbc51064553a818f03491192a9d462029151
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-max-files-negative/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-max-files-negative/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-max-files-negative/run
 M 100644 inline contract-max-files-negative/case/TASK.toml
 data 41
 id = "c"
 allowed = ["**"]
 max_files = -1
 
+M 100644 inline contract-max-files-negative/work/out.json
+data 5
+stale
+# case contract-max-files-zero 6e923ceb5ea3ff1ff41d54a4df69a565a3758f85
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-max-files-zero/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-max-files-zero/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-max-files-zero/run
 M 100644 inline contract-max-files-zero/case/TASK.toml
 data 40
 id = "c"
 allowed = ["**"]
 max_files = 0
 
+M 100644 inline contract-max-files-zero/work/out.json
+data 5
+stale
+# case contract-max-files 4715a4d2eac8eee6b9aa433697dd0773a6229f09
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-max-files/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-max-files/run
 M 100644 inline contract-max-files/case/TASK.toml
 data 40
 id = "c"
@@ -236,6 +492,12 @@ max_files = 1
 M 100644 inline contract-max-files/case/gitfacts/gitfacts.json
 data 779
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "a", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "b", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-max-files/work/out.json
+data 5
+stale
+# case contract-mode-dict-after-symlink e20fe326136e593e4ff0b2545233081538262ab8
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-mode-dict-after-symlink/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-mode-dict-after-symlink/run
 M 100644 inline contract-mode-dict-after-symlink/case/TASK.toml
 data 47
 id = "canary"
@@ -244,6 +506,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-mode-dict-after-symlink/case/gitfacts/gitfacts.json
 data 550
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": {}, "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "120000", "patch_error": null, "path": "core/m", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-mode-dict-after-symlink/work/out.json
+data 5
+stale
+# case contract-mode-list 49b0610538440f74bf95dfb1c5b8224a69dd8a78
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-mode-list/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-mode-list/run
 M 100644 inline contract-mode-list/case/TASK.toml
 data 47
 id = "canary"
@@ -252,6 +520,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-mode-list/case/gitfacts/gitfacts.json
 data 558
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": ["100644"], "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/m", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-mode-list/work/out.json
+data 5
+stale
+# case contract-modes d2fcdfeed25000c43abcb28ded2b29ddd3be80e3
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-modes/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-modes/run
 M 100644 inline contract-modes/case/TASK.toml
 data 47
 id = "canary"
@@ -260,15 +534,35 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-modes/case/gitfacts/gitfacts.json
 data 1486
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "120000", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/l", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "160000", "patch_error": null, "path": "core/s", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100664", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/u", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": 100644, "patch_error": null, "path": "core/i", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100755", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "000000", "patch_error": null, "path": "core/n", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-modes/work/out.json
+data 5
+stale
+# case contract-no-allowed 1811f73df081009ceb814a60011d5f13e6ff0eac
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-no-allowed/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-no-allowed/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-no-allowed/run
 M 100644 inline contract-no-allowed/case/TASK.toml
 data 9
 id = "c"
 
+M 100644 inline contract-no-allowed/work/out.json
+data 5
+stale
+# case contract-ok 8a8f1dc38c5360a28bcb6c1aaac78346b09c58df
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-ok/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-ok/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-ok/run
 M 100644 inline contract-ok/case/TASK.toml
 data 47
 id = "canary"
 allowed = ["core/**", "util/**"]
 
+M 100644 inline contract-ok/work/out.json
+data 5
+stale
+# case contract-outside-and-protected 62f30f8aa5bf2d4237f231ad88433c4597936ef7
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-outside-and-protected/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-outside-and-protected/run
 M 100644 inline contract-outside-and-protected/case/TASK.toml
 data 78
 id = "c"
@@ -278,12 +572,25 @@ protected = ["core/*.h", "**/BUCK", "core/**"]
 M 100644 inline contract-outside-and-protected/case/gitfacts/gitfacts.json
 data 1270
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a.h", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/BUCK", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "docs/x.txt", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/sub/x.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-outside-and-protected/work/out.json
+data 5
+stale
+# case contract-protected-bad 52137b6291f33db8a44895b0b836c35ec8152055
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-protected-bad/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-protected-bad/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-protected-bad/run
 M 100644 inline contract-protected-bad/case/TASK.toml
 data 42
 id = "c"
 allowed = ["**"]
 protected = [1]
 
+M 100644 inline contract-protected-bad/work/out.json
+data 5
+stale
+# case contract-raw-bytes 41080eb1fd0345b7f7a1311ade44b5fad31d169b
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-raw-bytes/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-raw-bytes/run
 M 100644 inline contract-raw-bytes/case/TASK.toml
 data 47
 id = "canary"
@@ -292,51 +599,114 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-raw-bytes/case/gitfacts/gitfacts.json
 data 1314
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u00e9", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u00c3\u00a9.c", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u00e2\u0082x", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u007f\u0001\u00ff\u00f0\u009f\u0098\u0080", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-raw-bytes/work/out.json
+data 5
+stale
+# case contract-role-bad ecf89f72da512c65c6c04804ccf59a8537789547
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-role-bad/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-role-bad/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-role-bad/run
 M 100644 inline contract-role-bad/case/TASK.toml
 data 40
 id = "c"
 allowed = ["**"]
 role = "boss"
 
+M 100644 inline contract-role-bad/work/out.json
+data 5
+stale
+# case contract-role-test-author fdc3c38e244718f4e5effe9bfc59320ead76d33a
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-role-test-author/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-role-test-author/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-role-test-author/run
 M 100644 inline contract-role-test-author/case/TASK.toml
 data 47
 id = "c"
 allowed = ["**"]
 role = "test-author"
 
+M 100644 inline contract-role-test-author/work/out.json
+data 5
+stale
+# case contract-star-glob ac7df73e51873e85d2f8064593d34dad4b304266
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-star-glob/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-star-glob/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-star-glob/run
 M 100644 inline contract-star-glob/case/TASK.toml
 data 32
 id = "c"
 allowed = ["core/a**"]
 
+M 100644 inline contract-star-glob/work/out.json
+data 5
+stale
+# case contract-toml-arrays-494 cab9a6987468ba62321d229cda7dbd7e0dcae2ab
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-arrays-494/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-arrays-494/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-arrays-494/run
 M 100644 inline contract-toml-arrays-494/case/TASK.toml
 data 1020
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-arrays-494/work/out.json
+data 5
+stale
+# case contract-toml-arrays-495 531772e29ca443aae03f663d491322e673bd95c0
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-arrays-495/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-arrays-495/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-arrays-495/run
 M 100644 inline contract-toml-arrays-495/case/TASK.toml
 data 1022
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-arrays-495/work/out.json
+data 5
+stale
+# case contract-toml-bad-utf8 bd85d7e5a662eb5c8e77cb0614cc77f26428a68f
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-bad-utf8/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-bad-utf8/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-bad-utf8/run
 M 100644 inline contract-toml-bad-utf8/case/TASK.toml
 data 9
 id = "ÿ"
 
+M 100644 inline contract-toml-bad-utf8/work/out.json
+data 5
+stale
+# case contract-toml-character-492 923e24aff4d45e78ba4ca14e40770b25be1605f4
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-character-492/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-character-492/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-character-492/run
 M 100644 inline contract-toml-character-492/case/TASK.toml
 data 1023
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["\u00e9"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-character-492/work/out.json
+data 5
+stale
+# case contract-toml-character-493 b33ac7e1a8a0e52e256891796d73391d60fedd60
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-character-493/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-character-493/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-character-493/run
 M 100644 inline contract-toml-character-493/case/TASK.toml
 data 1025
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["\u00e9"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-character-493/work/out.json
+data 5
+stale
+# case contract-toml-comment-493 1f730a57e8410f45fe56631152cb34b6767b84b2
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-comment-493/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-comment-493/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-comment-493/run
 M 100644 inline contract-toml-comment-493/case/TASK.toml
 data 1022
 id = "c"
@@ -344,6 +714,13 @@ allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1 #c
 ]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-comment-493/work/out.json
+data 5
+stale
+# case contract-toml-comment-494 dde61a07b9085086de407161be44eb08001f61bc
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-comment-494/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-comment-494/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-comment-494/run
 M 100644 inline contract-toml-comment-494/case/TASK.toml
 data 1024
 id = "c"
@@ -351,6 +728,13 @@ allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1 #c
 ]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-comment-494/work/out.json
+data 5
+stale
+# case contract-toml-continuation-492 f472ab05ad2869ed40aef63a80b15b8e615eaab9
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-continuation-492/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-continuation-492/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-continuation-492/run
 M 100644 inline contract-toml-continuation-492/case/TASK.toml
 data 1025
 id = "c"
@@ -358,6 +742,13 @@ allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["""\
  a"""]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-continuation-492/work/out.json
+data 5
+stale
+# case contract-toml-continuation-493 91303e3dd17a45deb5935d9d51064a019b438505
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-continuation-493/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-continuation-493/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-continuation-493/run
 M 100644 inline contract-toml-continuation-493/case/TASK.toml
 data 1027
 id = "c"
@@ -365,101 +756,219 @@ allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["""\
  a"""]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-continuation-493/work/out.json
+data 5
+stale
+# case contract-toml-deep-5000 bf97f88904b2641617242251127fa8bff75e0e6f
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-deep-5000/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-deep-5000/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-deep-5000/run
 M 100644 inline contract-toml-deep-5000/case/TASK.toml
 data 10031
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-deep-5000/work/out.json
+data 5
+stale
+# case contract-toml-empty-table-330 d46961d1cc3da8ff7f953c86b7863a92b13c034f
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-empty-table-330/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-empty-table-330/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-empty-table-330/run
 M 100644 inline contract-toml-empty-table-330/case/TASK.toml
 data 2007
 id = "c"
 allowed = ["**"]
 x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
+M 100644 inline contract-toml-empty-table-330/work/out.json
+data 5
+stale
+# case contract-toml-error 7860199ac43d5dc30594ae5f07e9ea50e50e2a77
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-error/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-error/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-error/run
 M 100644 inline contract-toml-error/case/TASK.toml
 data 21
 id = "c"
 allowed = [
 
+M 100644 inline contract-toml-error/work/out.json
+data 5
+stale
+# case contract-toml-escape-493 a022cf6d8ca8bb2467ec7ed6da12b50823d43f1a
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-escape-493/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-escape-493/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-escape-493/run
 M 100644 inline contract-toml-escape-493/case/TASK.toml
 data 1021
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["\t"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-escape-493/work/out.json
+data 5
+stale
+# case contract-toml-escape-494 1c145f5142725bd9db29333e54a34f7aea957dff
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-escape-494/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-escape-494/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-escape-494/run
 M 100644 inline contract-toml-escape-494/case/TASK.toml
 data 1023
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["\t"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-escape-494/work/out.json
+data 5
+stale
+# case contract-toml-escaped-key-491 d490527e1202edf5cdfe06441254edd54b34f852
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-escaped-key-491/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-escaped-key-491/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-escaped-key-491/run
 M 100644 inline contract-toml-escaped-key-491/case/TASK.toml
 data 1023
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{"\t" = 1}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-escaped-key-491/work/out.json
+data 5
+stale
+# case contract-toml-escaped-key-492 7f47467ee9a6410e71f69cda459f30e8068fccb3
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-escaped-key-492/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-escaped-key-492/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-escaped-key-492/run
 M 100644 inline contract-toml-escaped-key-492/case/TASK.toml
 data 1025
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{"\t" = 1}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-escaped-key-492/work/out.json
+data 5
+stale
+# case contract-toml-key-1001-parts 9d747240b38cdaab57874a22a2a19c687b8f2e25
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-key-1001-parts/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-key-1001-parts/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-key-1001-parts/run
 M 100644 inline contract-toml-key-1001-parts/case/TASK.toml
 data 2032
 id = "c"
 allowed = ["**"]
 x.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b = 1
 
+M 100644 inline contract-toml-key-1001-parts/work/out.json
+data 5
+stale
+# case contract-toml-mixed-198 e4bb13d2285c564b170167d4b0755d9c895b86c4
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-mixed-198/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-mixed-198/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-mixed-198/run
 M 100644 inline contract-toml-mixed-198/case/TASK.toml
 data 1616
 id = "c"
 allowed = ["**"]
 x = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = [{a = 1}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]
 
+M 100644 inline contract-toml-mixed-198/work/out.json
+data 5
+stale
+# case contract-toml-multiline-escape-492 dda2b7a306ac872156edc5daaffb17d8f6eec1d7
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-multiline-escape-492/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-multiline-escape-492/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-multiline-escape-492/run
 M 100644 inline contract-toml-multiline-escape-492/case/TASK.toml
 data 1023
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["""\t"""]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-multiline-escape-492/work/out.json
+data 5
+stale
+# case contract-toml-multiline-escape-493 ae31e08e67e76618a2fc81e4493cc7e7a27495dd
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-multiline-escape-493/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-multiline-escape-493/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-multiline-escape-493/run
 M 100644 inline contract-toml-multiline-escape-493/case/TASK.toml
 data 1025
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["""\t"""]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-multiline-escape-493/work/out.json
+data 5
+stale
+# case contract-toml-quoted-key-491 bc1c7b6635be90bb725169e9ce130527b0a191d5
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-quoted-key-491/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-quoted-key-491/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-quoted-key-491/run
 M 100644 inline contract-toml-quoted-key-491/case/TASK.toml
 data 1022
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{'a' = 1}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-quoted-key-491/work/out.json
+data 5
+stale
+# case contract-toml-quoted-key-492 4264653ae549a3c6b72ddf9f7ef38d0eb220ec3b
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-quoted-key-492/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-quoted-key-492/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-quoted-key-492/run
 M 100644 inline contract-toml-quoted-key-492/case/TASK.toml
 data 1024
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{'a' = 1}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-quoted-key-492/work/out.json
+data 5
+stale
+# case contract-toml-strings-494 0ff4e7d76399d250a53ba194f4faa67bbb55b16b
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-strings-494/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-strings-494/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-strings-494/run
 M 100644 inline contract-toml-strings-494/case/TASK.toml
 data 1022
 id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["s"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-strings-494/work/out.json
+data 5
+stale
+# case contract-toml-tables-329 e69cadfd0730e893ef60375b396c752c4656bc51
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-tables-329/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-tables-329/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-tables-329/run
 M 100644 inline contract-toml-tables-329/case/TASK.toml
 data 2006
 id = "c"
 allowed = ["**"]
 x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
+M 100644 inline contract-toml-tables-329/work/out.json
+data 5
+stale
+# case contract-toml-tables-330 a5c54e561bb8113d6ee55337335fcd447f2ee943
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-toml-tables-330/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-toml-tables-330/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-toml-tables-330/run
 M 100644 inline contract-toml-tables-330/case/TASK.toml
 data 2012
 id = "c"
 allowed = ["**"]
 x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
+M 100644 inline contract-toml-tables-330/work/out.json
+data 5
+stale
+# case contract-tree-missing-mode 339bb9d1e4889d0a911e88dcc6559a244575975e
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-tree-missing-mode/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-tree-missing-mode/run
 M 100644 inline contract-tree-missing-mode/case/TASK.toml
 data 47
 id = "canary"
@@ -468,6 +977,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-tree-missing-mode/case/gitfacts/gitfacts.json
 data 232
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"path": "x"}], "version": 1}
+M 100644 inline contract-tree-missing-mode/work/out.json
+data 5
+stale
+# case contract-tree-path-number 06b394b13c4896f3971a8c1331f112afdfafdfc3
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-tree-path-number/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-tree-path-number/run
 M 100644 inline contract-tree-path-number/case/TASK.toml
 data 47
 id = "canary"
@@ -476,6 +991,13 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-tree-path-number/case/gitfacts/gitfacts.json
 data 269
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "", "kind": "", "mode": "", "path": null}], "version": 1}
+M 100644 inline contract-tree-path-number/work/out.json
+data 5
+stale
+# case contract-unknown-keys 2480493477809817dfd7afd8af1a58e439312b53
+M 100644 c76160ae3704685c7b26e5ce769da26d9a35db1d contract-unknown-keys/case/gitfacts/gitfacts.json
+M 100644 d83d20c1cdc21a98de7b00bdd20acf0d40e475d0 contract-unknown-keys/case/manifest.json
+M 100644 29f606dd412a219363da84a5ba529754123e3cab contract-unknown-keys/run
 M 100644 inline contract-unknown-keys/case/TASK.toml
 data 41
 id = "c"
@@ -483,258 +1005,14 @@ allowed = []
 zeta = 1
 alpha = 2
 
-C "contract-absolute-glob/case/gitfacts" contract-allowed-mixed/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-allowed-mixed/case/manifest.json
-C "contract-absolute-glob/run" contract-allowed-mixed/run
-C "contract-absolute-glob/work" contract-allowed-mixed/work
-C "contract-absolute-glob/case/gitfacts" contract-allowed-not-list/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-allowed-not-list/case/manifest.json
-C "contract-absolute-glob/run" contract-allowed-not-list/run
-C "contract-absolute-glob/work" contract-allowed-not-list/work
-C "contract-absolute-glob/case/manifest.json" contract-approval-files/case/manifest.json
-C "contract-absolute-glob/run" contract-approval-files/run
-C "contract-absolute-glob/work" contract-approval-files/work
-C "contract-absolute-glob/case/gitfacts" contract-bad-glob/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-bad-glob/case/manifest.json
-C "contract-absolute-glob/run" contract-bad-glob/run
-C "contract-absolute-glob/work" contract-bad-glob/work
-C "contract-absolute-glob/case/manifest.json" contract-bad-paths/case/manifest.json
-C "contract-absolute-glob/run" contract-bad-paths/run
-C "contract-absolute-glob/work" contract-bad-paths/work
-C "contract-absolute-glob/case/gitfacts" contract-big-integer-limit/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-big-integer-limit/case/manifest.json
-C "contract-absolute-glob/run" contract-big-integer-limit/run
-C "contract-absolute-glob/work" contract-big-integer-limit/work
-C "contract-absolute-glob/case/manifest.json" contract-change-added-bad/case/manifest.json
-C "contract-absolute-glob/run" contract-change-added-bad/run
-C "contract-absolute-glob/work" contract-change-added-bad/work
-C "contract-absolute-glob/case/manifest.json" contract-change-added-number/case/manifest.json
-C "contract-absolute-glob/run" contract-change-added-number/run
-C "contract-absolute-glob/work" contract-change-added-number/work
-C "contract-absolute-glob/case/manifest.json" contract-change-added-wide/case/manifest.json
-C "contract-absolute-glob/run" contract-change-added-wide/run
-C "contract-absolute-glob/work" contract-change-added-wide/work
-C "contract-absolute-glob/case/manifest.json" contract-change-list/case/manifest.json
-C "contract-absolute-glob/run" contract-change-list/run
-C "contract-absolute-glob/work" contract-change-list/work
-C "contract-absolute-glob/case/manifest.json" contract-change-missing-key/case/manifest.json
-C "contract-absolute-glob/run" contract-change-missing-key/run
-C "contract-absolute-glob/work" contract-change-missing-key/work
-C "contract-absolute-glob/case/manifest.json" contract-change-path-astral/case/manifest.json
-C "contract-absolute-glob/run" contract-change-path-astral/run
-C "contract-absolute-glob/work" contract-change-path-astral/work
-C "contract-absolute-glob/case/manifest.json" contract-change-path-number/case/manifest.json
-C "contract-absolute-glob/run" contract-change-path-number/run
-C "contract-absolute-glob/work" contract-change-path-number/work
-C "contract-absolute-glob/case/manifest.json" contract-change-path-wide/case/manifest.json
-C "contract-absolute-glob/run" contract-change-path-wide/run
-C "contract-absolute-glob/work" contract-change-path-wide/work
-C "contract-absolute-glob/case/manifest.json" contract-changed-dict/case/manifest.json
-C "contract-absolute-glob/run" contract-changed-dict/run
-C "contract-absolute-glob/work" contract-changed-dict/work
-C "contract-absolute-glob/case/manifest.json" contract-changed-null/case/manifest.json
-C "contract-absolute-glob/run" contract-changed-null/run
-C "contract-absolute-glob/work" contract-changed-null/work
-C "contract-absolute-glob/case/gitfacts" contract-empty-id/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-empty-id/case/manifest.json
-C "contract-absolute-glob/run" contract-empty-id/run
-C "contract-absolute-glob/work" contract-empty-id/work
-C "contract-absolute-glob/case/manifest.json" contract-gitfacts-extra-key/case/manifest.json
-C "contract-absolute-glob/run" contract-gitfacts-extra-key/run
-C "contract-absolute-glob/work" contract-gitfacts-extra-key/work
-C "contract-absolute-glob/case/manifest.json" contract-gitfacts-list/case/manifest.json
-C "contract-absolute-glob/run" contract-gitfacts-list/run
-C "contract-absolute-glob/work" contract-gitfacts-list/work
-C "contract-absolute-glob/run" contract-gitfacts-missing/run
-C "contract-absolute-glob/work" contract-gitfacts-missing/work
-C "contract-absolute-glob/case/manifest.json" contract-gitfacts-version-float/case/manifest.json
-C "contract-absolute-glob/run" contract-gitfacts-version-float/run
-C "contract-absolute-glob/work" contract-gitfacts-version-float/work
-C "contract-absolute-glob/case/manifest.json" contract-gitfacts-version/case/manifest.json
-C "contract-absolute-glob/run" contract-gitfacts-version/run
-C "contract-absolute-glob/work" contract-gitfacts-version/work
-C "contract-absolute-glob/case/manifest.json" contract-globs/case/manifest.json
-C "contract-absolute-glob/run" contract-globs/run
-C "contract-absolute-glob/work" contract-globs/work
-C "contract-absolute-glob/case/manifest.json" contract-head-values/case/manifest.json
-C "contract-absolute-glob/run" contract-head-values/run
-C "contract-absolute-glob/work" contract-head-values/work
-C "contract-absolute-glob/case/gitfacts" contract-id-number/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-id-number/case/manifest.json
-C "contract-absolute-glob/run" contract-id-number/run
-C "contract-absolute-glob/work" contract-id-number/work
-C "contract-absolute-glob/case/gitfacts" contract-max-files-bool/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-max-files-bool/case/manifest.json
-C "contract-absolute-glob/run" contract-max-files-bool/run
-C "contract-absolute-glob/work" contract-max-files-bool/work
-C "contract-absolute-glob/case/gitfacts" contract-max-files-float/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-max-files-float/case/manifest.json
-C "contract-absolute-glob/run" contract-max-files-float/run
-C "contract-absolute-glob/work" contract-max-files-float/work
-C "contract-absolute-glob/case/gitfacts" contract-max-files-negative/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-max-files-negative/case/manifest.json
-C "contract-absolute-glob/run" contract-max-files-negative/run
-C "contract-absolute-glob/work" contract-max-files-negative/work
-C "contract-absolute-glob/case/gitfacts" contract-max-files-zero/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-max-files-zero/case/manifest.json
-C "contract-absolute-glob/run" contract-max-files-zero/run
-C "contract-absolute-glob/work" contract-max-files-zero/work
-C "contract-absolute-glob/case/manifest.json" contract-max-files/case/manifest.json
-C "contract-absolute-glob/run" contract-max-files/run
-C "contract-absolute-glob/work" contract-max-files/work
-C "contract-absolute-glob/case/manifest.json" contract-mode-dict-after-symlink/case/manifest.json
-C "contract-absolute-glob/run" contract-mode-dict-after-symlink/run
-C "contract-absolute-glob/work" contract-mode-dict-after-symlink/work
-C "contract-absolute-glob/case/manifest.json" contract-mode-list/case/manifest.json
-C "contract-absolute-glob/run" contract-mode-list/run
-C "contract-absolute-glob/work" contract-mode-list/work
-C "contract-absolute-glob/case/manifest.json" contract-modes/case/manifest.json
-C "contract-absolute-glob/run" contract-modes/run
-C "contract-absolute-glob/work" contract-modes/work
-C "contract-absolute-glob/case/gitfacts" contract-no-allowed/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-no-allowed/case/manifest.json
-C "contract-absolute-glob/run" contract-no-allowed/run
-C "contract-absolute-glob/work" contract-no-allowed/work
-C "contract-absolute-glob/case/gitfacts" contract-ok/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-ok/case/manifest.json
-C "contract-absolute-glob/run" contract-ok/run
-C "contract-absolute-glob/work" contract-ok/work
-C "contract-absolute-glob/case/manifest.json" contract-outside-and-protected/case/manifest.json
-C "contract-absolute-glob/run" contract-outside-and-protected/run
-C "contract-absolute-glob/work" contract-outside-and-protected/work
-C "contract-absolute-glob/case/gitfacts" contract-protected-bad/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-protected-bad/case/manifest.json
-C "contract-absolute-glob/run" contract-protected-bad/run
-C "contract-absolute-glob/work" contract-protected-bad/work
-C "contract-absolute-glob/case/manifest.json" contract-raw-bytes/case/manifest.json
-C "contract-absolute-glob/run" contract-raw-bytes/run
-C "contract-absolute-glob/work" contract-raw-bytes/work
-C "contract-absolute-glob/case/gitfacts" contract-role-bad/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-role-bad/case/manifest.json
-C "contract-absolute-glob/run" contract-role-bad/run
-C "contract-absolute-glob/work" contract-role-bad/work
-C "contract-absolute-glob/case/gitfacts" contract-role-test-author/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-role-test-author/case/manifest.json
-C "contract-absolute-glob/run" contract-role-test-author/run
-C "contract-absolute-glob/work" contract-role-test-author/work
-C "contract-absolute-glob/case/gitfacts" contract-star-glob/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-star-glob/case/manifest.json
-C "contract-absolute-glob/run" contract-star-glob/run
-C "contract-absolute-glob/work" contract-star-glob/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-arrays-494/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-arrays-494/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-arrays-494/run
-C "contract-absolute-glob/work" contract-toml-arrays-494/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-arrays-495/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-arrays-495/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-arrays-495/run
-C "contract-absolute-glob/work" contract-toml-arrays-495/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-bad-utf8/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-bad-utf8/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-bad-utf8/run
-C "contract-absolute-glob/work" contract-toml-bad-utf8/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-character-492/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-character-492/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-character-492/run
-C "contract-absolute-glob/work" contract-toml-character-492/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-character-493/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-character-493/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-character-493/run
-C "contract-absolute-glob/work" contract-toml-character-493/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-comment-493/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-comment-493/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-comment-493/run
-C "contract-absolute-glob/work" contract-toml-comment-493/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-comment-494/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-comment-494/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-comment-494/run
-C "contract-absolute-glob/work" contract-toml-comment-494/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-continuation-492/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-continuation-492/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-continuation-492/run
-C "contract-absolute-glob/work" contract-toml-continuation-492/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-continuation-493/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-continuation-493/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-continuation-493/run
-C "contract-absolute-glob/work" contract-toml-continuation-493/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-deep-5000/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-deep-5000/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-deep-5000/run
-C "contract-absolute-glob/work" contract-toml-deep-5000/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-empty-table-330/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-empty-table-330/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-empty-table-330/run
-C "contract-absolute-glob/work" contract-toml-empty-table-330/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-error/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-error/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-error/run
-C "contract-absolute-glob/work" contract-toml-error/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-escape-493/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-escape-493/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-escape-493/run
-C "contract-absolute-glob/work" contract-toml-escape-493/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-escape-494/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-escape-494/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-escape-494/run
-C "contract-absolute-glob/work" contract-toml-escape-494/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-escaped-key-491/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-escaped-key-491/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-escaped-key-491/run
-C "contract-absolute-glob/work" contract-toml-escaped-key-491/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-escaped-key-492/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-escaped-key-492/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-escaped-key-492/run
-C "contract-absolute-glob/work" contract-toml-escaped-key-492/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-key-1001-parts/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-key-1001-parts/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-key-1001-parts/run
-C "contract-absolute-glob/work" contract-toml-key-1001-parts/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-mixed-198/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-mixed-198/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-mixed-198/run
-C "contract-absolute-glob/work" contract-toml-mixed-198/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-multiline-escape-492/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-multiline-escape-492/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-multiline-escape-492/run
-C "contract-absolute-glob/work" contract-toml-multiline-escape-492/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-multiline-escape-493/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-multiline-escape-493/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-multiline-escape-493/run
-C "contract-absolute-glob/work" contract-toml-multiline-escape-493/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-quoted-key-491/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-quoted-key-491/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-quoted-key-491/run
-C "contract-absolute-glob/work" contract-toml-quoted-key-491/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-quoted-key-492/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-quoted-key-492/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-quoted-key-492/run
-C "contract-absolute-glob/work" contract-toml-quoted-key-492/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-strings-494/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-strings-494/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-strings-494/run
-C "contract-absolute-glob/work" contract-toml-strings-494/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-tables-329/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-tables-329/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-tables-329/run
-C "contract-absolute-glob/work" contract-toml-tables-329/work
-C "contract-absolute-glob/case/gitfacts" contract-toml-tables-330/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-toml-tables-330/case/manifest.json
-C "contract-absolute-glob/run" contract-toml-tables-330/run
-C "contract-absolute-glob/work" contract-toml-tables-330/work
-C "contract-absolute-glob/case/manifest.json" contract-tree-missing-mode/case/manifest.json
-C "contract-absolute-glob/run" contract-tree-missing-mode/run
-C "contract-absolute-glob/work" contract-tree-missing-mode/work
-C "contract-absolute-glob/case/manifest.json" contract-tree-path-number/case/manifest.json
-C "contract-absolute-glob/run" contract-tree-path-number/run
-C "contract-absolute-glob/work" contract-tree-path-number/work
-C "contract-absolute-glob/case/gitfacts" contract-unknown-keys/case/gitfacts
-C "contract-absolute-glob/case/manifest.json" contract-unknown-keys/case/manifest.json
-C "contract-absolute-glob/run" contract-unknown-keys/run
-C "contract-absolute-glob/work" contract-unknown-keys/work
+M 100644 inline contract-unknown-keys/work/out.json
+data 5
+stale
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case contract-absolute-glob 0c48f382b5f11aa46006598a481720c428c50351
 M 100644 inline contract-absolute-glob/exit
 data 2
 2
@@ -747,30 +1025,21 @@ M 100644 inline contract-absolute-glob/work/out.json
 data 161
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: bad glob '/x': absolute path"},"status":"FAIL"}
 
+# case contract-allowed-mixed a167349dc6fb033cd76e6b086e1eabae638599e4
+M 100644 fdd8c601f545706841fe84abef996b2d9ca81d88 contract-allowed-mixed/stderr
+M 100644 bc334b90185a4baaf9e4956dd6df667e7322bc9c contract-allowed-mixed/work/out.json
 M 100644 inline contract-allowed-mixed/exit
 data 2
 2
 
-M 100644 inline contract-allowed-mixed/stderr
-data 87
-rigor: internal error: InternalError: contract key 'allowed' must be a list of strings
-
-M 100644 inline contract-allowed-mixed/work/out.json
-data 181
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'allowed' must be a list of strings"},"status":"FAIL"}
-
+# case contract-allowed-not-list f69b84ffad15713e845bf715c9e83f956641fdcb
+M 100644 fdd8c601f545706841fe84abef996b2d9ca81d88 contract-allowed-not-list/stderr
+M 100644 bc334b90185a4baaf9e4956dd6df667e7322bc9c contract-allowed-not-list/work/out.json
 M 100644 inline contract-allowed-not-list/exit
 data 2
 2
 
-M 100644 inline contract-allowed-not-list/stderr
-data 87
-rigor: internal error: InternalError: contract key 'allowed' must be a list of strings
-
-M 100644 inline contract-allowed-not-list/work/out.json
-data 181
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'allowed' must be a list of strings"},"status":"FAIL"}
-
+# case contract-approval-files a0ca1371acf71eac63387aba91b65065df877d75
 M 100644 inline contract-approval-files/exit
 data 2
 1
@@ -783,6 +1052,7 @@ M 100644 inline contract-approval-files/work/out.json
 data 473
 {"findings":[{"path":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json.human.sig","rule":"approval-in-repo","severity":"error"},{"path":"x/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json","rule":"approval-in-repo","severity":"error"}],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-bad-glob 158be75080a62834467ad7811584050db6263399
 M 100644 inline contract-bad-glob/exit
 data 2
 2
@@ -795,6 +1065,7 @@ M 100644 inline contract-bad-glob/work/out.json
 data 166
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: bad glob 'core/../x': dot segment"},"status":"FAIL"}
 
+# case contract-bad-paths 7cc5e6897fc40ce31d8374958d14b76ecfa54d31
 M 100644 inline contract-bad-paths/exit
 data 2
 1
@@ -807,6 +1078,7 @@ M 100644 inline contract-bad-paths/work/out.json
 data 685
 {"findings":[{"path":"","reason":"empty path","rule":"bad-path","severity":"error"},{"path":"/abs","reason":"absolute path","rule":"bad-path","severity":"error"},{"path":"a\u0000b","reason":"NUL in path","rule":"bad-path","severity":"error"},{"path":"core/../x","reason":"dot segment","rule":"bad-path","severity":"error"},{"path":"core/./x","reason":"dot segment","rule":"bad-path","severity":"error"},{"path":"core//x","reason":"empty path segment","rule":"bad-path","severity":"error"}],"gate":"contract","metadata":{"changed_paths":6,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-big-integer-limit de548c5d7566f92f87596a2211a988853e2a8e88
 M 100644 inline contract-big-integer-limit/exit
 data 2
 2
@@ -819,6 +1091,7 @@ M 100644 inline contract-big-integer-limit/work/out.json
 data 270
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
 
+# case contract-change-added-bad a3e16c193653cb000eaead30aa965518564bd94f
 M 100644 inline contract-change-added-bad/exit
 data 2
 2
@@ -831,6 +1104,7 @@ M 100644 inline contract-change-added-bad/work/out.json
 data 203
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: too many values to unpack (expected 2)"},"status":"FAIL"}
 
+# case contract-change-added-number 8f6f2226a2dcb1f3f23b3c35c26e9a47aae837fd
 M 100644 inline contract-change-added-number/exit
 data 2
 2
@@ -843,6 +1117,7 @@ M 100644 inline contract-change-added-number/work/out.json
 data 193
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: 'int' object is not iterable"},"status":"FAIL"}
 
+# case contract-change-added-wide 3cfad9b35c3ac7145b07507faf8c7122d6ad1b17
 M 100644 inline contract-change-added-wide/exit
 data 2
 2
@@ -855,6 +1130,7 @@ M 100644 inline contract-change-added-wide/work/out.json
 data 254
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: 'latin-1' codec can't encode character '\\u20ac' in position 0: ordinal not in range(256)"},"status":"FAIL"}
 
+# case contract-change-list 01cfc2861c0655b78e5d9eac48df84ef1ee4047f
 M 100644 inline contract-change-list/exit
 data 2
 2
@@ -867,6 +1143,7 @@ M 100644 inline contract-change-list/work/out.json
 data 213
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: list indices must be integers or slices, not str"},"status":"FAIL"}
 
+# case contract-change-missing-key 5a31853dfea69c8f24699daf24cfdc83c0493d37
 M 100644 inline contract-change-missing-key/exit
 data 2
 2
@@ -879,6 +1156,7 @@ M 100644 inline contract-change-missing-key/work/out.json
 data 175
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: 'old_mode'"},"status":"FAIL"}
 
+# case contract-change-path-astral 1e50f0468f1b0027300455bfb0d57c0d6830ef40
 M 100644 inline contract-change-path-astral/exit
 data 2
 2
@@ -891,18 +1169,14 @@ M 100644 inline contract-change-path-astral/work/out.json
 data 258
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: 'latin-1' codec can't encode character '\\U0001f600' in position 6: ordinal not in range(256)"},"status":"FAIL"}
 
+# case contract-change-path-number 814d6a157a0cb854ee80ecb5a2fe5a9af1144c3e
+M 100644 f2f3c66403a08e6a920ccc5269c9de3f50c1f322 contract-change-path-number/stderr
+M 100644 adca05e6a56f9775ab98cd9189e98b3071144390 contract-change-path-number/work/out.json
 M 100644 inline contract-change-path-number/exit
 data 2
 2
 
-M 100644 inline contract-change-path-number/stderr
-data 79
-rigor: internal error: InternalError: gitfacts.json: a byte string is not text
-
-M 100644 inline contract-change-path-number/work/out.json
-data 173
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: a byte string is not text"},"status":"FAIL"}
-
+# case contract-change-path-wide 6f21c3504d4e3705c7d4f84f7eb59e39023a74ca
 M 100644 inline contract-change-path-wide/exit
 data 2
 2
@@ -915,6 +1189,7 @@ M 100644 inline contract-change-path-wide/work/out.json
 data 247
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: 'latin-1' codec can't encode characters in position 5-6: ordinal not in range(256)"},"status":"FAIL"}
 
+# case contract-changed-dict ca2e5114fa821ffa24672c7789dd3ab7651c850c
 M 100644 inline contract-changed-dict/exit
 data 2
 2
@@ -927,6 +1202,7 @@ M 100644 inline contract-changed-dict/work/out.json
 data 207
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: string indices must be integers, not 'str'"},"status":"FAIL"}
 
+# case contract-changed-null ca2be9fc5664dc848cc334b76cb5d008df8886fa
 M 100644 inline contract-changed-null/exit
 data 2
 2
@@ -939,42 +1215,28 @@ M 100644 inline contract-changed-null/work/out.json
 data 198
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: 'NoneType' object is not iterable"},"status":"FAIL"}
 
+# case contract-empty-id e3d915153343afc824f62d7dbbe48d0bab6b4841
+M 100644 d5a8fca90374e7f493cb6483d3491da324585b98 contract-empty-id/stderr
+M 100644 4b2a70d1aa547d65c365526d771de95e1112285e contract-empty-id/work/out.json
 M 100644 inline contract-empty-id/exit
 data 2
 2
 
-M 100644 inline contract-empty-id/stderr
-data 83
-rigor: internal error: InternalError: contract key 'id' must be a non-empty string
-
-M 100644 inline contract-empty-id/work/out.json
-data 177
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'id' must be a non-empty string"},"status":"FAIL"}
-
+# case contract-gitfacts-extra-key 94a76e10ca184043ead0f33f9377cb27fdb39be7
+M 100644 c95c592aa7d7b610f22283a395343b436b07637a contract-gitfacts-extra-key/stderr
+M 100644 f486a785a52012c4d4665c9729f35defa4a89f52 contract-gitfacts-extra-key/work/out.json
 M 100644 inline contract-gitfacts-extra-key/exit
 data 2
 2
 
-M 100644 inline contract-gitfacts-extra-key/stderr
-data 78
-rigor: internal error: InternalError: gitfacts.json: not a version 1 document
-
-M 100644 inline contract-gitfacts-extra-key/work/out.json
-data 172
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: not a version 1 document"},"status":"FAIL"}
-
+# case contract-gitfacts-list d6420a644f976bfd6faf53cf62a92e56bc239c68
+M 100644 c95c592aa7d7b610f22283a395343b436b07637a contract-gitfacts-list/stderr
+M 100644 f486a785a52012c4d4665c9729f35defa4a89f52 contract-gitfacts-list/work/out.json
 M 100644 inline contract-gitfacts-list/exit
 data 2
 2
 
-M 100644 inline contract-gitfacts-list/stderr
-data 78
-rigor: internal error: InternalError: gitfacts.json: not a version 1 document
-
-M 100644 inline contract-gitfacts-list/work/out.json
-data 172
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: not a version 1 document"},"status":"FAIL"}
-
+# case contract-gitfacts-missing 49a8933bd8a94dad46d805601654cacc6efd6929
 M 100644 inline contract-gitfacts-missing/exit
 data 2
 2
@@ -987,6 +1249,8 @@ M 100644 inline contract-gitfacts-missing/work/out.json
 data 204
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere/gitfacts.json'"},"status":"FAIL"}
 
+# case contract-gitfacts-version-float 71ad481d961e8352b7d142cb7e2fca64de8dfa2a
+M 100644 dc0882545169da23683c37a7a27802a046feefac contract-gitfacts-version-float/work/out.json
 M 100644 inline contract-gitfacts-version-float/exit
 data 2
 0
@@ -995,22 +1259,14 @@ M 100644 inline contract-gitfacts-version-float/stdout
 data 27
 contract PASS (0 findings)
 
-M 100644 inline contract-gitfacts-version-float/work/out.json
-data 210
-{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
-
+# case contract-gitfacts-version 47c5da2e5097a2f31e3909b03c116e4c816e2e73
+M 100644 c95c592aa7d7b610f22283a395343b436b07637a contract-gitfacts-version/stderr
+M 100644 f486a785a52012c4d4665c9729f35defa4a89f52 contract-gitfacts-version/work/out.json
 M 100644 inline contract-gitfacts-version/exit
 data 2
 2
 
-M 100644 inline contract-gitfacts-version/stderr
-data 78
-rigor: internal error: InternalError: gitfacts.json: not a version 1 document
-
-M 100644 inline contract-gitfacts-version/work/out.json
-data 172
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: not a version 1 document"},"status":"FAIL"}
-
+# case contract-globs a3d39c00a90fae040d3987d9e6da43401406afee
 M 100644 inline contract-globs/exit
 data 2
 1
@@ -1023,6 +1279,7 @@ M 100644 inline contract-globs/work/out.json
 data 333
 {"findings":[{"path":"core/a_test.h","rule":"outside-allowed","severity":"error"},{"path":"q/xa","rule":"outside-allowed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":7,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-head-values 73c11d42fc027e568f69720b226f9f584844db09
 M 100644 inline contract-head-values/exit
 data 2
 0
@@ -1035,54 +1292,36 @@ M 100644 inline contract-head-values/work/out.json
 data 141
 {"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"canary","head":null,"merge_base":{"x":[1.0]}},"status":"PASS"}
 
+# case contract-id-number 4b13a16e2ac4ac607756b26790a779fe5d383a11
+M 100644 d5a8fca90374e7f493cb6483d3491da324585b98 contract-id-number/stderr
+M 100644 4b2a70d1aa547d65c365526d771de95e1112285e contract-id-number/work/out.json
 M 100644 inline contract-id-number/exit
 data 2
 2
 
-M 100644 inline contract-id-number/stderr
-data 83
-rigor: internal error: InternalError: contract key 'id' must be a non-empty string
-
-M 100644 inline contract-id-number/work/out.json
-data 177
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'id' must be a non-empty string"},"status":"FAIL"}
-
+# case contract-max-files-bool 15f6fc9b2abf08c0dffd773504501d1c6a465c4f
+M 100644 9a8d3544fd14d6d8930600daeab7784aec8966bf contract-max-files-bool/stderr
+M 100644 0befd9bf38749fef2ac0c2a6f198aefdaf05def8 contract-max-files-bool/work/out.json
 M 100644 inline contract-max-files-bool/exit
 data 2
 2
 
-M 100644 inline contract-max-files-bool/stderr
-data 94
-rigor: internal error: InternalError: contract key 'max_files' must be a non-negative integer
-
-M 100644 inline contract-max-files-bool/work/out.json
-data 188
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'max_files' must be a non-negative integer"},"status":"FAIL"}
-
+# case contract-max-files-float 7de2f8f9c10a939a159e518caf64a066397d3a60
+M 100644 9a8d3544fd14d6d8930600daeab7784aec8966bf contract-max-files-float/stderr
+M 100644 0befd9bf38749fef2ac0c2a6f198aefdaf05def8 contract-max-files-float/work/out.json
 M 100644 inline contract-max-files-float/exit
 data 2
 2
 
-M 100644 inline contract-max-files-float/stderr
-data 94
-rigor: internal error: InternalError: contract key 'max_files' must be a non-negative integer
-
-M 100644 inline contract-max-files-float/work/out.json
-data 188
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'max_files' must be a non-negative integer"},"status":"FAIL"}
-
+# case contract-max-files-negative 9343c004ea8540358c50d8e85c9211b6bee1a8bb
+M 100644 9a8d3544fd14d6d8930600daeab7784aec8966bf contract-max-files-negative/stderr
+M 100644 0befd9bf38749fef2ac0c2a6f198aefdaf05def8 contract-max-files-negative/work/out.json
 M 100644 inline contract-max-files-negative/exit
 data 2
 2
 
-M 100644 inline contract-max-files-negative/stderr
-data 94
-rigor: internal error: InternalError: contract key 'max_files' must be a non-negative integer
-
-M 100644 inline contract-max-files-negative/work/out.json
-data 188
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'max_files' must be a non-negative integer"},"status":"FAIL"}
-
+# case contract-max-files-zero eb541ce81067e4b6f7d90291010999f6752ae433
+M 100644 42ac5179d0e91d9e7d060efb8f344aa30ca2fa5d contract-max-files-zero/work/out.json
 M 100644 inline contract-max-files-zero/exit
 data 2
 0
@@ -1091,10 +1330,7 @@ M 100644 inline contract-max-files-zero/stdout
 data 27
 contract PASS (0 findings)
 
-M 100644 inline contract-max-files-zero/work/out.json
-data 205
-{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
-
+# case contract-max-files a9e90ca557c14394992f57abec12fe628e3acd27
 M 100644 inline contract-max-files/exit
 data 2
 1
@@ -1107,6 +1343,7 @@ M 100644 inline contract-max-files/work/out.json
 data 267
 {"findings":[{"count":2,"max":1,"rule":"too-many-files","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-mode-dict-after-symlink 9e123d24e452ae51c3c623ddfd1df07c8c0c8693
 M 100644 inline contract-mode-dict-after-symlink/exit
 data 2
 1
@@ -1119,6 +1356,7 @@ M 100644 inline contract-mode-dict-after-symlink/work/out.json
 data 263
 {"findings":[{"path":"core/m","rule":"symlink","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-mode-list a61535fc00cdd8ccd60f54bfe4e84a63dce89dff
 M 100644 inline contract-mode-list/exit
 data 2
 2
@@ -1131,6 +1369,7 @@ M 100644 inline contract-mode-list/work/out.json
 data 152
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
 
+# case contract-modes 91fbd0d33b5011d34aed8226206fa5b535129752
 M 100644 inline contract-modes/exit
 data 2
 1
@@ -1143,6 +1382,7 @@ M 100644 inline contract-modes/work/out.json
 data 475
 {"findings":[{"mode":"100664","path":"core/u","rule":"unsupported-mode","severity":"error"},{"mode":100644,"path":"core/i","rule":"unsupported-mode","severity":"error"},{"path":"core/l","rule":"symlink","severity":"error"},{"path":"core/s","rule":"submodule","severity":"error"}],"gate":"contract","metadata":{"changed_paths":5,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-no-allowed 5181c6d79bec058cac1ccb9391e4644e3ebd61d9
 M 100644 inline contract-no-allowed/exit
 data 2
 2
@@ -1155,6 +1395,8 @@ M 100644 inline contract-no-allowed/work/out.json
 data 166
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract is missing key 'allowed'"},"status":"FAIL"}
 
+# case contract-ok 1cac4a50ee08623c322e60f1a98782bbede595a9
+M 100644 dc0882545169da23683c37a7a27802a046feefac contract-ok/work/out.json
 M 100644 inline contract-ok/exit
 data 2
 0
@@ -1163,10 +1405,7 @@ M 100644 inline contract-ok/stdout
 data 27
 contract PASS (0 findings)
 
-M 100644 inline contract-ok/work/out.json
-data 210
-{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
-
+# case contract-outside-and-protected 7cce3435bff44b55e631bd7e4f837dcfc3c57a13
 M 100644 inline contract-outside-and-protected/exit
 data 2
 1
@@ -1179,6 +1418,7 @@ M 100644 inline contract-outside-and-protected/work/out.json
 data 667
 {"findings":[{"path":"core/BUCK","pattern":"**/BUCK","rule":"protected","severity":"error"},{"path":"core/BUCK","pattern":"core/**","rule":"protected","severity":"error"},{"path":"core/a.h","pattern":"core/**","rule":"protected","severity":"error"},{"path":"core/a.h","pattern":"core/*.h","rule":"protected","severity":"error"},{"path":"core/sub/x.c","pattern":"core/**","rule":"protected","severity":"error"},{"path":"docs/x.txt","rule":"outside-allowed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-protected-bad dc609fcb088f73637f66bf9d0b34711e7261f777
 M 100644 inline contract-protected-bad/exit
 data 2
 2
@@ -1191,6 +1431,7 @@ M 100644 inline contract-protected-bad/work/out.json
 data 183
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'protected' must be a list of strings"},"status":"FAIL"}
 
+# case contract-raw-bytes d0395a499ac30a0e69b09fff8ed1fe485224990b
 M 100644 inline contract-raw-bytes/exit
 data 2
 1
@@ -1203,6 +1444,7 @@ M 100644 inline contract-raw-bytes/work/out.json
 data 494
 {"findings":[{"path":"x/\\xe2\\x82x","rule":"outside-allowed","severity":"error"},{"path":"x/\\xe9","rule":"outside-allowed","severity":"error"},{"path":"x/\u007f\u0001\\xff\ud83d\ude00","rule":"outside-allowed","severity":"error"},{"path":"x/\u00e9.c","rule":"outside-allowed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+# case contract-role-bad 45ba25913dd950b9c92cd128fe0d0a71210abcfb
 M 100644 inline contract-role-bad/exit
 data 2
 2
@@ -1215,6 +1457,8 @@ M 100644 inline contract-role-bad/work/out.json
 data 199
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'role' must be one of implementer, test-author, audit"},"status":"FAIL"}
 
+# case contract-role-test-author 6e6f5a75a1f48ca8f08e5324f622f6c746698102
+M 100644 42ac5179d0e91d9e7d060efb8f344aa30ca2fa5d contract-role-test-author/work/out.json
 M 100644 inline contract-role-test-author/exit
 data 2
 0
@@ -1223,10 +1467,7 @@ M 100644 inline contract-role-test-author/stdout
 data 27
 contract PASS (0 findings)
 
-M 100644 inline contract-role-test-author/work/out.json
-data 205
-{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
-
+# case contract-star-glob 55b6637dede0f5d74c9855c020fbab375725662a
 M 100644 inline contract-star-glob/exit
 data 2
 2
@@ -1239,30 +1480,21 @@ M 100644 inline contract-star-glob/work/out.json
 data 180
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: '**' must be a whole segment in glob 'core/a**'"},"status":"FAIL"}
 
+# case contract-toml-arrays-494 caec1b6a15ebf3a7436f359d32e8c7aa91515708
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-arrays-494/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-arrays-494/work/out.json
 M 100644 inline contract-toml-arrays-494/exit
 data 2
 2
 
-M 100644 inline contract-toml-arrays-494/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-arrays-494/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-arrays-495 c946b97b41e029a21f4192a80575b413b74f6f1e
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-arrays-495/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-arrays-495/work/out.json
 M 100644 inline contract-toml-arrays-495/exit
 data 2
 2
 
-M 100644 inline contract-toml-arrays-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-arrays-495/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-bad-utf8 a0a76d5f93867d95e4d668148880929e2bff7844
 M 100644 inline contract-toml-bad-utf8/exit
 data 2
 2
@@ -1275,102 +1507,63 @@ M 100644 inline contract-toml-bad-utf8/work/out.json
 data 208
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 6: invalid start byte"},"status":"FAIL"}
 
+# case contract-toml-character-492 90b7228c826cdf34ba1ecd588c78a8995407055c
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-character-492/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-character-492/work/out.json
 M 100644 inline contract-toml-character-492/exit
 data 2
 2
 
-M 100644 inline contract-toml-character-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-character-492/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-character-493 4fdf3529eeb2a1e2115ded7f460fc56c5ae95614
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-character-493/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-character-493/work/out.json
 M 100644 inline contract-toml-character-493/exit
 data 2
 2
 
-M 100644 inline contract-toml-character-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-character-493/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-comment-493 a790442f54d7435a3119707b04062eaf89825b45
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-comment-493/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-comment-493/work/out.json
 M 100644 inline contract-toml-comment-493/exit
 data 2
 2
 
-M 100644 inline contract-toml-comment-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-comment-493/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-comment-494 34d9b35f9efdb65d5dd97b37234989c8c61e5442
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-comment-494/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-comment-494/work/out.json
 M 100644 inline contract-toml-comment-494/exit
 data 2
 2
 
-M 100644 inline contract-toml-comment-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-comment-494/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-continuation-492 2b22f9f91f9f05a9d308a9eb27852bc1409f0c22
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-continuation-492/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-continuation-492/work/out.json
 M 100644 inline contract-toml-continuation-492/exit
 data 2
 2
 
-M 100644 inline contract-toml-continuation-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-continuation-492/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-continuation-493 20fa0a247a6c6d197c664d55f34540686d64fb11
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-continuation-493/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-continuation-493/work/out.json
 M 100644 inline contract-toml-continuation-493/exit
 data 2
 2
 
-M 100644 inline contract-toml-continuation-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-continuation-493/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-deep-5000 7e695f7e004d58842443e831061b9ce62d3175a6
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-deep-5000/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-deep-5000/work/out.json
 M 100644 inline contract-toml-deep-5000/exit
 data 2
 2
 
-M 100644 inline contract-toml-deep-5000/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-deep-5000/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-empty-table-330 720c9d089a8d8001c9b0b53cd2f53788145a8aa0
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-empty-table-330/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-empty-table-330/work/out.json
 M 100644 inline contract-toml-empty-table-330/exit
 data 2
 2
 
-M 100644 inline contract-toml-empty-table-330/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-empty-table-330/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-error 7ed3e3e25dc3bc803e0dc6797e0ed5e60d1302c3
 M 100644 inline contract-toml-error/exit
 data 2
 2
@@ -1383,54 +1576,35 @@ M 100644 inline contract-toml-error/work/out.json
 data 169
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Invalid value (at end of document)"},"status":"FAIL"}
 
+# case contract-toml-escape-493 b23bad0c9e857c54379bf7ac4cb7178223455d80
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-escape-493/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-escape-493/work/out.json
 M 100644 inline contract-toml-escape-493/exit
 data 2
 2
 
-M 100644 inline contract-toml-escape-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-escape-493/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-escape-494 7f1b9c4f40b87d8db4b5cad09dfee09a20ad295a
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-escape-494/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-escape-494/work/out.json
 M 100644 inline contract-toml-escape-494/exit
 data 2
 2
 
-M 100644 inline contract-toml-escape-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-escape-494/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-escaped-key-491 fe94c7ca42a47cf6496f49b7632069ded5ad4cf9
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-escaped-key-491/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-escaped-key-491/work/out.json
 M 100644 inline contract-toml-escaped-key-491/exit
 data 2
 2
 
-M 100644 inline contract-toml-escaped-key-491/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-escaped-key-491/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-escaped-key-492 e48b0994fcb43f0875e7cdb13044d67fa1e549c4
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-escaped-key-492/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-escaped-key-492/work/out.json
 M 100644 inline contract-toml-escaped-key-492/exit
 data 2
 2
 
-M 100644 inline contract-toml-escaped-key-492/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-escaped-key-492/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-key-1001-parts 5f984991fc4558321b417a1dc423e76265d53c17
 M 100644 inline contract-toml-key-1001-parts/exit
 data 2
 2
@@ -1443,102 +1617,63 @@ M 100644 inline contract-toml-key-1001-parts/work/out.json
 data 179
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: TOML key has more than the allowed 1000 parts"},"status":"FAIL"}
 
+# case contract-toml-mixed-198 037108d06ddf5145801529543a2b732231c25357
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-mixed-198/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-mixed-198/work/out.json
 M 100644 inline contract-toml-mixed-198/exit
 data 2
 2
 
-M 100644 inline contract-toml-mixed-198/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-mixed-198/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-multiline-escape-492 30a4d06737542b128cd55de72e1c18eb20f5527f
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-multiline-escape-492/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-multiline-escape-492/work/out.json
 M 100644 inline contract-toml-multiline-escape-492/exit
 data 2
 2
 
-M 100644 inline contract-toml-multiline-escape-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-multiline-escape-492/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-multiline-escape-493 40e7838fc7f37d7f7ad55573d27f5f16f76d1031
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-multiline-escape-493/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-multiline-escape-493/work/out.json
 M 100644 inline contract-toml-multiline-escape-493/exit
 data 2
 2
 
-M 100644 inline contract-toml-multiline-escape-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-multiline-escape-493/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-quoted-key-491 53d163486c9ea753dc4a38d19db2fc7fcce046b6
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-quoted-key-491/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-quoted-key-491/work/out.json
 M 100644 inline contract-toml-quoted-key-491/exit
 data 2
 2
 
-M 100644 inline contract-toml-quoted-key-491/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-quoted-key-491/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-quoted-key-492 c552516b3bd1a05ebc2aceb73b26b622c352052b
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-quoted-key-492/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-quoted-key-492/work/out.json
 M 100644 inline contract-toml-quoted-key-492/exit
 data 2
 2
 
-M 100644 inline contract-toml-quoted-key-492/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-quoted-key-492/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-strings-494 30f2d18a88c297cf6669e91347f1b0a1c78fb8cc
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-strings-494/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-strings-494/work/out.json
 M 100644 inline contract-toml-strings-494/exit
 data 2
 2
 
-M 100644 inline contract-toml-strings-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-strings-494/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-toml-tables-329 245b3a04e0a8797ec8b448e25e7b77a04f771526
+M 100644 a39394d322b8c0205f51e95b052c2d28e51427c9 contract-toml-tables-329/stderr
+M 100644 e0413b1f871ec009ad83334ff2311d78bafa17fc contract-toml-tables-329/work/out.json
 M 100644 inline contract-toml-tables-329/exit
 data 2
 2
 
-M 100644 inline contract-toml-tables-329/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
-
-M 100644 inline contract-toml-tables-329/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
-
+# case contract-toml-tables-330 7f7b1b377459dc60f5d1c94403056e3c8e8280b1
+M 100644 123b00f8592eeaab91c86ca746b02427e74649ad contract-toml-tables-330/stderr
+M 100644 61a41c0944dd7f28bf415923e0d15e6a74c2e808 contract-toml-tables-330/work/out.json
 M 100644 inline contract-toml-tables-330/exit
 data 2
 2
 
-M 100644 inline contract-toml-tables-330/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
-
-M 100644 inline contract-toml-tables-330/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
-
+# case contract-tree-missing-mode d03ec1633e38ce8ca0a9539997603696902c3de8
 M 100644 inline contract-tree-missing-mode/exit
 data 2
 2
@@ -1551,18 +1686,14 @@ M 100644 inline contract-tree-missing-mode/work/out.json
 data 171
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: malformed entry: 'mode'"},"status":"FAIL"}
 
+# case contract-tree-path-number 649bd6b744b5a2dd83a6ab1b54091b831657c116
+M 100644 f2f3c66403a08e6a920ccc5269c9de3f50c1f322 contract-tree-path-number/stderr
+M 100644 adca05e6a56f9775ab98cd9189e98b3071144390 contract-tree-path-number/work/out.json
 M 100644 inline contract-tree-path-number/exit
 data 2
 2
 
-M 100644 inline contract-tree-path-number/stderr
-data 79
-rigor: internal error: InternalError: gitfacts.json: a byte string is not text
-
-M 100644 inline contract-tree-path-number/work/out.json
-data 173
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: a byte string is not text"},"status":"FAIL"}
-
+# case contract-unknown-keys 3d28ee2b539ee5568efbbde1632504e6951b12a3
 M 100644 inline contract-unknown-keys/exit
 data 2
 2
@@ -1576,3 +1707,4 @@ data 167
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: alpha, zeta"},"status":"FAIL"}
 
 done
+# end judge/contract.cases

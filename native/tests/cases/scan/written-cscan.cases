@@ -1,7 +1,118 @@
 feature done
+# cases scan/written-cscan.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 75
+./nm
+# the last line of a linked test names its link
+-g
+--format=posix
+a.o
+
+blob
+data 1757
+#!/bin/sh
+# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
+# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
+# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
+# may give the answer once: it is asked when there is none, and writes these files.
+export LC_ALL=C
+question() {
+  echo "$0"
+  tail -n 1 "$0"
+  for word; do
+    echo "$word"
+    case $word in
+      @*) cat "${word#@}" ;;
+      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
+      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
+    esac
+  done
+}
+target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
+asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
+answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
+if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
+  mkdir "$answer"
+  echo "$asked" > "$answer/question"
+  ../programs/real "$answer" "$0" "$@"
+fi
+if [ ! -d "$answer" ]; then
+  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
+  exit 99
+fi
+[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
+[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
+[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
+exit "$(cat "$answer/exit")"
+# the last line of a linked test names its link
+
+blob
+data 147
+A symbol name with a blank, a tab or a line break is refused (#429): split at blanks it would be read as other names. The gate at 64b6e93 read it.
+
+blob
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+blob
+data 86
+./nm
+# the last line of a linked test names its link
+--defined-only
+--format=sysv
+a.o
+
+blob
+data 209
+
+
+Symbols from a.o:
+
+Name                  Value           Class        Type         Size             Line  Section
+g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
+
+blob
+data 89
+./nm
+# the last line of a linked test names its link
+-g
+--defined-only
+--format=sysv
+a.o
+
+blob
+data 157
+# 1 "p/a.c"
+# 1 "sys/a.h" 1 3
+static int f(void) { return __builtin_f(); }
+static int (*const t[])(void) = {f};
+# 2 "p/a.c" 2
+int g(void) { return t[0](); }
+
+blob
+data 461
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_end"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"link0"},{"file":"p/a.c","line":2,"name":"link150"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+blob
+data 405
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" cscan --label //p:p --kind c_library --nm ./nm --gate-cell gate --product-cell root --product-root . --system-root sys --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json --unit a.c.o a.i a.o
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case chain-last-first eafec42dc676fa096454a2fc8a209770c4cfd9f5
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c chain-last-first/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 chain-last-first/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e chain-last-first/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f chain-last-first/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 chain-last-first/run
 M 100644 inline chain-last-first/case/a.i
 data 9276
 # 1 "p/a.c"
@@ -212,90 +323,24 @@ int g(void) { return link0() + link150(); }
 M 100644 inline chain-last-first/case/a.o
 data 0
 
-M 100755 inline chain-last-first/case/nm
-data 1757
-#!/bin/sh
-# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
-# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
-# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
-# may give the answer once: it is asked when there is none, and writes these files.
-export LC_ALL=C
-question() {
-  echo "$0"
-  tail -n 1 "$0"
-  for word; do
-    echo "$word"
-    case $word in
-      @*) cat "${word#@}" ;;
-      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
-      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
-    esac
-  done
-}
-target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
-asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
-answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
-if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
-  mkdir "$answer"
-  echo "$asked" > "$answer/question"
-  ../programs/real "$answer" "$0" "$@"
-fi
-if [ ! -d "$answer" ]; then
-  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
-  exit 99
-fi
-[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
-[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
-[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
-exit "$(cat "$answer/exit")"
-# the last line of a linked test names its link
-
 M 100644 inline chain-last-first/programs/e3b3644639b0f0c2/exit
 data 2
 0
-
-M 100644 inline chain-last-first/programs/e3b3644639b0f0c2/question
-data 75
-./nm
-# the last line of a linked test names its link
--g
---format=posix
-a.o
 
 M 100644 inline chain-last-first/programs/e56d478e28360bef/exit
 data 2
 0
 
-M 100644 inline chain-last-first/programs/e56d478e28360bef/question
-data 86
-./nm
-# the last line of a linked test names its link
---defined-only
---format=sysv
-a.o
-
 M 100644 inline chain-last-first/programs/f14a1435b089120d/exit
 data 2
 0
 
-M 100644 inline chain-last-first/programs/f14a1435b089120d/question
-data 89
-./nm
-# the last line of a linked test names its link
--g
---defined-only
---format=sysv
-a.o
-
-M 100644 inline chain-last-first/run
-data 405
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" cscan --label //p:p --kind c_library --nm ./nm --gate-cell gate --product-cell root --product-root . --system-root sys --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json --unit a.c.o a.i a.o
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case chain cdabe58473558de20e44bf0fd3e55cd385198ca4
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c chain/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 chain/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e chain/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f chain/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 chain/run
 M 100644 inline chain/case/a.i
 data 9276
 # 1 "p/a.c"
@@ -506,15 +551,26 @@ int g(void) { return link0() + link150(); }
 M 100644 inline chain/case/a.o
 data 0
 
-M 100644 inline nm-local-name-with-accent/case/a.i
-data 157
-# 1 "p/a.c"
-# 1 "sys/a.h" 1 3
-static int f(void) { return __builtin_f(); }
-static int (*const t[])(void) = {f};
-# 2 "p/a.c" 2
-int g(void) { return t[0](); }
+M 100644 inline chain/programs/e3b3644639b0f0c2/exit
+data 2
+0
 
+M 100644 inline chain/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline chain/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case nm-local-name-with-accent 5306b017931e09702f63515a655977c019b64b5e
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 nm-local-name-with-accent/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c nm-local-name-with-accent/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 nm-local-name-with-accent/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e nm-local-name-with-accent/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f nm-local-name-with-accent/programs/f14a1435b089120d/question
+M 100644 96adced6b5bfddfcf068811cdd57244d91efcc28 nm-local-name-with-accent/programs/f14a1435b089120d/stdout
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 nm-local-name-with-accent/run
 M 100644 inline nm-local-name-with-accent/case/a.o
 data 0
 
@@ -548,18 +604,25 @@ M 100644 inline nm-local-name-with-accent/programs/f14a1435b089120d/exit
 data 2
 0
 
-M 100644 inline nm-local-name-with-accent/programs/f14a1435b089120d/stdout
-data 209
+# case nm-local-name-with-blank 2bfe883c4b1677f4229fe226a724dea4be26a60a
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 nm-local-name-with-blank/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c nm-local-name-with-blank/case/nm
+M 100644 3464f2d17d33ff81fa750745e3853df24a052722 nm-local-name-with-blank/note
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 nm-local-name-with-blank/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e nm-local-name-with-blank/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f nm-local-name-with-blank/programs/f14a1435b089120d/question
+M 100644 96adced6b5bfddfcf068811cdd57244d91efcc28 nm-local-name-with-blank/programs/f14a1435b089120d/stdout
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 nm-local-name-with-blank/run
+M 100644 inline nm-local-name-with-blank/case/a.o
+data 0
 
+M 100644 inline nm-local-name-with-blank/programs/e3b3644639b0f0c2/exit
+data 2
+0
 
-Symbols from a.o:
-
-Name                  Value           Class        Type         Size             Line  Section
-g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
-
-M 100644 inline nm-local-name-with-blank/note
-data 147
-A symbol name with a blank, a tab or a line break is refused (#429): split at blanks it would be read as other names. The gate at 64b6e93 read it.
+M 100644 inline nm-local-name-with-blank/programs/e3b3644639b0f0c2/stdout
+data 9
+g T 0 10
 
 M 100644 inline nm-local-name-with-blank/programs/e56d478e28360bef/exit
 data 2
@@ -575,9 +638,32 @@ Name                  Value           Class        Type         Size            
 evil x              |0000000000000000|   d  |            OBJECT|0000000000000004|     |.data
 g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
 
+M 100644 inline nm-local-name-with-blank/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case nm-local-name-with-ideographic-space 2928441dfc3d38c155a0494de0730b1598501ce4
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 nm-local-name-with-ideographic-space/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c nm-local-name-with-ideographic-space/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 nm-local-name-with-ideographic-space/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e nm-local-name-with-ideographic-space/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f nm-local-name-with-ideographic-space/programs/f14a1435b089120d/question
+M 100644 96adced6b5bfddfcf068811cdd57244d91efcc28 nm-local-name-with-ideographic-space/programs/f14a1435b089120d/stdout
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 nm-local-name-with-ideographic-space/run
+M 100644 inline nm-local-name-with-ideographic-space/case/a.o
+data 0
+
 M 100644 inline nm-local-name-with-ideographic-space/note
 data 136
 A symbol name with a Unicode white space, here U+3000, is refused (#469) as a name with a blank is (#429). The gate at 64b6e93 read it.
+
+M 100644 inline nm-local-name-with-ideographic-space/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline nm-local-name-with-ideographic-space/programs/e3b3644639b0f0c2/stdout
+data 9
+g T 0 10
 
 M 100644 inline nm-local-name-with-ideographic-space/programs/e56d478e28360bef/exit
 data 2
@@ -593,9 +679,32 @@ Name                  Value           Class        Type         Size            
 evil　x           |0000000000000000|   d  |            OBJECT|0000000000000004|     |.data
 g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
 
+M 100644 inline nm-local-name-with-ideographic-space/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case nm-local-name-with-no-break-space 38b27e4eeb6224a1df5fd6ff8366309712ecf9fb
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 nm-local-name-with-no-break-space/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c nm-local-name-with-no-break-space/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 nm-local-name-with-no-break-space/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e nm-local-name-with-no-break-space/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f nm-local-name-with-no-break-space/programs/f14a1435b089120d/question
+M 100644 96adced6b5bfddfcf068811cdd57244d91efcc28 nm-local-name-with-no-break-space/programs/f14a1435b089120d/stdout
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 nm-local-name-with-no-break-space/run
+M 100644 inline nm-local-name-with-no-break-space/case/a.o
+data 0
+
 M 100644 inline nm-local-name-with-no-break-space/note
 data 210
 A symbol name with a Unicode white space, here U+00A0, is refused (#469) as a name with a blank is (#429): pytext_strip treats it as white space, so the name is not read as itself. The gate at 64b6e93 read it.
+
+M 100644 inline nm-local-name-with-no-break-space/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline nm-local-name-with-no-break-space/programs/e3b3644639b0f0c2/stdout
+data 9
+g T 0 10
 
 M 100644 inline nm-local-name-with-no-break-space/programs/e56d478e28360bef/exit
 data 2
@@ -611,6 +720,21 @@ Name                  Value           Class        Type         Size            
 evil x             |0000000000000000|   d  |            OBJECT|0000000000000004|     |.data
 g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
 
+M 100644 inline nm-local-name-with-no-break-space/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case nm-name-with-blank 48d8a179e6e994b7a045d192f385f32953bd6a12
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 nm-name-with-blank/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c nm-name-with-blank/case/nm
+M 100644 3464f2d17d33ff81fa750745e3853df24a052722 nm-name-with-blank/note
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 nm-name-with-blank/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e nm-name-with-blank/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f nm-name-with-blank/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 nm-name-with-blank/run
+M 100644 inline nm-name-with-blank/case/a.o
+data 0
+
 M 100644 inline nm-name-with-blank/programs/e3b3644639b0f0c2/exit
 data 2
 0
@@ -619,6 +743,25 @@ M 100644 inline nm-name-with-blank/programs/e3b3644639b0f0c2/stdout
 data 22
 evil U B 0 4
 g T 0 10
+
+M 100644 inline nm-name-with-blank/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline nm-name-with-blank/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case nm-name-with-line-break 74044e1392fc8a7b0ded8d6f7d19c90f82bf5168
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 nm-name-with-line-break/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c nm-name-with-line-break/case/nm
+M 100644 3464f2d17d33ff81fa750745e3853df24a052722 nm-name-with-line-break/note
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 nm-name-with-line-break/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e nm-name-with-line-break/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f nm-name-with-line-break/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 nm-name-with-line-break/run
+M 100644 inline nm-name-with-line-break/case/a.o
+data 0
 
 M 100644 inline nm-name-with-line-break/programs/e3b3644639b0f0c2/exit
 data 2
@@ -629,6 +772,10 @@ data 24
 x U
 evil B 0 4
 g T 0 10
+
+M 100644 inline nm-name-with-line-break/programs/e56d478e28360bef/exit
+data 2
+0
 
 M 100644 inline nm-name-with-line-break/programs/f14a1435b089120d/exit
 data 2
@@ -645,6 +792,17 @@ x U
 evil                |0000000000000000|   B  |            OBJECT|0000000000000004|     |.bss
 g                   |0000000000000000|   T  |              FUNC|0000000000000010|     |.text
 
+# case nm-name-with-tab 31abcf6d61ae1ab5d1c1931c41ab92e292975f80
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 nm-name-with-tab/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c nm-name-with-tab/case/nm
+M 100644 3464f2d17d33ff81fa750745e3853df24a052722 nm-name-with-tab/note
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 nm-name-with-tab/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e nm-name-with-tab/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f nm-name-with-tab/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 nm-name-with-tab/run
+M 100644 inline nm-name-with-tab/case/a.o
+data 0
+
 M 100644 inline nm-name-with-tab/programs/e3b3644639b0f0c2/exit
 data 2
 0
@@ -654,6 +812,20 @@ data 22
 evil	x B 0 4
 g T 0 10
 
+M 100644 inline nm-name-with-tab/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline nm-name-with-tab/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case ring 1b24c98e3e415931c6095621bffd2a12b62f7354
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c ring/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 ring/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e ring/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f ring/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 ring/run
 M 100644 inline ring/case/a.i
 data 227
 # 1 "p/a.c"
@@ -667,6 +839,24 @@ int g(void) { return r0() + r2(); }
 M 100644 inline ring/case/a.o
 data 0
 
+M 100644 inline ring/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline ring/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline ring/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case self-from-gate 4cab00343cdbba1a346ec9d57ac945bdbbd18792
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c self-from-gate/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 self-from-gate/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e self-from-gate/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f self-from-gate/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 self-from-gate/run
 M 100644 inline self-from-gate/case/a.i
 data 402
 # 1 "p/a.c"
@@ -685,6 +875,24 @@ int g(void) { return __builtin_a() + __builtin_b() + __builtin_c(); }
 M 100644 inline self-from-gate/case/a.o
 data 0
 
+M 100644 inline self-from-gate/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline self-from-gate/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline self-from-gate/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case self-from-product bbc52d5475b13617ac3d42b1c58db9cb773d6851
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c self-from-product/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 self-from-product/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e self-from-product/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f self-from-product/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 self-from-product/run
 M 100644 inline self-from-product/case/a.i
 data 324
 # 1 "p/a.c"
@@ -700,67 +908,46 @@ int g(void) { return __builtin_a() + __builtin_b() + __builtin_c() + helper(); }
 M 100644 inline self-from-product/case/a.o
 data 0
 
-C "chain-last-first/case/nm" chain/case/nm
-C "chain-last-first/programs" chain/programs
-C "chain-last-first/run" chain/run
-C "chain-last-first/case/nm" nm-local-name-with-accent/case/nm
-C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-local-name-with-accent/programs/e3b3644639b0f0c2/question
-C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-accent/programs/e56d478e28360bef/question
-C "chain-last-first/programs/f14a1435b089120d/question" nm-local-name-with-accent/programs/f14a1435b089120d/question
-C "chain-last-first/run" nm-local-name-with-accent/run
-C "nm-local-name-with-accent/case" nm-local-name-with-blank/case
-C "nm-local-name-with-accent/programs/e3b3644639b0f0c2" nm-local-name-with-blank/programs/e3b3644639b0f0c2
-C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-blank/programs/e56d478e28360bef/question
-C "nm-local-name-with-accent/programs/f14a1435b089120d" nm-local-name-with-blank/programs/f14a1435b089120d
-C "chain-last-first/run" nm-local-name-with-blank/run
-C "nm-local-name-with-accent/case" nm-local-name-with-ideographic-space/case
-C "nm-local-name-with-accent/programs/e3b3644639b0f0c2" nm-local-name-with-ideographic-space/programs/e3b3644639b0f0c2
-C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-ideographic-space/programs/e56d478e28360bef/question
-C "nm-local-name-with-accent/programs/f14a1435b089120d" nm-local-name-with-ideographic-space/programs/f14a1435b089120d
-C "chain-last-first/run" nm-local-name-with-ideographic-space/run
-C "nm-local-name-with-accent/case" nm-local-name-with-no-break-space/case
-C "nm-local-name-with-accent/programs/e3b3644639b0f0c2" nm-local-name-with-no-break-space/programs/e3b3644639b0f0c2
-C "chain-last-first/programs/e56d478e28360bef/question" nm-local-name-with-no-break-space/programs/e56d478e28360bef/question
-C "nm-local-name-with-accent/programs/f14a1435b089120d" nm-local-name-with-no-break-space/programs/f14a1435b089120d
-C "chain-last-first/run" nm-local-name-with-no-break-space/run
-C "nm-local-name-with-accent/case" nm-name-with-blank/case
-C "nm-local-name-with-blank/note" nm-name-with-blank/note
-C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-name-with-blank/programs/e3b3644639b0f0c2/question
-C "chain-last-first/programs/e56d478e28360bef" nm-name-with-blank/programs/e56d478e28360bef
-C "chain-last-first/programs/f14a1435b089120d" nm-name-with-blank/programs/f14a1435b089120d
-C "chain-last-first/run" nm-name-with-blank/run
-C "nm-local-name-with-accent/case" nm-name-with-line-break/case
-C "nm-local-name-with-blank/note" nm-name-with-line-break/note
-C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-name-with-line-break/programs/e3b3644639b0f0c2/question
-C "chain-last-first/programs/e56d478e28360bef" nm-name-with-line-break/programs/e56d478e28360bef
-C "chain-last-first/programs/f14a1435b089120d/question" nm-name-with-line-break/programs/f14a1435b089120d/question
-C "chain-last-first/run" nm-name-with-line-break/run
-C "nm-local-name-with-accent/case" nm-name-with-tab/case
-C "nm-local-name-with-blank/note" nm-name-with-tab/note
-C "chain-last-first/programs/e3b3644639b0f0c2/question" nm-name-with-tab/programs/e3b3644639b0f0c2/question
-C "chain-last-first/programs/e56d478e28360bef" nm-name-with-tab/programs/e56d478e28360bef
-C "chain-last-first/programs/f14a1435b089120d" nm-name-with-tab/programs/f14a1435b089120d
-C "chain-last-first/run" nm-name-with-tab/run
-C "chain-last-first/case/nm" ring/case/nm
-C "chain-last-first/programs" ring/programs
-C "chain-last-first/run" ring/run
-C "chain-last-first/case/nm" self-from-gate/case/nm
-C "chain-last-first/programs" self-from-gate/programs
-C "chain-last-first/run" self-from-gate/run
-C "chain-last-first/case/nm" self-from-product/case/nm
-C "chain-last-first/programs" self-from-product/programs
-C "chain-last-first/run" self-from-product/run
-C "nm-local-name-with-accent/case" table/case
-C "chain-last-first/programs" table/programs
-C "chain-last-first/run" table/run
+M 100644 inline self-from-product/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline self-from-product/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline self-from-product/programs/f14a1435b089120d/exit
+data 2
+0
+
+# case table 449ad3ac57e2c32ad90bc3dfe8a8263e6507097f
+M 100644 c169b3d1b8823ffd5e45e47de1b23abde8b0f663 table/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c table/case/nm
+M 100644 26e2866119cfb01d4c176f9083e78c82c4dd63b2 table/programs/e3b3644639b0f0c2/question
+M 100644 76625b763a2138cd2cd3b594b8a4f5750046b02e table/programs/e56d478e28360bef/question
+M 100644 a6880201732d4cdf1472cf935b82583d124eeb7f table/programs/f14a1435b089120d/question
+M 100644 ec03369709661e9b2ee1253a74204fc4677c73d8 table/run
+M 100644 inline table/case/a.o
+data 0
+
+M 100644 inline table/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline table/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline table/programs/f14a1435b089120d/exit
+data 2
+0
+
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
-M 100644 inline chain-last-first/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
-data 461
-{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_end"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"link0"},{"file":"p/a.c","line":2,"name":"link150"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
-
+# case chain-last-first 286a1bdb46a8dccfc74586adccb2f23defaa8058
+M 100644 e4ca49dc2d27a22ba39bc3723f48012314643e29 chain-last-first/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 M 100644 inline chain-last-first/exit
 data 2
 0
@@ -769,10 +956,8 @@ M 100644 inline chain-last-first/unseen
 data 11
 d work/tmp
 
-M 100644 inline chain/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
-data 461
-{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_end"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"link0"},{"file":"p/a.c","line":2,"name":"link150"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
-
+# case chain 0c27ff19517f3078cfaee8d5f3d4ec91be11fc68
+M 100644 e4ca49dc2d27a22ba39bc3723f48012314643e29 chain/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 M 100644 inline chain/exit
 data 2
 0
@@ -781,6 +966,7 @@ M 100644 inline chain/unseen
 data 11
 d work/tmp
 
+# case nm-local-name-with-accent 542829ac69dcc0463c91bc019a4a9881ca2357db
 M 100644 inline nm-local-name-with-accent/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 data 422
 {"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[{"local":true,"name":"\u00e9vil","section":"data","size":4}],"defined":["g"],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_f"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
@@ -793,6 +979,8 @@ M 100644 inline nm-local-name-with-accent/unseen
 data 11
 d work/tmp
 
+# case nm-local-name-with-blank f147031b946272cd5da8012c12f300bbdae85dbd
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 nm-local-name-with-blank/unseen
 M 100644 inline nm-local-name-with-blank/exit
 data 2
 1
@@ -801,11 +989,8 @@ M 100644 inline nm-local-name-with-blank/stderr
 data 49
 cscan: unreadable nm symbol name 'evil x' in a.o
 
-M 100644 inline nm-local-name-with-blank/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case nm-local-name-with-ideographic-space 990449c60251c6fd9995da298c243e210ead84c6
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 nm-local-name-with-ideographic-space/unseen
 M 100644 inline nm-local-name-with-ideographic-space/exit
 data 2
 1
@@ -814,11 +999,8 @@ M 100644 inline nm-local-name-with-ideographic-space/stderr
 data 54
 cscan: unreadable nm symbol name 'evil\u3000x' in a.o
 
-M 100644 inline nm-local-name-with-ideographic-space/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case nm-local-name-with-no-break-space 0886bf0c095a053c65cdef9204ffae1813cebe50
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 nm-local-name-with-no-break-space/unseen
 M 100644 inline nm-local-name-with-no-break-space/exit
 data 2
 1
@@ -827,11 +1009,8 @@ M 100644 inline nm-local-name-with-no-break-space/stderr
 data 52
 cscan: unreadable nm symbol name 'evil\xa0x' in a.o
 
-M 100644 inline nm-local-name-with-no-break-space/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case nm-name-with-blank 6a5fa64756969565d815151ed7c3b1c00e1d0fdf
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 nm-name-with-blank/unseen
 M 100644 inline nm-name-with-blank/exit
 data 2
 1
@@ -840,11 +1019,8 @@ M 100644 inline nm-name-with-blank/stderr
 data 48
 cscan: unreadable nm line 'evil U B 0 4' in a.o
 
-M 100644 inline nm-name-with-blank/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case nm-name-with-line-break 7c017824afdd89e61129497ecc3442abb17e2736
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 nm-name-with-line-break/unseen
 M 100644 inline nm-name-with-line-break/exit
 data 2
 1
@@ -853,11 +1029,8 @@ M 100644 inline nm-name-with-line-break/stderr
 data 39
 cscan: unreadable nm line 'x U' in a.o
 
-M 100644 inline nm-name-with-line-break/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case nm-name-with-tab ea13d2895495f328c855067bb8c0c314b4c5de46
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 nm-name-with-tab/unseen
 M 100644 inline nm-name-with-tab/exit
 data 2
 1
@@ -866,11 +1039,7 @@ M 100644 inline nm-name-with-tab/stderr
 data 49
 cscan: unreadable nm line 'evil\tx B 0 4' in a.o
 
-M 100644 inline nm-name-with-tab/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case ring 1fd6c30d04e0b40538fd3ae8d37871174320b5bf
 M 100644 inline ring/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 data 515
 {"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_one"},{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_two"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"r0"},{"file":"p/a.c","line":2,"name":"r2"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
@@ -883,6 +1052,7 @@ M 100644 inline ring/unseen
 data 11
 d work/tmp
 
+# case self-from-gate c1171629cf04b30daad02949dc0160b306126edd
 M 100644 inline self-from-gate/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 data 476
 {"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"rt.h","gate":false,"line":1,"name":"__builtin_a"},{"file":"rt.h","gate":false,"line":1,"name":"__builtin_b"},{"file":"rt.h","gate":true,"line":1,"name":"__builtin_c"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
@@ -895,6 +1065,7 @@ M 100644 inline self-from-gate/unseen
 data 11
 d work/tmp
 
+# case self-from-product a2f765b71578c2b1ac67073168397e989e99ab72
 M 100644 inline self-from-product/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 data 678
 {"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_a"},{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_b"},{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_c"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"__builtin_a"},{"file":"p/a.c","line":2,"name":"__builtin_b"},{"file":"p/a.c","line":2,"name":"__builtin_c"},{"file":"p/a.c","line":2,"name":"helper"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
@@ -907,6 +1078,7 @@ M 100644 inline self-from-product/unseen
 data 11
 d work/tmp
 
+# case table 2762b56659533a0993e50259c856fbebf2c3150d
 M 100644 inline table/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 data 360
 {"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_f"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
@@ -920,3 +1092,4 @@ data 11
 d work/tmp
 
 done
+# end scan/written-cscan.cases

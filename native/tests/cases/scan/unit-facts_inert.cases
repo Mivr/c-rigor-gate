@@ -1,13 +1,7 @@
 feature done
-commit refs/heads/before
-committer cases <cases@localhost> 0 +0000
-data 0
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/a.c
-data 39
-#define sinf my_sinf
-#include <math.h>
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/a.i
+# cases scan/unit-facts_inert.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
 data 14003
 # 1 "a.c"
 # 1 "<built-in>" 1
@@ -444,60 +438,7 @@ extern float cosf (float __x);
 # 3 "a.c" 2
 
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
-data 213
-#ifndef MBEDTLS_BIGNUM_H
-#define MBEDTLS_BIGNUM_H
-#include "mbedtls/private_access.h"
-typedef struct mbedtls_mpi {
-    signed short MBEDTLS_PRIVATE(s);
-    unsigned short MBEDTLS_PRIVATE(n);
-} mbedtls_mpi;
-#endif
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
-data 122
-#ifndef MBEDTLS_PRIVATE_ACCESS_H
-#define MBEDTLS_PRIVATE_ACCESS_H
-#define MBEDTLS_PRIVATE(member) private_##member
-#endif
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
-data 322
-#ifndef _MATH_H
-#define _MATH_H 1
-#define __MATH_PRECNAME(name, r) name##f##r
-#define __MATHCALL(function, suffix, args) extern float __MATH_PRECNAME(function, suffix) args;
-#if APP_LEVEL_SEEN >= 2
-extern int __math_level_two;
-#endif
-#ifdef APP_FEATURE
-extern int __math_feature;
-#endif
-#include <bits/mathcalls.h>
-#endif
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/run
-data 594
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program -E a.c
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/a.c
-data 39
-#define sinf my_sinf
-#include <math.h>
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
-data 62
-__MATHCALL (sin,, (float __x))
-__MATHCALL (cos,, (float __x))
-
-M 100755 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program
+blob
 data 1757
 #!/bin/sh
 # A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
@@ -535,6 +476,652 @@ fi
 exit "$(cat "$answer/exit")"
 # the last line of a linked test names its link
 
+blob
+data 14083
+# 1 "a.c"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+#define __llvm__ 1
+#define __clang__ 1
+#define __clang_major__ 22
+#define __clang_minor__ 1
+#define __clang_patchlevel__ 2
+#define __clang_version__ "22.1.2 (1ubuntu1)"
+#define __GNUC__ 4
+#define __GNUC_MINOR__ 2
+#define __GNUC_PATCHLEVEL__ 1
+#define __GXX_ABI_VERSION 1002
+#define __ATOMIC_RELAXED 0
+#define __ATOMIC_CONSUME 1
+#define __ATOMIC_ACQUIRE 2
+#define __ATOMIC_RELEASE 3
+#define __ATOMIC_ACQ_REL 4
+#define __ATOMIC_SEQ_CST 5
+#define __MEMORY_SCOPE_SYSTEM 0
+#define __MEMORY_SCOPE_DEVICE 1
+#define __MEMORY_SCOPE_WRKGRP 2
+#define __MEMORY_SCOPE_WVFRNT 3
+#define __MEMORY_SCOPE_SINGLE 4
+#define __MEMORY_SCOPE_CLUSTR 5
+#define __OPENCL_MEMORY_SCOPE_WORK_ITEM 0
+#define __OPENCL_MEMORY_SCOPE_WORK_GROUP 1
+#define __OPENCL_MEMORY_SCOPE_DEVICE 2
+#define __OPENCL_MEMORY_SCOPE_ALL_SVM_DEVICES 3
+#define __OPENCL_MEMORY_SCOPE_SUB_GROUP 4
+#define __FPCLASS_SNAN 0x0001
+#define __FPCLASS_QNAN 0x0002
+#define __FPCLASS_NEGINF 0x0004
+#define __FPCLASS_NEGNORMAL 0x0008
+#define __FPCLASS_NEGSUBNORMAL 0x0010
+#define __FPCLASS_NEGZERO 0x0020
+#define __FPCLASS_POSZERO 0x0040
+#define __FPCLASS_POSSUBNORMAL 0x0080
+#define __FPCLASS_POSNORMAL 0x0100
+#define __FPCLASS_POSINF 0x0200
+#define __PRAGMA_REDEFINE_EXTNAME 1
+#define __VERSION__ "Ubuntu Clang 22.1.2 (1ubuntu1)"
+#define __STRICT_ANSI__ 1
+#define __OBJC_BOOL_IS_BOOL 0
+#define __CONSTANT_CFSTRINGS__ 1
+#define __clang_literal_encoding__ "UTF-8"
+#define __clang_wide_literal_encoding__ "UTF-32"
+#define __ORDER_LITTLE_ENDIAN__ 1234
+#define __ORDER_BIG_ENDIAN__ 4321
+#define __ORDER_PDP_ENDIAN__ 3412
+#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__
+#define __LITTLE_ENDIAN__ 1
+#define _LP64 1
+#define __LP64__ 1
+#define __CHAR_BIT__ 8
+#define __BOOL_WIDTH__ 1
+#define __SHRT_WIDTH__ 16
+#define __INT_WIDTH__ 32
+#define __LONG_WIDTH__ 64
+#define __LLONG_WIDTH__ 64
+#define __BITINT_MAXWIDTH__ 8388608
+#define __SCHAR_MAX__ 127
+#define __SHRT_MAX__ 32767
+#define __INT_MAX__ 2147483647
+#define __LONG_MAX__ 9223372036854775807L
+#define __LONG_LONG_MAX__ 9223372036854775807LL
+#define __WCHAR_MAX__ 2147483647
+#define __WCHAR_WIDTH__ 32
+#define __WINT_MAX__ 4294967295U
+#define __WINT_WIDTH__ 32
+#define __INTMAX_MAX__ 9223372036854775807L
+#define __INTMAX_WIDTH__ 64
+#define __SIZE_MAX__ 18446744073709551615UL
+#define __SIZE_WIDTH__ 64
+#define __UINTMAX_MAX__ 18446744073709551615UL
+#define __UINTMAX_WIDTH__ 64
+#define __PTRDIFF_MAX__ 9223372036854775807L
+#define __PTRDIFF_WIDTH__ 64
+#define __INTPTR_MAX__ 9223372036854775807L
+#define __INTPTR_WIDTH__ 64
+#define __UINTPTR_MAX__ 18446744073709551615UL
+#define __UINTPTR_WIDTH__ 64
+#define __SIZEOF_DOUBLE__ 8
+#define __SIZEOF_FLOAT__ 4
+#define __SIZEOF_INT__ 4
+#define __SIZEOF_LONG__ 8
+#define __SIZEOF_LONG_DOUBLE__ 16
+#define __SIZEOF_LONG_LONG__ 8
+#define __SIZEOF_POINTER__ 8
+#define __SIZEOF_SHORT__ 2
+#define __SIZEOF_PTRDIFF_T__ 8
+#define __SIZEOF_SIZE_T__ 8
+#define __SIZEOF_WCHAR_T__ 4
+#define __SIZEOF_WINT_T__ 4
+#define __SIZEOF_INT128__ 16
+#define __INTMAX_TYPE__ long int
+#define __INTMAX_FMTd__ "ld"
+#define __INTMAX_FMTi__ "li"
+#define __INTMAX_C_SUFFIX__ L
+#define __INTMAX_C(c) c##L
+#define __UINTMAX_TYPE__ long unsigned int
+#define __UINTMAX_FMTo__ "lo"
+#define __UINTMAX_FMTu__ "lu"
+#define __UINTMAX_FMTx__ "lx"
+#define __UINTMAX_FMTX__ "lX"
+#define __UINTMAX_C_SUFFIX__ UL
+#define __UINTMAX_C(c) c##UL
+#define __PTRDIFF_TYPE__ long int
+#define __PTRDIFF_FMTd__ "ld"
+#define __PTRDIFF_FMTi__ "li"
+#define __INTPTR_TYPE__ long int
+#define __INTPTR_FMTd__ "ld"
+#define __INTPTR_FMTi__ "li"
+#define __SIZE_TYPE__ long unsigned int
+#define __SIZE_FMTo__ "lo"
+#define __SIZE_FMTu__ "lu"
+#define __SIZE_FMTx__ "lx"
+#define __SIZE_FMTX__ "lX"
+#define __WCHAR_TYPE__ int
+#define __WINT_TYPE__ unsigned int
+#define __SIG_ATOMIC_MAX__ 2147483647
+#define __SIG_ATOMIC_WIDTH__ 32
+#define __CHAR16_TYPE__ unsigned short
+#define __CHAR32_TYPE__ unsigned int
+#define __UINTPTR_TYPE__ long unsigned int
+#define __UINTPTR_FMTo__ "lo"
+#define __UINTPTR_FMTu__ "lu"
+#define __UINTPTR_FMTx__ "lx"
+#define __UINTPTR_FMTX__ "lX"
+#define __FLT16_DENORM_MIN__ 5.9604644775390625e-8F16
+#define __FLT16_NORM_MAX__ 6.5504e+4F16
+#define __FLT16_HAS_DENORM__ 1
+#define __FLT16_DIG__ 3
+#define __FLT16_DECIMAL_DIG__ 5
+#define __FLT16_EPSILON__ 9.765625e-4F16
+#define __FLT16_HAS_INFINITY__ 1
+#define __FLT16_HAS_QUIET_NAN__ 1
+#define __FLT16_MANT_DIG__ 11
+#define __FLT16_MAX_10_EXP__ 4
+#define __FLT16_MAX_EXP__ 16
+#define __FLT16_MAX__ 6.5504e+4F16
+#define __FLT16_MIN_10_EXP__ (-4)
+#define __FLT16_MIN_EXP__ (-13)
+#define __FLT16_MIN__ 6.103515625e-5F16
+#define __FLT_DENORM_MIN__ 1.40129846e-45F
+#define __FLT_NORM_MAX__ 3.40282347e+38F
+#define __FLT_HAS_DENORM__ 1
+#define __FLT_DIG__ 6
+#define __FLT_DECIMAL_DIG__ 9
+#define __FLT_EPSILON__ 1.19209290e-7F
+#define __FLT_HAS_INFINITY__ 1
+#define __FLT_HAS_QUIET_NAN__ 1
+#define __FLT_MANT_DIG__ 24
+#define __FLT_MAX_10_EXP__ 38
+#define __FLT_MAX_EXP__ 128
+#define __FLT_MAX__ 3.40282347e+38F
+#define __FLT_MIN_10_EXP__ (-37)
+#define __FLT_MIN_EXP__ (-125)
+#define __FLT_MIN__ 1.17549435e-38F
+#define __DBL_DENORM_MIN__ 4.9406564584124654e-324
+#define __DBL_NORM_MAX__ 1.7976931348623157e+308
+#define __DBL_HAS_DENORM__ 1
+#define __DBL_DIG__ 15
+#define __DBL_DECIMAL_DIG__ 17
+#define __DBL_EPSILON__ 2.2204460492503131e-16
+#define __DBL_HAS_INFINITY__ 1
+#define __DBL_HAS_QUIET_NAN__ 1
+#define __DBL_MANT_DIG__ 53
+#define __DBL_MAX_10_EXP__ 308
+#define __DBL_MAX_EXP__ 1024
+#define __DBL_MAX__ 1.7976931348623157e+308
+#define __DBL_MIN_10_EXP__ (-307)
+#define __DBL_MIN_EXP__ (-1021)
+#define __DBL_MIN__ 2.2250738585072014e-308
+#define __LDBL_DENORM_MIN__ 3.64519953188247460253e-4951L
+#define __LDBL_NORM_MAX__ 1.18973149535723176502e+4932L
+#define __LDBL_HAS_DENORM__ 1
+#define __LDBL_DIG__ 18
+#define __LDBL_DECIMAL_DIG__ 21
+#define __LDBL_EPSILON__ 1.08420217248550443401e-19L
+#define __LDBL_HAS_INFINITY__ 1
+#define __LDBL_HAS_QUIET_NAN__ 1
+#define __LDBL_MANT_DIG__ 64
+#define __LDBL_MAX_10_EXP__ 4932
+#define __LDBL_MAX_EXP__ 16384
+#define __LDBL_MAX__ 1.18973149535723176502e+4932L
+#define __LDBL_MIN_10_EXP__ (-4931)
+#define __LDBL_MIN_EXP__ (-16381)
+#define __LDBL_MIN__ 3.36210314311209350626e-4932L
+#define __POINTER_WIDTH__ 64
+#define __BIGGEST_ALIGNMENT__ 16
+#define __WINT_UNSIGNED__ 1
+#define __INT8_TYPE__ signed char
+#define __INT8_FMTd__ "hhd"
+#define __INT8_FMTi__ "hhi"
+#define __INT8_C_SUFFIX__ 
+#define __INT8_C(c) c
+#define __INT16_TYPE__ short
+#define __INT16_FMTd__ "hd"
+#define __INT16_FMTi__ "hi"
+#define __INT16_C_SUFFIX__ 
+#define __INT16_C(c) c
+#define __INT32_TYPE__ int
+#define __INT32_FMTd__ "d"
+#define __INT32_FMTi__ "i"
+#define __INT32_C_SUFFIX__ 
+#define __INT32_C(c) c
+#define __INT64_TYPE__ long int
+#define __INT64_FMTd__ "ld"
+#define __INT64_FMTi__ "li"
+#define __INT64_C_SUFFIX__ L
+#define __INT64_C(c) c##L
+#define __UINT8_TYPE__ unsigned char
+#define __UINT8_FMTo__ "hho"
+#define __UINT8_FMTu__ "hhu"
+#define __UINT8_FMTx__ "hhx"
+#define __UINT8_FMTX__ "hhX"
+#define __UINT8_C_SUFFIX__ 
+#define __UINT8_C(c) c
+#define __UINT8_MAX__ 255
+#define __INT8_MAX__ 127
+#define __UINT16_TYPE__ unsigned short
+#define __UINT16_FMTo__ "ho"
+#define __UINT16_FMTu__ "hu"
+#define __UINT16_FMTx__ "hx"
+#define __UINT16_FMTX__ "hX"
+#define __UINT16_C_SUFFIX__ 
+#define __UINT16_C(c) c
+#define __UINT16_MAX__ 65535
+#define __INT16_MAX__ 32767
+#define __UINT32_TYPE__ unsigned int
+#define __UINT32_FMTo__ "o"
+#define __UINT32_FMTu__ "u"
+#define __UINT32_FMTx__ "x"
+#define __UINT32_FMTX__ "X"
+#define __UINT32_C_SUFFIX__ U
+#define __UINT32_C(c) c##U
+#define __UINT32_MAX__ 4294967295U
+#define __INT32_MAX__ 2147483647
+#define __UINT64_TYPE__ long unsigned int
+#define __UINT64_FMTo__ "lo"
+#define __UINT64_FMTu__ "lu"
+#define __UINT64_FMTx__ "lx"
+#define __UINT64_FMTX__ "lX"
+#define __UINT64_C_SUFFIX__ UL
+#define __UINT64_C(c) c##UL
+#define __UINT64_MAX__ 18446744073709551615UL
+#define __INT64_MAX__ 9223372036854775807L
+#define __INT_LEAST8_TYPE__ signed char
+#define __INT_LEAST8_MAX__ 127
+#define __INT_LEAST8_WIDTH__ 8
+#define __INT_LEAST8_FMTd__ "hhd"
+#define __INT_LEAST8_FMTi__ "hhi"
+#define __UINT_LEAST8_TYPE__ unsigned char
+#define __UINT_LEAST8_MAX__ 255
+#define __UINT_LEAST8_FMTo__ "hho"
+#define __UINT_LEAST8_FMTu__ "hhu"
+#define __UINT_LEAST8_FMTx__ "hhx"
+#define __UINT_LEAST8_FMTX__ "hhX"
+#define __INT_LEAST16_TYPE__ short
+#define __INT_LEAST16_MAX__ 32767
+#define __INT_LEAST16_WIDTH__ 16
+#define __INT_LEAST16_FMTd__ "hd"
+#define __INT_LEAST16_FMTi__ "hi"
+#define __UINT_LEAST16_TYPE__ unsigned short
+#define __UINT_LEAST16_MAX__ 65535
+#define __UINT_LEAST16_FMTo__ "ho"
+#define __UINT_LEAST16_FMTu__ "hu"
+#define __UINT_LEAST16_FMTx__ "hx"
+#define __UINT_LEAST16_FMTX__ "hX"
+#define __INT_LEAST32_TYPE__ int
+#define __INT_LEAST32_MAX__ 2147483647
+#define __INT_LEAST32_WIDTH__ 32
+#define __INT_LEAST32_FMTd__ "d"
+#define __INT_LEAST32_FMTi__ "i"
+#define __UINT_LEAST32_TYPE__ unsigned int
+#define __UINT_LEAST32_MAX__ 4294967295U
+#define __UINT_LEAST32_FMTo__ "o"
+#define __UINT_LEAST32_FMTu__ "u"
+#define __UINT_LEAST32_FMTx__ "x"
+#define __UINT_LEAST32_FMTX__ "X"
+#define __INT_LEAST64_TYPE__ long int
+#define __INT_LEAST64_MAX__ 9223372036854775807L
+#define __INT_LEAST64_WIDTH__ 64
+#define __INT_LEAST64_FMTd__ "ld"
+#define __INT_LEAST64_FMTi__ "li"
+#define __UINT_LEAST64_TYPE__ long unsigned int
+#define __UINT_LEAST64_MAX__ 18446744073709551615UL
+#define __UINT_LEAST64_FMTo__ "lo"
+#define __UINT_LEAST64_FMTu__ "lu"
+#define __UINT_LEAST64_FMTx__ "lx"
+#define __UINT_LEAST64_FMTX__ "lX"
+#define __INT_FAST8_TYPE__ signed char
+#define __INT_FAST8_MAX__ 127
+#define __INT_FAST8_WIDTH__ 8
+#define __INT_FAST8_FMTd__ "hhd"
+#define __INT_FAST8_FMTi__ "hhi"
+#define __UINT_FAST8_TYPE__ unsigned char
+#define __UINT_FAST8_MAX__ 255
+#define __UINT_FAST8_FMTo__ "hho"
+#define __UINT_FAST8_FMTu__ "hhu"
+#define __UINT_FAST8_FMTx__ "hhx"
+#define __UINT_FAST8_FMTX__ "hhX"
+#define __INT_FAST16_TYPE__ short
+#define __INT_FAST16_MAX__ 32767
+#define __INT_FAST16_WIDTH__ 16
+#define __INT_FAST16_FMTd__ "hd"
+#define __INT_FAST16_FMTi__ "hi"
+#define __UINT_FAST16_TYPE__ unsigned short
+#define __UINT_FAST16_MAX__ 65535
+#define __UINT_FAST16_FMTo__ "ho"
+#define __UINT_FAST16_FMTu__ "hu"
+#define __UINT_FAST16_FMTx__ "hx"
+#define __UINT_FAST16_FMTX__ "hX"
+#define __INT_FAST32_TYPE__ int
+#define __INT_FAST32_MAX__ 2147483647
+#define __INT_FAST32_WIDTH__ 32
+#define __INT_FAST32_FMTd__ "d"
+#define __INT_FAST32_FMTi__ "i"
+#define __UINT_FAST32_TYPE__ unsigned int
+#define __UINT_FAST32_MAX__ 4294967295U
+#define __UINT_FAST32_FMTo__ "o"
+#define __UINT_FAST32_FMTu__ "u"
+#define __UINT_FAST32_FMTx__ "x"
+#define __UINT_FAST32_FMTX__ "X"
+#define __INT_FAST64_TYPE__ long int
+#define __INT_FAST64_MAX__ 9223372036854775807L
+#define __INT_FAST64_WIDTH__ 64
+#define __INT_FAST64_FMTd__ "ld"
+#define __INT_FAST64_FMTi__ "li"
+#define __UINT_FAST64_TYPE__ long unsigned int
+#define __UINT_FAST64_MAX__ 18446744073709551615UL
+#define __UINT_FAST64_FMTo__ "lo"
+#define __UINT_FAST64_FMTu__ "lu"
+#define __UINT_FAST64_FMTx__ "lx"
+#define __UINT_FAST64_FMTX__ "lX"
+#define __USER_LABEL_PREFIX__ 
+#define __FINITE_MATH_ONLY__ 0
+#define __GNUC_STDC_INLINE__ 1
+#define __GCC_ATOMIC_TEST_AND_SET_TRUEVAL 1
+#define __GCC_DESTRUCTIVE_SIZE 64
+#define __GCC_CONSTRUCTIVE_SIZE 64
+
+
+#define __CLANG_ATOMIC_BOOL_LOCK_FREE 2
+#define __CLANG_ATOMIC_CHAR_LOCK_FREE 2
+#define __CLANG_ATOMIC_CHAR16_T_LOCK_FREE 2
+#define __CLANG_ATOMIC_CHAR32_T_LOCK_FREE 2
+#define __CLANG_ATOMIC_WCHAR_T_LOCK_FREE 2
+#define __CLANG_ATOMIC_SHORT_LOCK_FREE 2
+#define __CLANG_ATOMIC_INT_LOCK_FREE 2
+#define __CLANG_ATOMIC_LONG_LOCK_FREE 2
+#define __CLANG_ATOMIC_LLONG_LOCK_FREE 2
+#define __CLANG_ATOMIC_POINTER_LOCK_FREE 2
+#define __GCC_ATOMIC_BOOL_LOCK_FREE 2
+#define __GCC_ATOMIC_CHAR_LOCK_FREE 2
+#define __GCC_ATOMIC_CHAR16_T_LOCK_FREE 2
+#define __GCC_ATOMIC_CHAR32_T_LOCK_FREE 2
+#define __GCC_ATOMIC_WCHAR_T_LOCK_FREE 2
+#define __GCC_ATOMIC_SHORT_LOCK_FREE 2
+#define __GCC_ATOMIC_INT_LOCK_FREE 2
+#define __GCC_ATOMIC_LONG_LOCK_FREE 2
+#define __GCC_ATOMIC_LLONG_LOCK_FREE 2
+#define __GCC_ATOMIC_POINTER_LOCK_FREE 2
+#define __NO_INLINE__ 1
+#define __PIC__ 2
+#define __pic__ 2
+#define __PIE__ 2
+#define __pie__ 2
+#define __FLT_RADIX__ 2
+#define __DECIMAL_DIG__ __LDBL_DECIMAL_DIG__
+#define __ELF__ 1
+#define __GCC_HAVE_DWARF2_CFI_ASM 1
+#define __GCC_ASM_FLAG_OUTPUTS__ 1
+#define __code_model_small__ 1
+#define __amd64__ 1
+#define __amd64 1
+#define __x86_64 1
+#define __x86_64__ 1
+#define __SEG_GS 1
+#define __SEG_FS 1
+#define __seg_gs __attribute__((address_space(256)))
+#define __seg_fs __attribute__((address_space(257)))
+#define __k8 1
+#define __k8__ 1
+#define __tune_k8__ 1
+#define __REGISTER_PREFIX__ 
+#define __NO_MATH_INLINES 1
+#define __FXSR__ 1
+#define __SSE2__ 1
+#define __SSE2_MATH__ 1
+#define __SSE__ 1
+#define __SSE_MATH__ 1
+#define __MMX__ 1
+#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_1 1
+#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_2 1
+#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_4 1
+#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_8 1
+#define __SIZEOF_FLOAT128__ 16
+#define __unix 1
+#define __unix__ 1
+#define __linux 1
+#define __linux__ 1
+#define __gnu_linux__ 1
+#define __FLOAT128__ 1
+#define __STDC__ 1
+#define __STDC_HOSTED__ 1
+#define __STDC_VERSION__ 201710L
+#define __STDC_UTF_16__ 1
+#define __STDC_UTF_32__ 1
+#define __STDC_EMBED_NOT_FOUND__ 0
+#define __STDC_EMBED_FOUND__ 1
+#define __STDC_EMBED_EMPTY__ 2
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "a.c" 2
+#define private_s s
+# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 1
+
+#define MBEDTLS_BIGNUM_H 
+# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h" 1
+
+#define MBEDTLS_PRIVATE_ACCESS_H 
+#define MBEDTLS_PRIVATE(member) private_##member
+# 4 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 2
+typedef struct mbedtls_mpi {
+    signed short s;
+    unsigned short private_n;
+} mbedtls_mpi;
+# 3 "a.c" 2
+int f(const mbedtls_mpi *x);
+
+blob
+data 574
+# 1 "a.c"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 411 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "a.c" 2
+
+# 1 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 1 3
+# 16 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 3
+# 1 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h" 1 3
+
+
+
+
+
+extern float sinf (float __x);
+extern float cosf (float __x);
+# 17 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 2 3
+# 3 "a.c" 2
+
+
+blob
+data 76
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
+d work/tmp
+
+blob
+data 122
+#ifndef MBEDTLS_PRIVATE_ACCESS_H
+#define MBEDTLS_PRIVATE_ACCESS_H
+#define MBEDTLS_PRIVATE(member) private_##member
+#endif
+
+blob
+data 769
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program -std=c17 -nostdinc -isystem buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -I buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers -Wall -Wextra -Wpedantic -Werror -Wno-unused-command-line-argument -c a.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 213
+#ifndef MBEDTLS_BIGNUM_H
+#define MBEDTLS_BIGNUM_H
+#include "mbedtls/private_access.h"
+typedef struct mbedtls_mpi {
+    signed short MBEDTLS_PRIVATE(s);
+    unsigned short MBEDTLS_PRIVATE(n);
+} mbedtls_mpi;
+#endif
+
+blob
+data 941
+./program
+# the last line of a linked test names its link
+-std=c17
+-nostdinc
+-isystem
+buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
+-I
+buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers
+-Wall
+-Wextra
+-Wpedantic
+-Werror
+-Wno-unused-command-line-argument
+-c
+a.c
+-E
+-ivfsoverlay
+@SCRATCH@/overlay.yaml
+{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h", "external-contents": @SCRATCH@/0.h"}, {"type": "file", "name": "@CASE@/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h", "external-contents": @SCRATCH@/1.h"}]}8680a5d866ac5c6fe71d131e36a633ad8d5db607823a6580a0a539c3d4456806  -
+72262a26f6a0d83281e9bd3c63ab58a08cfdfa4bade40cb5eeaef15fa90673f7  -
+-o
+buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
+
+blob
+data 322
+#ifndef _MATH_H
+#define _MATH_H 1
+#define __MATH_PRECNAME(name, r) name##f##r
+#define __MATHCALL(function, suffix, args) extern float __MATH_PRECNAME(function, suffix) args;
+#if APP_LEVEL_SEEN >= 2
+extern int __math_level_two;
+#endif
+#ifdef APP_FEATURE
+extern int __math_feature;
+#endif
+#include <bits/mathcalls.h>
+#endif
+
+blob
+data 995
+./program
+# the last line of a linked test names its link
+-std=c17
+-nostdinc
+-isystem
+buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
+-I
+buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers
+-Wall
+-Wextra
+-Wpedantic
+-Werror
+-Wno-unused-command-line-argument
+-c
+a.c
+-E
+-ivfsoverlay
+@SCRATCH@/overlay.yaml
+{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h", "external-contents": @SCRATCH@/0.h"}, {"type": "file", "name": "@CASE@/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h", "external-contents": @SCRATCH@/1.h"}]}44c95bbf7a4b5f1b66a604b8c8c2b6cb9d9ac976f7038c32e756e73d3eee3bb5  -
+bc573a4f32264e6de634d0efb318763bdb4b28dc606813e5867ecaaf1eada480  -
+-o
+buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
+
+blob
+data 62
+__MATHCALL (sin,, (float __x))
+__MATHCALL (cos,, (float __x))
+
+blob
+data 630
+# 1 "a.c"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 411 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "a.c" 2
+
+# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 1
+
+
+
+
+
+
+
+# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h" 1
+# 9 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 2
+typedef struct mbedtls_mpi {
+    signed short private_s;
+    unsigned short private_n;
+} mbedtls_mpi;
+# 3 "a.c" 2
+int f(const mbedtls_mpi *x);
+
+blob
+data 77
+#define private_s s
+#include "mbedtls/bignum.h"
+int f(const mbedtls_mpi *x);
+
+blob
+data 702
+mkdir "$WORK/tmp"
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program -std=c17 -nostdinc -isystem buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -I buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers -Wall -Wextra -Wpedantic -Werror -Wno-unused-command-line-argument -c a.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 500
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+# case test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159 6cce96e83dba9e153113004bd0a6e18999989095
+M 100644 27705a622c534a135f440b9f92505f09decb4367 test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/a.c
+data 39
+#define sinf my_sinf
+#include <math.h>
+
+M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/run
+data 594
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program -E a.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+# case test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160 4c5f48144515319872482f409abbf5c8f24f517d
+M 100644 27705a622c534a135f440b9f92505f09decb4367 test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program
+M 100644 ef614dfb6087a6d9f9a259dbe334dcffafaaabe5 test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/run
+M 100644 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/a.c
+data 39
+#define sinf my_sinf
+#include <math.h>
+
 M 100644 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/programs/44a0fd8521598f7c/exit
 data 2
 1
@@ -551,15 +1138,13 @@ data 672
 -o
 buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/run
-data 500
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161 070a37acb0526191c6f90f1db9b6570143c24e9a
+M 100644 27705a622c534a135f440b9f92505f09decb4367 test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/program
 M 100644 inline test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/a.c
 data 39
 #define sinf my_sinf
@@ -630,6 +1215,13 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162 dc1521e050f692aacb8fabe72a7e87a45f6b94a7
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/program
+M 100644 6080b67cf8875ff95177df644035c848372f9f5c test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/run
 M 100644 inline test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/a.c
 data 195
 #define private_count app_count
@@ -1156,15 +1748,12 @@ extern float cosf (float __x);
 static int app_count;
 int f(void) { return app_count + 2; }
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/run
-data 769
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program -std=c17 -nostdinc -isystem buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -I buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers -Wall -Wextra -Wpedantic -Werror -Wno-unused-command-line-argument -c a.c
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164 159ac58f1a97c5a88de47b278292c2f99bca7711
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100644 ef614dfb6087a6d9f9a259dbe334dcffafaaabe5 test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/run
 M 100644 inline test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/case/a.c
 data 18
 #include <math.h>
@@ -1605,502 +2194,33 @@ extern float cosf (float __x);
 # 2 "a.c" 2
 
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/a.c
-data 77
-#define private_s s
-#include "mbedtls/bignum.h"
-int f(const mbedtls_mpi *x);
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/a.i
-data 14083
-# 1 "a.c"
-# 1 "<built-in>" 1
-# 1 "<built-in>" 3
-#define __llvm__ 1
-#define __clang__ 1
-#define __clang_major__ 22
-#define __clang_minor__ 1
-#define __clang_patchlevel__ 2
-#define __clang_version__ "22.1.2 (1ubuntu1)"
-#define __GNUC__ 4
-#define __GNUC_MINOR__ 2
-#define __GNUC_PATCHLEVEL__ 1
-#define __GXX_ABI_VERSION 1002
-#define __ATOMIC_RELAXED 0
-#define __ATOMIC_CONSUME 1
-#define __ATOMIC_ACQUIRE 2
-#define __ATOMIC_RELEASE 3
-#define __ATOMIC_ACQ_REL 4
-#define __ATOMIC_SEQ_CST 5
-#define __MEMORY_SCOPE_SYSTEM 0
-#define __MEMORY_SCOPE_DEVICE 1
-#define __MEMORY_SCOPE_WRKGRP 2
-#define __MEMORY_SCOPE_WVFRNT 3
-#define __MEMORY_SCOPE_SINGLE 4
-#define __MEMORY_SCOPE_CLUSTR 5
-#define __OPENCL_MEMORY_SCOPE_WORK_ITEM 0
-#define __OPENCL_MEMORY_SCOPE_WORK_GROUP 1
-#define __OPENCL_MEMORY_SCOPE_DEVICE 2
-#define __OPENCL_MEMORY_SCOPE_ALL_SVM_DEVICES 3
-#define __OPENCL_MEMORY_SCOPE_SUB_GROUP 4
-#define __FPCLASS_SNAN 0x0001
-#define __FPCLASS_QNAN 0x0002
-#define __FPCLASS_NEGINF 0x0004
-#define __FPCLASS_NEGNORMAL 0x0008
-#define __FPCLASS_NEGSUBNORMAL 0x0010
-#define __FPCLASS_NEGZERO 0x0020
-#define __FPCLASS_POSZERO 0x0040
-#define __FPCLASS_POSSUBNORMAL 0x0080
-#define __FPCLASS_POSNORMAL 0x0100
-#define __FPCLASS_POSINF 0x0200
-#define __PRAGMA_REDEFINE_EXTNAME 1
-#define __VERSION__ "Ubuntu Clang 22.1.2 (1ubuntu1)"
-#define __STRICT_ANSI__ 1
-#define __OBJC_BOOL_IS_BOOL 0
-#define __CONSTANT_CFSTRINGS__ 1
-#define __clang_literal_encoding__ "UTF-8"
-#define __clang_wide_literal_encoding__ "UTF-32"
-#define __ORDER_LITTLE_ENDIAN__ 1234
-#define __ORDER_BIG_ENDIAN__ 4321
-#define __ORDER_PDP_ENDIAN__ 3412
-#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__
-#define __LITTLE_ENDIAN__ 1
-#define _LP64 1
-#define __LP64__ 1
-#define __CHAR_BIT__ 8
-#define __BOOL_WIDTH__ 1
-#define __SHRT_WIDTH__ 16
-#define __INT_WIDTH__ 32
-#define __LONG_WIDTH__ 64
-#define __LLONG_WIDTH__ 64
-#define __BITINT_MAXWIDTH__ 8388608
-#define __SCHAR_MAX__ 127
-#define __SHRT_MAX__ 32767
-#define __INT_MAX__ 2147483647
-#define __LONG_MAX__ 9223372036854775807L
-#define __LONG_LONG_MAX__ 9223372036854775807LL
-#define __WCHAR_MAX__ 2147483647
-#define __WCHAR_WIDTH__ 32
-#define __WINT_MAX__ 4294967295U
-#define __WINT_WIDTH__ 32
-#define __INTMAX_MAX__ 9223372036854775807L
-#define __INTMAX_WIDTH__ 64
-#define __SIZE_MAX__ 18446744073709551615UL
-#define __SIZE_WIDTH__ 64
-#define __UINTMAX_MAX__ 18446744073709551615UL
-#define __UINTMAX_WIDTH__ 64
-#define __PTRDIFF_MAX__ 9223372036854775807L
-#define __PTRDIFF_WIDTH__ 64
-#define __INTPTR_MAX__ 9223372036854775807L
-#define __INTPTR_WIDTH__ 64
-#define __UINTPTR_MAX__ 18446744073709551615UL
-#define __UINTPTR_WIDTH__ 64
-#define __SIZEOF_DOUBLE__ 8
-#define __SIZEOF_FLOAT__ 4
-#define __SIZEOF_INT__ 4
-#define __SIZEOF_LONG__ 8
-#define __SIZEOF_LONG_DOUBLE__ 16
-#define __SIZEOF_LONG_LONG__ 8
-#define __SIZEOF_POINTER__ 8
-#define __SIZEOF_SHORT__ 2
-#define __SIZEOF_PTRDIFF_T__ 8
-#define __SIZEOF_SIZE_T__ 8
-#define __SIZEOF_WCHAR_T__ 4
-#define __SIZEOF_WINT_T__ 4
-#define __SIZEOF_INT128__ 16
-#define __INTMAX_TYPE__ long int
-#define __INTMAX_FMTd__ "ld"
-#define __INTMAX_FMTi__ "li"
-#define __INTMAX_C_SUFFIX__ L
-#define __INTMAX_C(c) c##L
-#define __UINTMAX_TYPE__ long unsigned int
-#define __UINTMAX_FMTo__ "lo"
-#define __UINTMAX_FMTu__ "lu"
-#define __UINTMAX_FMTx__ "lx"
-#define __UINTMAX_FMTX__ "lX"
-#define __UINTMAX_C_SUFFIX__ UL
-#define __UINTMAX_C(c) c##UL
-#define __PTRDIFF_TYPE__ long int
-#define __PTRDIFF_FMTd__ "ld"
-#define __PTRDIFF_FMTi__ "li"
-#define __INTPTR_TYPE__ long int
-#define __INTPTR_FMTd__ "ld"
-#define __INTPTR_FMTi__ "li"
-#define __SIZE_TYPE__ long unsigned int
-#define __SIZE_FMTo__ "lo"
-#define __SIZE_FMTu__ "lu"
-#define __SIZE_FMTx__ "lx"
-#define __SIZE_FMTX__ "lX"
-#define __WCHAR_TYPE__ int
-#define __WINT_TYPE__ unsigned int
-#define __SIG_ATOMIC_MAX__ 2147483647
-#define __SIG_ATOMIC_WIDTH__ 32
-#define __CHAR16_TYPE__ unsigned short
-#define __CHAR32_TYPE__ unsigned int
-#define __UINTPTR_TYPE__ long unsigned int
-#define __UINTPTR_FMTo__ "lo"
-#define __UINTPTR_FMTu__ "lu"
-#define __UINTPTR_FMTx__ "lx"
-#define __UINTPTR_FMTX__ "lX"
-#define __FLT16_DENORM_MIN__ 5.9604644775390625e-8F16
-#define __FLT16_NORM_MAX__ 6.5504e+4F16
-#define __FLT16_HAS_DENORM__ 1
-#define __FLT16_DIG__ 3
-#define __FLT16_DECIMAL_DIG__ 5
-#define __FLT16_EPSILON__ 9.765625e-4F16
-#define __FLT16_HAS_INFINITY__ 1
-#define __FLT16_HAS_QUIET_NAN__ 1
-#define __FLT16_MANT_DIG__ 11
-#define __FLT16_MAX_10_EXP__ 4
-#define __FLT16_MAX_EXP__ 16
-#define __FLT16_MAX__ 6.5504e+4F16
-#define __FLT16_MIN_10_EXP__ (-4)
-#define __FLT16_MIN_EXP__ (-13)
-#define __FLT16_MIN__ 6.103515625e-5F16
-#define __FLT_DENORM_MIN__ 1.40129846e-45F
-#define __FLT_NORM_MAX__ 3.40282347e+38F
-#define __FLT_HAS_DENORM__ 1
-#define __FLT_DIG__ 6
-#define __FLT_DECIMAL_DIG__ 9
-#define __FLT_EPSILON__ 1.19209290e-7F
-#define __FLT_HAS_INFINITY__ 1
-#define __FLT_HAS_QUIET_NAN__ 1
-#define __FLT_MANT_DIG__ 24
-#define __FLT_MAX_10_EXP__ 38
-#define __FLT_MAX_EXP__ 128
-#define __FLT_MAX__ 3.40282347e+38F
-#define __FLT_MIN_10_EXP__ (-37)
-#define __FLT_MIN_EXP__ (-125)
-#define __FLT_MIN__ 1.17549435e-38F
-#define __DBL_DENORM_MIN__ 4.9406564584124654e-324
-#define __DBL_NORM_MAX__ 1.7976931348623157e+308
-#define __DBL_HAS_DENORM__ 1
-#define __DBL_DIG__ 15
-#define __DBL_DECIMAL_DIG__ 17
-#define __DBL_EPSILON__ 2.2204460492503131e-16
-#define __DBL_HAS_INFINITY__ 1
-#define __DBL_HAS_QUIET_NAN__ 1
-#define __DBL_MANT_DIG__ 53
-#define __DBL_MAX_10_EXP__ 308
-#define __DBL_MAX_EXP__ 1024
-#define __DBL_MAX__ 1.7976931348623157e+308
-#define __DBL_MIN_10_EXP__ (-307)
-#define __DBL_MIN_EXP__ (-1021)
-#define __DBL_MIN__ 2.2250738585072014e-308
-#define __LDBL_DENORM_MIN__ 3.64519953188247460253e-4951L
-#define __LDBL_NORM_MAX__ 1.18973149535723176502e+4932L
-#define __LDBL_HAS_DENORM__ 1
-#define __LDBL_DIG__ 18
-#define __LDBL_DECIMAL_DIG__ 21
-#define __LDBL_EPSILON__ 1.08420217248550443401e-19L
-#define __LDBL_HAS_INFINITY__ 1
-#define __LDBL_HAS_QUIET_NAN__ 1
-#define __LDBL_MANT_DIG__ 64
-#define __LDBL_MAX_10_EXP__ 4932
-#define __LDBL_MAX_EXP__ 16384
-#define __LDBL_MAX__ 1.18973149535723176502e+4932L
-#define __LDBL_MIN_10_EXP__ (-4931)
-#define __LDBL_MIN_EXP__ (-16381)
-#define __LDBL_MIN__ 3.36210314311209350626e-4932L
-#define __POINTER_WIDTH__ 64
-#define __BIGGEST_ALIGNMENT__ 16
-#define __WINT_UNSIGNED__ 1
-#define __INT8_TYPE__ signed char
-#define __INT8_FMTd__ "hhd"
-#define __INT8_FMTi__ "hhi"
-#define __INT8_C_SUFFIX__ 
-#define __INT8_C(c) c
-#define __INT16_TYPE__ short
-#define __INT16_FMTd__ "hd"
-#define __INT16_FMTi__ "hi"
-#define __INT16_C_SUFFIX__ 
-#define __INT16_C(c) c
-#define __INT32_TYPE__ int
-#define __INT32_FMTd__ "d"
-#define __INT32_FMTi__ "i"
-#define __INT32_C_SUFFIX__ 
-#define __INT32_C(c) c
-#define __INT64_TYPE__ long int
-#define __INT64_FMTd__ "ld"
-#define __INT64_FMTi__ "li"
-#define __INT64_C_SUFFIX__ L
-#define __INT64_C(c) c##L
-#define __UINT8_TYPE__ unsigned char
-#define __UINT8_FMTo__ "hho"
-#define __UINT8_FMTu__ "hhu"
-#define __UINT8_FMTx__ "hhx"
-#define __UINT8_FMTX__ "hhX"
-#define __UINT8_C_SUFFIX__ 
-#define __UINT8_C(c) c
-#define __UINT8_MAX__ 255
-#define __INT8_MAX__ 127
-#define __UINT16_TYPE__ unsigned short
-#define __UINT16_FMTo__ "ho"
-#define __UINT16_FMTu__ "hu"
-#define __UINT16_FMTx__ "hx"
-#define __UINT16_FMTX__ "hX"
-#define __UINT16_C_SUFFIX__ 
-#define __UINT16_C(c) c
-#define __UINT16_MAX__ 65535
-#define __INT16_MAX__ 32767
-#define __UINT32_TYPE__ unsigned int
-#define __UINT32_FMTo__ "o"
-#define __UINT32_FMTu__ "u"
-#define __UINT32_FMTx__ "x"
-#define __UINT32_FMTX__ "X"
-#define __UINT32_C_SUFFIX__ U
-#define __UINT32_C(c) c##U
-#define __UINT32_MAX__ 4294967295U
-#define __INT32_MAX__ 2147483647
-#define __UINT64_TYPE__ long unsigned int
-#define __UINT64_FMTo__ "lo"
-#define __UINT64_FMTu__ "lu"
-#define __UINT64_FMTx__ "lx"
-#define __UINT64_FMTX__ "lX"
-#define __UINT64_C_SUFFIX__ UL
-#define __UINT64_C(c) c##UL
-#define __UINT64_MAX__ 18446744073709551615UL
-#define __INT64_MAX__ 9223372036854775807L
-#define __INT_LEAST8_TYPE__ signed char
-#define __INT_LEAST8_MAX__ 127
-#define __INT_LEAST8_WIDTH__ 8
-#define __INT_LEAST8_FMTd__ "hhd"
-#define __INT_LEAST8_FMTi__ "hhi"
-#define __UINT_LEAST8_TYPE__ unsigned char
-#define __UINT_LEAST8_MAX__ 255
-#define __UINT_LEAST8_FMTo__ "hho"
-#define __UINT_LEAST8_FMTu__ "hhu"
-#define __UINT_LEAST8_FMTx__ "hhx"
-#define __UINT_LEAST8_FMTX__ "hhX"
-#define __INT_LEAST16_TYPE__ short
-#define __INT_LEAST16_MAX__ 32767
-#define __INT_LEAST16_WIDTH__ 16
-#define __INT_LEAST16_FMTd__ "hd"
-#define __INT_LEAST16_FMTi__ "hi"
-#define __UINT_LEAST16_TYPE__ unsigned short
-#define __UINT_LEAST16_MAX__ 65535
-#define __UINT_LEAST16_FMTo__ "ho"
-#define __UINT_LEAST16_FMTu__ "hu"
-#define __UINT_LEAST16_FMTx__ "hx"
-#define __UINT_LEAST16_FMTX__ "hX"
-#define __INT_LEAST32_TYPE__ int
-#define __INT_LEAST32_MAX__ 2147483647
-#define __INT_LEAST32_WIDTH__ 32
-#define __INT_LEAST32_FMTd__ "d"
-#define __INT_LEAST32_FMTi__ "i"
-#define __UINT_LEAST32_TYPE__ unsigned int
-#define __UINT_LEAST32_MAX__ 4294967295U
-#define __UINT_LEAST32_FMTo__ "o"
-#define __UINT_LEAST32_FMTu__ "u"
-#define __UINT_LEAST32_FMTx__ "x"
-#define __UINT_LEAST32_FMTX__ "X"
-#define __INT_LEAST64_TYPE__ long int
-#define __INT_LEAST64_MAX__ 9223372036854775807L
-#define __INT_LEAST64_WIDTH__ 64
-#define __INT_LEAST64_FMTd__ "ld"
-#define __INT_LEAST64_FMTi__ "li"
-#define __UINT_LEAST64_TYPE__ long unsigned int
-#define __UINT_LEAST64_MAX__ 18446744073709551615UL
-#define __UINT_LEAST64_FMTo__ "lo"
-#define __UINT_LEAST64_FMTu__ "lu"
-#define __UINT_LEAST64_FMTx__ "lx"
-#define __UINT_LEAST64_FMTX__ "lX"
-#define __INT_FAST8_TYPE__ signed char
-#define __INT_FAST8_MAX__ 127
-#define __INT_FAST8_WIDTH__ 8
-#define __INT_FAST8_FMTd__ "hhd"
-#define __INT_FAST8_FMTi__ "hhi"
-#define __UINT_FAST8_TYPE__ unsigned char
-#define __UINT_FAST8_MAX__ 255
-#define __UINT_FAST8_FMTo__ "hho"
-#define __UINT_FAST8_FMTu__ "hhu"
-#define __UINT_FAST8_FMTx__ "hhx"
-#define __UINT_FAST8_FMTX__ "hhX"
-#define __INT_FAST16_TYPE__ short
-#define __INT_FAST16_MAX__ 32767
-#define __INT_FAST16_WIDTH__ 16
-#define __INT_FAST16_FMTd__ "hd"
-#define __INT_FAST16_FMTi__ "hi"
-#define __UINT_FAST16_TYPE__ unsigned short
-#define __UINT_FAST16_MAX__ 65535
-#define __UINT_FAST16_FMTo__ "ho"
-#define __UINT_FAST16_FMTu__ "hu"
-#define __UINT_FAST16_FMTx__ "hx"
-#define __UINT_FAST16_FMTX__ "hX"
-#define __INT_FAST32_TYPE__ int
-#define __INT_FAST32_MAX__ 2147483647
-#define __INT_FAST32_WIDTH__ 32
-#define __INT_FAST32_FMTd__ "d"
-#define __INT_FAST32_FMTi__ "i"
-#define __UINT_FAST32_TYPE__ unsigned int
-#define __UINT_FAST32_MAX__ 4294967295U
-#define __UINT_FAST32_FMTo__ "o"
-#define __UINT_FAST32_FMTu__ "u"
-#define __UINT_FAST32_FMTx__ "x"
-#define __UINT_FAST32_FMTX__ "X"
-#define __INT_FAST64_TYPE__ long int
-#define __INT_FAST64_MAX__ 9223372036854775807L
-#define __INT_FAST64_WIDTH__ 64
-#define __INT_FAST64_FMTd__ "ld"
-#define __INT_FAST64_FMTi__ "li"
-#define __UINT_FAST64_TYPE__ long unsigned int
-#define __UINT_FAST64_MAX__ 18446744073709551615UL
-#define __UINT_FAST64_FMTo__ "lo"
-#define __UINT_FAST64_FMTu__ "lu"
-#define __UINT_FAST64_FMTx__ "lx"
-#define __UINT_FAST64_FMTX__ "lX"
-#define __USER_LABEL_PREFIX__ 
-#define __FINITE_MATH_ONLY__ 0
-#define __GNUC_STDC_INLINE__ 1
-#define __GCC_ATOMIC_TEST_AND_SET_TRUEVAL 1
-#define __GCC_DESTRUCTIVE_SIZE 64
-#define __GCC_CONSTRUCTIVE_SIZE 64
-
-
-#define __CLANG_ATOMIC_BOOL_LOCK_FREE 2
-#define __CLANG_ATOMIC_CHAR_LOCK_FREE 2
-#define __CLANG_ATOMIC_CHAR16_T_LOCK_FREE 2
-#define __CLANG_ATOMIC_CHAR32_T_LOCK_FREE 2
-#define __CLANG_ATOMIC_WCHAR_T_LOCK_FREE 2
-#define __CLANG_ATOMIC_SHORT_LOCK_FREE 2
-#define __CLANG_ATOMIC_INT_LOCK_FREE 2
-#define __CLANG_ATOMIC_LONG_LOCK_FREE 2
-#define __CLANG_ATOMIC_LLONG_LOCK_FREE 2
-#define __CLANG_ATOMIC_POINTER_LOCK_FREE 2
-#define __GCC_ATOMIC_BOOL_LOCK_FREE 2
-#define __GCC_ATOMIC_CHAR_LOCK_FREE 2
-#define __GCC_ATOMIC_CHAR16_T_LOCK_FREE 2
-#define __GCC_ATOMIC_CHAR32_T_LOCK_FREE 2
-#define __GCC_ATOMIC_WCHAR_T_LOCK_FREE 2
-#define __GCC_ATOMIC_SHORT_LOCK_FREE 2
-#define __GCC_ATOMIC_INT_LOCK_FREE 2
-#define __GCC_ATOMIC_LONG_LOCK_FREE 2
-#define __GCC_ATOMIC_LLONG_LOCK_FREE 2
-#define __GCC_ATOMIC_POINTER_LOCK_FREE 2
-#define __NO_INLINE__ 1
-#define __PIC__ 2
-#define __pic__ 2
-#define __PIE__ 2
-#define __pie__ 2
-#define __FLT_RADIX__ 2
-#define __DECIMAL_DIG__ __LDBL_DECIMAL_DIG__
-#define __ELF__ 1
-#define __GCC_HAVE_DWARF2_CFI_ASM 1
-#define __GCC_ASM_FLAG_OUTPUTS__ 1
-#define __code_model_small__ 1
-#define __amd64__ 1
-#define __amd64 1
-#define __x86_64 1
-#define __x86_64__ 1
-#define __SEG_GS 1
-#define __SEG_FS 1
-#define __seg_gs __attribute__((address_space(256)))
-#define __seg_fs __attribute__((address_space(257)))
-#define __k8 1
-#define __k8__ 1
-#define __tune_k8__ 1
-#define __REGISTER_PREFIX__ 
-#define __NO_MATH_INLINES 1
-#define __FXSR__ 1
-#define __SSE2__ 1
-#define __SSE2_MATH__ 1
-#define __SSE__ 1
-#define __SSE_MATH__ 1
-#define __MMX__ 1
-#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_1 1
-#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_2 1
-#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_4 1
-#define __GCC_HAVE_SYNC_COMPARE_AND_SWAP_8 1
-#define __SIZEOF_FLOAT128__ 16
-#define __unix 1
-#define __unix__ 1
-#define __linux 1
-#define __linux__ 1
-#define __gnu_linux__ 1
-#define __FLOAT128__ 1
-#define __STDC__ 1
-#define __STDC_HOSTED__ 1
-#define __STDC_VERSION__ 201710L
-#define __STDC_UTF_16__ 1
-#define __STDC_UTF_32__ 1
-#define __STDC_EMBED_NOT_FOUND__ 0
-#define __STDC_EMBED_FOUND__ 1
-#define __STDC_EMBED_EMPTY__ 2
-# 1 "<command line>" 1
-# 1 "<built-in>" 2
-# 1 "a.c" 2
-#define private_s s
-# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 1
-
-#define MBEDTLS_BIGNUM_H 
-# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h" 1
-
-#define MBEDTLS_PRIVATE_ACCESS_H 
-#define MBEDTLS_PRIVATE(member) private_##member
-# 4 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 2
-typedef struct mbedtls_mpi {
-    signed short s;
-    unsigned short private_n;
-} mbedtls_mpi;
-# 3 "a.c" 2
-int f(const mbedtls_mpi *x);
-
+# case test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165 178fb7a0835f8b02299044cdcdbd8f71ce05e963
+M 100644 a6fd38742e87b292fc51cf90f84d0bca8df641f3 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/a.c
+M 100644 2f7b1dfcbe50565c2eda0e3f781f3be686b3f152 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/program
+M 100644 8809c95e1bc8c2c7036fa46cf58fbf037789d564 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/programs/8b1e94d950377376/question
+M 100644 a6703bc3babcbfbb9792274d3a045e5df649ad1c test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/programs/8b1e94d950377376/wrote
+M 100644 6080b67cf8875ff95177df644035c848372f9f5c test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/run
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/programs/8b1e94d950377376/exit
 data 2
 0
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/programs/8b1e94d950377376/question
-data 995
-./program
-# the last line of a linked test names its link
--std=c17
--nostdinc
--isystem
-buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
--I
-buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers
--Wall
--Wextra
--Wpedantic
--Werror
--Wno-unused-command-line-argument
--c
-a.c
--E
--ivfsoverlay
-@SCRATCH@/overlay.yaml
-{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h", "external-contents": @SCRATCH@/0.h"}, {"type": "file", "name": "@CASE@/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h", "external-contents": @SCRATCH@/1.h"}]}44c95bbf7a4b5f1b66a604b8c8c2b6cb9d9ac976f7038c32e756e73d3eee3bb5  -
-bc573a4f32264e6de634d0efb318763bdb4b28dc606813e5867ecaaf1eada480  -
--o
-buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/programs/8b1e94d950377376/wrote
-data 630
-# 1 "a.c"
-# 1 "<built-in>" 1
-# 1 "<built-in>" 3
-# 411 "<built-in>" 3
-# 1 "<command line>" 1
-# 1 "<built-in>" 2
-# 1 "a.c" 2
-
-# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 1
-
-
-
-
-
-
-
-# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h" 1
-# 9 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 2
-typedef struct mbedtls_mpi {
-    signed short private_s;
-    unsigned short private_n;
-} mbedtls_mpi;
-# 3 "a.c" 2
-int f(const mbedtls_mpi *x);
-
+# case test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167 5bac7cbd2f6b1b00a975f50420e2d66acd8ce4c8
+M 100644 a6fd38742e87b292fc51cf90f84d0bca8df641f3 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/a.c
+M 100644 2f7b1dfcbe50565c2eda0e3f781f3be686b3f152 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100644 a6703bc3babcbfbb9792274d3a045e5df649ad1c test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/program
+M 100644 8809c95e1bc8c2c7036fa46cf58fbf037789d564 test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/programs/8b1e94d950377376/question
+M 100644 a6703bc3babcbfbb9792274d3a045e5df649ad1c test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/programs/8b1e94d950377376/wrote
+M 100644 aac7d17ad80b743d9aacfdb64bc9a5ae6a0cd4de test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/run
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/facts.json
 data 335
 {"deps":[],"kind":"c_binary","label":"//app:app","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["main"],"guards":[],"identifiers":[{"file":"a.c","gate":false,"line":1,"name":"#define private_s"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
@@ -2110,67 +2230,40 @@ data 32
 #!/bin/sh
 printf 'main T 0 0\n'
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/run
-data 702
-mkdir "$WORK/tmp"
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root . --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -- ./program -std=c17 -nostdinc -isystem buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include -I buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers -Wall -Wextra -Wpedantic -Werror -Wno-unused-command-line-argument -c a.c
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
+M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/programs/8b1e94d950377376/exit
+data 2
+0
+
+# case test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169 89cd86f4e70461ceb873af83bd43e1e159aabc48
+M 100644 27705a622c534a135f440b9f92505f09decb4367 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/program
+M 100644 6978f2906a1760a997bfb229782c0856f24c2a6c test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/programs/5d72f8f7780722c3/question
+M 100644 3745e2661f84d1bec9ec01fb91dbbb1454af6e58 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/programs/5d72f8f7780722c3/wrote
+M 100644 6080b67cf8875ff95177df644035c848372f9f5c test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/run
+M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/a.c
+data 39
+#define sinf my_sinf
+#include <math.h>
 
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/programs/5d72f8f7780722c3/exit
 data 2
 0
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/programs/5d72f8f7780722c3/question
-data 941
-./program
-# the last line of a linked test names its link
--std=c17
--nostdinc
--isystem
-buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
--I
-buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers
--Wall
--Wextra
--Wpedantic
--Werror
--Wno-unused-command-line-argument
--c
-a.c
--E
--ivfsoverlay
-@SCRATCH@/overlay.yaml
-{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h", "external-contents": @SCRATCH@/0.h"}, {"type": "file", "name": "@CASE@/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h", "external-contents": @SCRATCH@/1.h"}]}8680a5d866ac5c6fe71d131e36a633ad8d5db607823a6580a0a539c3d4456806  -
-72262a26f6a0d83281e9bd3c63ab58a08cfdfa4bade40cb5eeaef15fa90673f7  -
--o
-buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
-
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/programs/5d72f8f7780722c3/wrote
-data 574
-# 1 "a.c"
-# 1 "<built-in>" 1
-# 1 "<built-in>" 3
-# 411 "<built-in>" 3
-# 1 "<command line>" 1
-# 1 "<built-in>" 2
-# 1 "a.c" 2
-
-# 1 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 1 3
-# 16 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 3
-# 1 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h" 1 3
-
-
-
-
-
-extern float sinf (float __x);
-extern float cosf (float __x);
-# 17 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 2 3
-# 3 "a.c" 2
-
-
+# case test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171 de7d28dcbf71fe5e66c50e74b4db478bc7dcd6bb
+M 100644 27705a622c534a135f440b9f92505f09decb4367 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100644 3745e2661f84d1bec9ec01fb91dbbb1454af6e58 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/program
+M 100644 6978f2906a1760a997bfb229782c0856f24c2a6c test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/programs/5d72f8f7780722c3/question
+M 100644 3745e2661f84d1bec9ec01fb91dbbb1454af6e58 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/programs/5d72f8f7780722c3/wrote
+M 100644 aac7d17ad80b743d9aacfdb64bc9a5ae6a0cd4de test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/run
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/a.c
 data 39
 #define sinf my_sinf
@@ -2184,6 +2277,22 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.
 data 32
 #!/bin/sh
 printf 'main T 0 0\n'
+
+M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/programs/5d72f8f7780722c3/exit
+data 2
+0
+
+# case test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173 440b3c0fdf39cabd559a58beaaa88e0b19a83b61
+M 100644 27705a622c534a135f440b9f92505f09decb4367 test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case/a.i
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case/program
+M 100644 inline test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case/a.c
+data 39
+#define sinf my_sinf
+#include <math.h>
 
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/programs/3f9ee98d4baadf68/exit
 data 2
@@ -2218,6 +2327,13 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174 7914f90bb894560b46e4f631060d47c4e7053f98
+M 100644 6387fca7640d0ce373b268995fbebd95f939d77b test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h
+M 100644 4c816b680bff4ffcdf9ecd7794fe66f1d4969a0a test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h
+M 100644 9958bedcc6e3b42f902c05e15969bf8e7f6bb654 test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h
+M 100644 6f867c5a0c72b4834541050719a50372e2c0fdf5 test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/program
+M 100644 6080b67cf8875ff95177df644035c848372f9f5c test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/run
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/a.c
 data 84
 #define APP_LEVEL_SEEN 2
@@ -2720,41 +2836,11 @@ extern float cosf (float __x);
 # 5 "a.c" 2
 
 
-C "test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/a.i" test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/a.i
-C "test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/gate" test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art/gate
-C "test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h
-C "test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/a.i" test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/a.i
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out" test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/buck-out
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program" test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/program
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out" test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/buck-out
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program" test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/program
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out" test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/case/buck-out
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/run" test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/run
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/buck-out
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/program
-C "test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/run" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/run
-C "test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/a.c" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/a.c
-C "test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/a.i" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/a.i
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/art
-C "test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/programs/8b1e94d950377376/wrote" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/case/program
-C "test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/programs" test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/programs
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case
-C "test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/run" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/run
-C "test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/case/a.i" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/a.i
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out/v2/art" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/buck-out/v2/art
-C "test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/programs/5d72f8f7780722c3/wrote" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/case/program
-C "test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/programs" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/programs
-C "test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/run" test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/run
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case" test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/case
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/buck-out" test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/buck-out
-C "test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/case/program" test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/program
-C "test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/run" test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159 cab1ac71e5ad4c1a619ed3343c7d52a7d84f8c1d
 M 100644 inline test_macro_pasted_names.SecondRun.test_a_header_that_is_no_input_fails_the_action.159/exit
 data 2
 1
@@ -2769,6 +2855,8 @@ d case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/
 d case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
 d work/tmp
 
+# case test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160 863e0deada26c7d864506fb897eba84b0bf96844
+M 100644 447022c90b0b1737c78cc7c0ac66202e0372ed85 test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/unseen
 M 100644 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/exit
 data 2
 1
@@ -2778,11 +2866,7 @@ data 128
 facts_inert: the second preprocessor run of buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i failed (exit 1):
 
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_a_run_the_compiler_refuses_fails_the_action.160/unseen
-data 76
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
-d work/tmp
-
+# case test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161 17c2d4ced346cbdbdfc35bf123d545a14fbcfbf2
 M 100644 inline test_macro_pasted_names.SecondRun.test_another_units_command_fails_the_action.161/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 data 573
 # 1 "b.c"
@@ -2818,6 +2902,7 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_another_units_command_fai
 data 11
 d work/tmp
 
+# case test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162 522e0ab01dfcdfbf3fee1280299d76c770768fa9
 M 100644 inline test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_and_the_products_own_text.162/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 data 1315
 # 1 "a.c"
@@ -2858,6 +2943,7 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_green_an_unrelated_name_a
 data 11
 d work/tmp
 
+# case test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164 810f51cc68ce21236a9c2b00cd2cbe3ec1a0133c
 M 100644 inline test_macro_pasted_names.SecondRun.test_no_product_macro_no_second_compile.164/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 data 0
 
@@ -2869,33 +2955,8 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_no_product_macro_no_secon
 data 11
 d work/tmp
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
-data 630
-# 1 "a.c"
-# 1 "<built-in>" 1
-# 1 "<built-in>" 3
-# 411 "<built-in>" 3
-# 1 "<command line>" 1
-# 1 "<built-in>" 2
-# 1 "a.c" 2
-
-# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 1
-
-
-
-
-
-
-
-# 1 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/private_access.h" 1
-# 9 "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/0123456789abcdef/buck-headers/mbedtls/bignum.h" 2
-typedef struct mbedtls_mpi {
-    signed short private_s;
-    unsigned short private_n;
-} mbedtls_mpi;
-# 3 "a.c" 2
-int f(const mbedtls_mpi *x);
-
+# case test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165 a2ccfe6821863900b157031070524a618e734c81
+M 100644 a6703bc3babcbfbb9792274d3a045e5df649ad1c test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.165/exit
 data 2
 0
@@ -2904,6 +2965,7 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_membe
 data 11
 d work/tmp
 
+# case test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167 a9eb76be483cce1c8befa75654fae2a0156d9e22
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_member.167/exit
 data 2
 0
@@ -2912,30 +2974,8 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_the_mbedtls_private_membe
 data 11
 d work/tmp
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
-data 574
-# 1 "a.c"
-# 1 "<built-in>" 1
-# 1 "<built-in>" 3
-# 411 "<built-in>" 3
-# 1 "<command line>" 1
-# 1 "<built-in>" 2
-# 1 "a.c" 2
-
-# 1 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 1 3
-# 16 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 3
-# 1 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/mathcalls.h" 1 3
-
-
-
-
-
-extern float sinf (float __x);
-extern float cosf (float __x);
-# 17 "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/math.h" 2 3
-# 3 "a.c" 2
-
-
+# case test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169 4afcf8335b0781c4053469a20b94a41893905a4f
+M 100644 3745e2661f84d1bec9ec01fb91dbbb1454af6e58 test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.169/exit
 data 2
 0
@@ -2944,6 +2984,7 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.
 data 11
 d work/tmp
 
+# case test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171 74e6455201d74b2093f30f04511c3bf841814f3f
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.171/exit
 data 2
 0
@@ -2952,6 +2993,8 @@ M 100644 inline test_macro_pasted_names.SecondRun.test_the_pasted_math_function.
 data 11
 d work/tmp
 
+# case test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173 c9273c44791cd75d47a429c94cd929b290ba4bea
+M 100644 447022c90b0b1737c78cc7c0ac66202e0372ed85 test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/unseen
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/exit
 data 2
 1
@@ -2961,11 +3004,7 @@ data 260
 facts_inert: the second preprocessor run of buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i failed (exit 3):
 -Werror -E -ivfsoverlay @CASE@/.tmp/inert-hf1_50b5/overlay.yaml -o buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 
-M 100644 inline test_macro_pasted_names.SecondRun.test_the_second_run_keeps_the_compiles_warnings.173/unseen
-data 76
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
-d work/tmp
-
+# case test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174 c950e1d0b32f828ee2b7deddc396dff41783486e
 M 100644 inline test_macro_pasted_names.SecondRun.test_the_second_run_reads_the_same_files_and_keeps_constants_and_features.174/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert/a.c.o.i
 data 729
 # 1 "a.c"
@@ -3002,3 +3041,4 @@ data 11
 d work/tmp
 
 done
+# end scan/unit-facts_inert.cases

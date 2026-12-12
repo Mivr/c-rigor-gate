@@ -1,7 +1,76 @@
 feature done
+# cases tool/weakened.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 123
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bg\n"
+
+msgid "a"
+msgstr ""
+
+msgid "x"
+msgstr ""
+
+
+blob
+data 344
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/art/root/0123456789abcdef/p/__m__/gen
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_gen" --src src.c --out buck-out/v2/art/root/0123456789abcdef/p/__m__/gen/src.c.json --cscan unread --product-cell root --product-root . --ast ast.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 123
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bg\n"
+
+msgid "y"
+msgstr ""
+
+msgid "a"
+msgstr ""
+
+
+blob
+data 125
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bg\n"
+
+msgid "y"
+msgstr "3"
+
+msgid "a"
+msgstr "1"
+
+
+blob
+data 125
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bg\n"
+
+msgid "a"
+msgstr "1"
+
+msgid "x"
+msgstr "2"
+
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case gen-comment-that-starts-with-a-slash a4f942cce5a1df9d9a9523a11a3793306130e662
+M 100644 0b0925eeb661704d8da848c0919b69162fe345c0 gen-comment-that-starts-with-a-slash/run
 M 100644 inline gen-comment-that-starts-with-a-slash/case/ast.json
 data 8663
 {
@@ -358,15 +427,8 @@ int twice(int x)
     /*/ a comment */ return x * 2;
 }
 
-M 100644 inline gen-comment-that-starts-with-a-slash/run
-data 344
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/art/root/0123456789abcdef/p/__m__/gen
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_gen" --src src.c --out buck-out/v2/art/root/0123456789abcdef/p/__m__/gen/src.c.json --cscan unread --product-cell root --product-root . --ast ast.json
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case gen-typedef-named-like-a-qualifier d43c9a226cd73413e03444d4c32f85e7df13579a
+M 100644 0b0925eeb661704d8da848c0919b69162fe345c0 gen-typedef-named-like-a-qualifier/run
 M 100644 inline gen-typedef-named-like-a-qualifier/case/ast.json
 data 15663
 {
@@ -948,6 +1010,8 @@ data 100
 typedef struct { int value; } constant;
 constant twice(int x) { constant r = { x * 2 }; return r; }
 
+# case gen-utf8-typedef-return f8b4b7ead0667b7e26dfa23b7f6b9392ebbab5b4
+M 100644 0b0925eeb661704d8da848c0919b69162fe345c0 gen-utf8-typedef-return/run
 M 100644 inline gen-utf8-typedef-return/case/ast.json
 data 15676
 {
@@ -1529,62 +1593,11 @@ data 103
 typedef struct { int value; } résultat;
 résultat twice(int x) { résultat r = { x * 2 }; return r; }
 
-M 100644 inline po-first-option/case/bg0/p0.bg.po
-data 125
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language: bg\n"
-
-msgid "a"
-msgstr "1"
-
-msgid "x"
-msgstr "2"
-
-
-M 100644 inline po-first-option/case/bg1/p1.bg.po
-data 125
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language: bg\n"
-
-msgid "y"
-msgstr "3"
-
-msgid "a"
-msgstr "1"
-
-
-M 100644 inline po-first-option/case/pot0/p0.pot
-data 123
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language: bg\n"
-
-msgid "a"
-msgstr ""
-
-msgid "x"
-msgstr ""
-
-
-M 100644 inline po-first-option/case/pot1/p1.pot
-data 123
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language: bg\n"
-
-msgid "y"
-msgstr ""
-
-msgid "a"
-msgstr ""
-
-
+# case po-first-option 8ca6741e542413df02096e4df163b4675f70e8df
+M 100644 3d1e2aa1a748ec8d3674514956b3b8a52597d844 po-first-option/case/bg0/p0.bg.po
+M 100644 3952daae4570978ffc6b70631485edeb0d4b8363 po-first-option/case/bg1/p1.bg.po
+M 100644 0a075d4cf33481fd7428086fc2ab5304cf0c370c po-first-option/case/pot0/p0.pot
+M 100644 2926d0704f5c5b98139e501165b37bee92621ed7 po-first-option/case/pot1/p1.pot
 M 100644 inline po-first-option/run
 data 422
 mkdir "$WORK/tmp"
@@ -1595,6 +1608,11 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case po-language-short-of-a-file 1115d35174ff862ec07800d6cdc0bdf6f6c0b734
+M 100644 3d1e2aa1a748ec8d3674514956b3b8a52597d844 po-language-short-of-a-file/case/bg0/p0.bg.po
+M 100644 3952daae4570978ffc6b70631485edeb0d4b8363 po-language-short-of-a-file/case/bg1/p1.bg.po
+M 100644 0a075d4cf33481fd7428086fc2ab5304cf0c370c po-language-short-of-a-file/case/pot0/p0.pot
+M 100644 2926d0704f5c5b98139e501165b37bee92621ed7 po-language-short-of-a-file/case/pot1/p1.pot
 M 100644 inline po-language-short-of-a-file/run
 data 401
 mkdir "$WORK/tmp"
@@ -1605,6 +1623,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case run-test-not-executable 5336d343c17b9154b2fcd962ffc8051de5faec08
 M 100755 inline run-test-not-executable/case/bin
 data 26
 #!/bin/sh
@@ -1662,13 +1681,11 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
-C "gen-comment-that-starts-with-a-slash/run" gen-typedef-named-like-a-qualifier/run
-C "gen-comment-that-starts-with-a-slash/run" gen-utf8-typedef-return/run
-C "po-first-option/case" po-language-short-of-a-file/case
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case gen-comment-that-starts-with-a-slash 5ab0f32a7f88878d7298d3630f7a5e022f8e48cf
 M 100644 inline gen-comment-that-starts-with-a-slash/case/buck-out/v2/art/root/0123456789abcdef/p/__m__/gen/src.c.json
 data 933
 {"definitions":1,"file":"src.c","functions":[{"line":1,"name":"twice"}],"hidden":[],"mutants":[{"begin_offset":17,"end_offset":55,"file":"src.c","function":"twice","id":"7949c45a5356b3bb","line":2,"operator":"function-body","original":"{\n    /*/ a comment */ return x * 2;\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":47,"end_offset":52,"file":"src.c","function":"twice","id":"a8e358faa250f407","line":3,"operator":"return-value","original":"x * 2","replacement":"((void)(x * 2), (int)0)"},{"begin_offset":49,"end_offset":50,"file":"src.c","function":"twice","id":"afc311e46e8d8c38","line":3,"operator":"arithmetic","original":"*","replacement":"/"},{"begin_offset":51,"end_offset":52,"file":"src.c","function":"twice","id":"bf842be5475d8857","line":3,"operator":"integer-literal","original":"2","replacement":"3"}],"schema":1,"sha256":"bf42d896705ebfd5cc323993ec003a5b3536a15836bf860d5f960af0e92b5f32","skipped":[]}
@@ -1681,6 +1698,7 @@ M 100644 inline gen-comment-that-starts-with-a-slash/unseen
 data 11
 d work/tmp
 
+# case gen-typedef-named-like-a-qualifier 4b1569ce4346fc0c58e29eb52d020e9b67058c67
 M 100644 inline gen-typedef-named-like-a-qualifier/case/buck-out/v2/art/root/0123456789abcdef/p/__m__/gen/src.c.json
 data 941
 {"definitions":1,"file":"src.c","functions":[{"line":2,"name":"twice"}],"hidden":[],"mutants":[{"begin_offset":62,"end_offset":99,"file":"src.c","function":"twice","id":"1b337a1c0a6a550e","line":2,"operator":"function-body","original":"{ constant r = { x * 2 }; return r; }","replacement":"{ (void)x; return (constant){0}; }"},{"begin_offset":81,"end_offset":82,"file":"src.c","function":"twice","id":"de05f5b5863c486e","line":2,"operator":"arithmetic","original":"*","replacement":"/"},{"begin_offset":83,"end_offset":84,"file":"src.c","function":"twice","id":"0ad797175f4849e3","line":2,"operator":"integer-literal","original":"2","replacement":"3"},{"begin_offset":95,"end_offset":96,"file":"src.c","function":"twice","id":"64af8ff199dbbd8e","line":2,"operator":"return-value","original":"r","replacement":"((void)(r), (constant){0})"}],"schema":1,"sha256":"2803edc1bdf1794f43d3f49615b6427806a39a32592877e0c5213a17fc424bc4","skipped":[]}
@@ -1693,6 +1711,7 @@ M 100644 inline gen-typedef-named-like-a-qualifier/unseen
 data 11
 d work/tmp
 
+# case gen-utf8-typedef-return 086c5217f61885c44cca4469714678364236068f
 M 100644 inline gen-utf8-typedef-return/case/buck-out/v2/art/root/0123456789abcdef/p/__m__/gen/src.c.json
 data 963
 {"definitions":1,"file":"src.c","functions":[{"line":2,"name":"twice"}],"hidden":[],"mutants":[{"begin_offset":64,"end_offset":102,"file":"src.c","function":"twice","id":"ea9a24ba7b95735a","line":2,"operator":"function-body","original":"{ r\u00c3\u00a9sultat r = { x * 2 }; return r; }","replacement":"{ (void)x; return (r\u00e9sultat){0}; }"},{"begin_offset":84,"end_offset":85,"file":"src.c","function":"twice","id":"1e148219d6eb3356","line":2,"operator":"arithmetic","original":"*","replacement":"/"},{"begin_offset":86,"end_offset":87,"file":"src.c","function":"twice","id":"bdaea80ec7309b3f","line":2,"operator":"integer-literal","original":"2","replacement":"3"},{"begin_offset":98,"end_offset":99,"file":"src.c","function":"twice","id":"5755b26c633b0c97","line":2,"operator":"return-value","original":"r","replacement":"((void)(r), (r\u00e9sultat){0})"}],"schema":1,"sha256":"1d3b1c5a7891002f0d4ec05d0b09fac65d227f9879402f2416907bbeb0b6bf14","skipped":[]}
@@ -1705,6 +1724,7 @@ M 100644 inline gen-utf8-typedef-return/unseen
 data 11
 d work/tmp
 
+# case po-first-option 50ff2d939ebfd3079f4518dff9b3a05ee67fcb36
 M 100644 inline po-first-option/case/o.c
 data 739
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
@@ -1764,6 +1784,7 @@ M 100644 inline po-first-option/unseen
 data 11
 d work/tmp
 
+# case po-language-short-of-a-file accec713863347f807e0de1e2241efd4e93bdcfe
 M 100644 inline po-language-short-of-a-file/exit
 data 2
 1
@@ -1776,6 +1797,7 @@ M 100644 inline po-language-short-of-a-file/unseen
 data 11
 d work/tmp
 
+# case run-test-not-executable b6ecec35f0b2074d09538f7b47c561cf67835d7f
 M 100644 inline run-test-not-executable/exit
 data 2
 1
@@ -1789,3 +1811,4 @@ data 11
 d work/tmp
 
 done
+# end tool/weakened.cases

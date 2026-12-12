@@ -1,7 +1,10 @@
 feature done
+# cases scan/action-facts_modes.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case aa919e672ef7 9dff6786d71ed0b0bbf21839076fe929fcfe71f7
 M 100644 inline aa919e672ef7/case/buck-out/v2/art/product/2026cf511efebfd3/core/__uio_test__/__preprocessed__/uio_test.c.i
 data 500852
 # 1 "product/core/uio_test.c"
@@ -18309,6 +18312,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case b0bbcc6faedd e29bdee172f34bb8950f310d34d6f1b5b5b8d99b
 M 100644 inline b0bbcc6faedd/case/buck-out/v2/art/product/2026cf511efebfd3/calc/__calc_test__/__preprocessed__/calc_test.c.i
 data 46501
 # 1 "product/calc/calc_test.c"
@@ -19911,6 +19915,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case b77c4cd30466 c018e7b3fc4e01e0c13c5205ac22eea19217f9fd
 M 100644 inline b77c4cd30466/case/buck-out/v2/art/product/2026cf511efebfd3/chain/__chain_test__/__preprocessed__/chain_test.c.i
 data 45755
 # 1 "product/chain/chain_test.c"
@@ -21495,6 +21500,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case bbf0d9ce70a2 1e374291e7f0947d7a21180a18065f9336095655
 M 100644 inline bbf0d9ce70a2/case/buck-out/v2/art/product/2026cf511efebfd3/oraclew/__replay__/__preprocessed__/replay.c.i
 data 85765
 # 1 "product/oraclew/replay.c"
@@ -24507,6 +24513,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case bc45cf913149 cf4396b0eb20c905959c658ff394892971fed3ef
 M 100644 inline bc45cf913149/case/buck-out/v2/art/product/fdbff84394219c0a/wire/__wire__/__preprocessed__/wire.c.i
 data 51859
 # 1 "product/wire/wire.c"
@@ -26420,6 +26427,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case c585a9ccbbfe eee2506c303d73348a72aee23a3005ca99355f71
 M 100644 inline c585a9ccbbfe/case/buck-out/v2/art/product/fdbff84394219c0a/core/__tpm_test__/__preprocessed__/tpm_test.c.i
 data 46436
 # 1 "product/core/tpm_test.c"
@@ -28024,6 +28032,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case ca20eb785bc7 00a7e81b9f3f67cc17554bb5be001dcff560aff6
 M 100644 inline ca20eb785bc7/case/buck-out/v2/art/product/2026cf511efebfd3/parse/__parse_test__/__preprocessed__/parse_test.c.i
 data 47261
 # 1 "product/parse/parse_test.c"
@@ -29633,6 +29642,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case cb86cc70c6ab 7091e87e48b44dbf8ec3ce155df1b5c85ba95dc5
 M 100644 inline cb86cc70c6ab/case/buck-out/v2/art/product/fdbff84394219c0a/core/__core_test__/__preprocessed__/core_test.c.i
 data 45729
 # 1 "product/core/core_test.c"
@@ -31201,6 +31211,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case d59e566efc33 47a6345b1ca56be5b93877fbadab230b225c86f6
 M 100644 inline d59e566efc33/case/buck-out/v2/art/product/fdbff84394219c0a/cmd/__cmd_test__/__preprocessed__/cmd_test.c.i
 data 46006
 # 1 "product/cmd/cmd_test.c"
@@ -32780,6 +32791,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case e8772a9bb5db b59ba490886e13a5fe01b270678a16878d6bc309
 M 100644 inline e8772a9bb5db/case/buck-out/v2/art/product/e2375fbe4e23c7fb/util/__util_test__/__preprocessed__/util_test.c.i
 data 65474
 # 1 "product/util/util_test.c"
@@ -35071,6 +35083,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case eba9d7de9133 2ac9110d8c6aafb14d8cb27b8aac50d89050bc0f
 M 100644 inline eba9d7de9133/case/buck-out/v2/art/product/2026cf511efebfd3/core/__core__/__preprocessed__/core.c.i
 data 38567
 # 1 "product/core/core.c"
@@ -36466,6 +36479,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case fb49ec353299 5f1042da83f7a0ad99995ef48eb6853ac543782b
 M 100644 inline fb49ec353299/case/buck-out/v2/art/product/2026cf511efebfd3/simw/__sim__facts_unit__/__preprocessed__/world.c.i
 data 48134
 # 1 "product/simw/world.c"
@@ -38216,6 +38230,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case fb783b776a5f 48f33dac171ca2e61b47544bc452cc6a78adfeee
 M 100644 inline fb783b776a5f/case/buck-out/v2/art/product/e2375fbe4e23c7fb/cat/__catalog_test__/__preprocessed__/catalog_test.c.i
 data 48304
 # 1 "product/cat/catalog_test.c"
@@ -39849,6 +39864,7 @@ commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case aa919e672ef7 be1156670dfeee89d9a91210d4ec7f9f764528b1
 M 100644 inline aa919e672ef7/case/buck-out/v2/art/product/2026cf511efebfd3/core/__uio_test_facts_msan__/calls.json
 data 2136
 {"label":"//core:uio_test","schema":1,"units":[{"calls":[{"file":"core/uio_test.c","line":33,"name":"ctest_check"},{"file":"core/uio_test.c","line":35,"name":"ctest_check"},{"file":"core/uio_test.c","line":39,"name":"ctest_check"},{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"core/uio_test.c","line":22,"name":"ctest_check_i64"},{"file":"core/uio_test.c","line":23,"name":"ctest_check_i64"},{"file":"core/uio_test.c","line":24,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"core/uio_test.c","line":40,"name":"ctest_check_u64"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"core/uio_test.c","line":43,"name":"ctest_run"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"core/uio_test.c","line":13,"name":"live_allocations"},{"file":"core/uio_test.c","line":37,"name":"live_allocations"},{"file":"core/uio_test.c","line":40,"name":"live_allocations"},{"file":"core/uio_test.c","line":32,"name":"lv_init"},{"file":"core/uio_test.c","line":16,"name":"lv_mem_monitor"},{"file":"core/uio_test.c","line":31,"name":"lvgl_gate_set_pool"},{"file":"core/uio_test.c","line":33,"name":"lvgl_gate_test_display_create"},{"file":"core/uio_test.c","line":43,"name":"main"},{"file":"core/uio_test.c","line":20,"name":"t_count"},{"file":"core/uio_test.c","line":27,"name":"t_rebuild"},{"file":"core/uio.h","line":13,"name":"uio_scene_count"},{"file":"core/uio_test.c","line":22,"name":"uio_scene_count"},{"file":"core/uio_test.c","line":23,"name":"uio_scene_count"},{"file":"core/uio_test.c","line":24,"name":"uio_scene_count"},{"file":"core/uio.h","line":12,"name":"uio_scene_rebuild"},{"file":"core/uio_test.c","line":34,"name":"uio_scene_rebuild"},{"file":"core/uio_test.c","line":36,"name":"uio_scene_rebuild"},{"file":"core/uio_test.c","line":38,"name":"uio_scene_rebuild"}],"name":"uio_test.c.o"}]}
@@ -39861,6 +39877,7 @@ M 100644 inline aa919e672ef7/unseen
 data 11
 d work/tmp
 
+# case b0bbcc6faedd 39d7844c9ce25880a9e0b0aba9e8e8f685f6c572
 M 100644 inline b0bbcc6faedd/case/buck-out/v2/art/product/2026cf511efebfd3/calc/__calc_test_facts_msan__/calls.json
 data 1309
 {"label":"//calc:calc_test","schema":1,"units":[{"calls":[{"file":"calc/calc.h","line":7,"name":"calc_score"},{"file":"calc/calc_test.c","line":7,"name":"calc_score"},{"file":"calc/calc_test.c","line":8,"name":"calc_score"},{"file":"calc/calc_test.c","line":9,"name":"calc_score"},{"file":"calc/calc_test.c","line":15,"name":"calc_score"},{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"calc/calc_test.c","line":7,"name":"ctest_check_i64"},{"file":"calc/calc_test.c","line":8,"name":"ctest_check_i64"},{"file":"calc/calc_test.c","line":9,"name":"ctest_check_i64"},{"file":"calc/calc_test.c","line":15,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"calc/calc_test.c","line":18,"name":"ctest_run"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"calc/calc_test.c","line":18,"name":"main"},{"file":"calc/calc_test.c","line":12,"name":"t_below"},{"file":"calc/calc_test.c","line":4,"name":"t_bounds"}],"name":"calc_test.c.o"}]}
@@ -39873,6 +39890,7 @@ M 100644 inline b0bbcc6faedd/unseen
 data 11
 d work/tmp
 
+# case b77c4cd30466 9d7be781e7a64e63f7578dd1e65e75d66d25480d
 M 100644 inline b77c4cd30466/case/buck-out/v2/art/product/2026cf511efebfd3/chain/__chain_test_facts_msan__/calls.json
 data 2169
 {"label":"//chain:chain_test","schema":1,"units":[{"calls":[{"file":"chain/chain.h","line":12,"name":"chain_last"},{"file":"chain/chain_test.c","line":35,"name":"chain_last"},{"file":"chain/chain_test.c","line":39,"name":"chain_last"},{"file":"chain/chain.h","line":11,"name":"chain_nth"},{"file":"chain/chain_test.c","line":17,"name":"chain_nth"},{"file":"chain/chain_test.c","line":21,"name":"chain_nth"},{"file":"chain/chain.h","line":13,"name":"chain_skip"},{"file":"chain/chain_test.c","line":26,"name":"chain_skip"},{"file":"chain/chain_test.c","line":30,"name":"chain_skip"},{"file":"chain/chain_test.c","line":17,"name":"ctest_check"},{"file":"chain/chain_test.c","line":22,"name":"ctest_check"},{"file":"chain/chain_test.c","line":26,"name":"ctest_check"},{"file":"chain/chain_test.c","line":31,"name":"ctest_check"},{"file":"chain/chain_test.c","line":35,"name":"ctest_check"},{"file":"chain/chain_test.c","line":40,"name":"ctest_check"},{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"chain/chain_test.c","line":43,"name":"ctest_run"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"chain/chain_test.c","line":43,"name":"main"},{"file":"chain/chain_test.c","line":38,"name":"t_last_no_crash"},{"file":"chain/chain_test.c","line":34,"name":"t_last_trivial"},{"file":"chain/chain_test.c","line":20,"name":"t_nth_no_crash"},{"file":"chain/chain_test.c","line":16,"name":"t_nth_trivial"},{"file":"chain/chain_test.c","line":29,"name":"t_skip_no_crash"},{"file":"chain/chain_test.c","line":25,"name":"t_skip_trivial"},{"file":"chain/chain_test.c","line":11,"name":"touch"},{"file":"chain/chain_test.c","line":21,"name":"touch"},{"file":"chain/chain_test.c","line":30,"name":"touch"},{"file":"chain/chain_test.c","line":39,"name":"touch"}],"name":"chain_test.c.o"}]}
@@ -39885,6 +39903,7 @@ M 100644 inline b77c4cd30466/unseen
 data 11
 d work/tmp
 
+# case bbf0d9ce70a2 e9fd48676ccd2f0c6a3e558bca247c264ddd2391
 M 100644 inline bbf0d9ce70a2/case/buck-out/v2/art/product/2026cf511efebfd3/oraclew/__replay_facts_msan__/calls.json
 data 2183
 {"label":"//oraclew:replay","schema":1,"units":[{"calls":[{"file":"oraclew/replay.c","line":64,"name":"edit_digits"},{"file":"oraclew/replay.c","line":87,"name":"edit_digits"},{"file":"oraclew/replay.c","line":26,"name":"emit_effect"},{"file":"oraclew/replay.c","line":34,"name":"emit_effect"},{"file":"oraclew/replay.c","line":35,"name":"emit_effect"},{"file":"oraclew/replay.c","line":49,"name":"emit_effect"},{"file":"oraclew/replay.c","line":21,"name":"emit_view"},{"file":"oraclew/replay.c","line":89,"name":"emit_view"},{"file":"oraclew/replay.c","line":95,"name":"fgets"},{"file":"oraclew/replay.c","line":100,"name":"fputs"},{"file":"oraclew/replay.c","line":102,"name":"fputs"},{"file":"oraclew/replay.c","line":53,"name":"has_op"},{"file":"oraclew/replay.c","line":68,"name":"has_op"},{"file":"oraclew/replay.c","line":70,"name":"has_op"},{"file":"oraclew/replay.c","line":72,"name":"has_op"},{"file":"oraclew/replay.c","line":79,"name":"has_op"},{"file":"oraclew/replay.c","line":81,"name":"has_op"},{"file":"oraclew/replay.c","line":83,"name":"has_op"},{"file":"oraclew/replay.c","line":92,"name":"main"},{"file":"oraclew/replay.c","line":59,"name":"number_after"},{"file":"oraclew/replay.c","line":78,"name":"number_after"},{"file":"oraclew/replay.c","line":82,"name":"number_after"},{"file":"oraclew/replay.c","line":22,"name":"printf"},{"file":"oraclew/replay.c","line":27,"name":"printf"},{"file":"oraclew/replay.c","line":55,"name":"snprintf"},{"file":"oraclew/replay.c","line":77,"name":"step"},{"file":"oraclew/replay.c","line":103,"name":"step"},{"file":"oraclew/replay.c","line":96,"name":"strchr"},{"file":"oraclew/replay.c","line":61,"name":"strlen"},{"file":"oraclew/replay.c","line":99,"name":"strncmp"},{"file":"oraclew/replay.c","line":101,"name":"strncmp"},{"file":"oraclew/replay.c","line":56,"name":"strstr"},{"file":"oraclew/replay.c","line":60,"name":"strstr"},{"file":"oraclew/replay.c","line":61,"name":"strtol"},{"file":"oraclew/replay.c","line":30,"name":"submit"},{"file":"oraclew/replay.c","line":80,"name":"submit"},{"file":"oraclew/replay.c","line":41,"name":"tick"},{"file":"oraclew/replay.c","line":82,"name":"tick"}],"name":"replay.c.o"}]}
@@ -39897,6 +39916,7 @@ M 100644 inline bbf0d9ce70a2/unseen
 data 11
 d work/tmp
 
+# case bc45cf913149 fb451692360a197a0132488f17d87aa76e3ae32e
 M 100644 inline bc45cf913149/case/buck-out/v2/art/product/fdbff84394219c0a/wire/__wire_facts_tsan__/calls.json
 data 1549
 {"label":"//wire:wire","schema":1,"units":[{"calls":[{"file":"rt/conv.h","line":181,"name":"conv_double_to_i32"},{"file":"rt/conv.h","line":189,"name":"conv_double_to_i64"},{"file":"rt/conv.h","line":197,"name":"conv_double_to_u32"},{"file":"rt/conv.h","line":205,"name":"conv_double_to_u64"},{"file":"rt/conv.h","line":129,"name":"conv_i32_to_i16"},{"file":"rt/conv.h","line":137,"name":"conv_i32_to_i8"},{"file":"rt/conv.h","line":113,"name":"conv_i64_to_i16"},{"file":"rt/conv.h","line":105,"name":"conv_i64_to_i32"},{"file":"rt/conv.h","line":121,"name":"conv_i64_to_i8"},{"file":"rt/conv.h","line":155,"name":"conv_i64_to_u32"},{"file":"rt/conv.h","line":171,"name":"conv_int_to_u16"},{"file":"rt/conv.h","line":163,"name":"conv_int_to_u8"},{"file":"rt/conv.h","line":147,"name":"conv_size_to_int"},{"file":"rt/conv.h","line":39,"name":"conv_size_to_u16"},{"file":"wire/wire.c","line":7,"name":"conv_size_to_u16"},{"file":"rt/conv.h","line":47,"name":"conv_size_to_u32"},{"file":"rt/conv.h","line":31,"name":"conv_size_to_u8"},{"file":"rt/conv.h","line":95,"name":"conv_u16_to_u8"},{"file":"rt/conv.h","line":215,"name":"conv_u32_to_bool"},{"file":"rt/conv.h","line":87,"name":"conv_u32_to_u16"},{"file":"rt/conv.h","line":79,"name":"conv_u32_to_u8"},{"file":"rt/conv.h","line":63,"name":"conv_u64_to_u16"},{"file":"rt/conv.h","line":71,"name":"conv_u64_to_u32"},{"file":"rt/conv.h","line":55,"name":"conv_u64_to_u8"},{"file":"wire/wire.c","line":5,"name":"wire_len16"},{"file":"wire/wire.h","line":8,"name":"wire_len16"}],"name":"wire.c.o"}]}
@@ -39909,6 +39929,7 @@ M 100644 inline bc45cf913149/unseen
 data 11
 d work/tmp
 
+# case c585a9ccbbfe 40b9efb39fbb72813a976d1e1d2645cfbc5d266c
 M 100644 inline c585a9ccbbfe/case/buck-out/v2/art/product/fdbff84394219c0a/core/__tpm_test_facts_tsan__/calls.json
 data 1393
 {"label":"//core:tpm_test","schema":1,"units":[{"calls":[{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"core/tpm_test.c","line":7,"name":"ctest_check_i64"},{"file":"core/tpm_test.c","line":8,"name":"ctest_check_i64"},{"file":"core/tpm_test.c","line":13,"name":"ctest_check_i64"},{"file":"core/tpm_test.c","line":14,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"core/tpm_test.c","line":17,"name":"ctest_run"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"core/tpm_test.c","line":17,"name":"main"},{"file":"core/tpm_test.c","line":11,"name":"t_double"},{"file":"core/tpm_test.c","line":5,"name":"t_over"},{"file":"core/tpm.h","line":5,"name":"tpm_double"},{"file":"core/tpm_test.c","line":13,"name":"tpm_double"},{"file":"core/tpm.h","line":4,"name":"tpm_over"},{"file":"core/tpm_test.c","line":7,"name":"tpm_over"},{"file":"core/tpm_test.c","line":8,"name":"tpm_over"},{"file":"core/tpm_test.c","line":14,"name":"tpw_b64_len"},{"file":"core/tpw.h","line":4,"name":"tpw_b64_len"}],"name":"tpm_test.c.o"}]}
@@ -39921,6 +39942,7 @@ M 100644 inline c585a9ccbbfe/unseen
 data 11
 d work/tmp
 
+# case ca20eb785bc7 3f7ae847b75c2b68a90829dcd5bac9d69441beb0
 M 100644 inline ca20eb785bc7/case/buck-out/v2/art/product/2026cf511efebfd3/parse/__parse_test_facts_msan__/calls.json
 data 1710
 {"label":"//parse:parse_test","schema":1,"units":[{"calls":[{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"parse/parse_test.c","line":9,"name":"ctest_check_i64"},{"file":"parse/parse_test.c","line":10,"name":"ctest_check_i64"},{"file":"parse/parse_test.c","line":11,"name":"ctest_check_i64"},{"file":"parse/parse_test.c","line":12,"name":"ctest_check_i64"},{"file":"parse/parse_test.c","line":19,"name":"ctest_check_i64"},{"file":"parse/parse_test.c","line":20,"name":"ctest_check_i64"},{"file":"parse/parse_test.c","line":21,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"parse/parse_test.c","line":24,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"parse/parse_test.c","line":24,"name":"main"},{"file":"parse/parse.h","line":8,"name":"parse_run"},{"file":"parse/parse_test.c","line":9,"name":"parse_run"},{"file":"parse/parse_test.c","line":10,"name":"parse_run"},{"file":"parse/parse_test.c","line":11,"name":"parse_run"},{"file":"parse/parse_test.c","line":12,"name":"parse_run"},{"file":"parse/parse_test.c","line":19,"name":"parse_run"},{"file":"parse/parse_test.c","line":20,"name":"parse_run"},{"file":"parse/parse_test.c","line":21,"name":"parse_run"},{"file":"parse/parse_test.c","line":15,"name":"t_reject"},{"file":"parse/parse_test.c","line":4,"name":"t_select"}],"name":"parse_test.c.o"}]}
@@ -39933,6 +39955,7 @@ M 100644 inline ca20eb785bc7/unseen
 data 11
 d work/tmp
 
+# case cb86cc70c6ab c7805bc99bbbb977f1bcd7e0b9317ba389f00dfc
 M 100644 inline cb86cc70c6ab/case/buck-out/v2/art/product/fdbff84394219c0a/core/__core_test_facts_tsan__/calls.json
 data 2352
 {"label":"//core:core_test","schema":1,"units":[{"calls":[{"file":"core/core.h","line":6,"name":"core_add"},{"file":"core/core_test.c","line":5,"name":"core_add"},{"file":"core/core_test.c","line":6,"name":"core_add"},{"file":"core/core.h","line":12,"name":"core_hidden"},{"file":"core/core_test.c","line":23,"name":"core_hidden"},{"file":"core/core.h","line":13,"name":"core_register"},{"file":"core/core_test.c","line":24,"name":"core_register"},{"file":"core/core.h","line":11,"name":"core_run_step"},{"file":"core/core_test.c","line":22,"name":"core_run_step"},{"file":"core/core.h","line":7,"name":"core_sign"},{"file":"core/core_test.c","line":10,"name":"core_sign"},{"file":"core/core_test.c","line":11,"name":"core_sign"},{"file":"core/core_test.c","line":12,"name":"core_sign"},{"file":"core/core_test.c","line":13,"name":"core_sign"},{"file":"core/core_test.c","line":14,"name":"core_sign"},{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"core/core_test.c","line":5,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":6,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":10,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":11,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":12,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":13,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":14,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":22,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":23,"name":"ctest_check_i64"},{"file":"core/core_test.c","line":24,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"core/core_test.c","line":27,"name":"ctest_run"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"core/core_test.c","line":27,"name":"main"},{"file":"core/core_test.c","line":4,"name":"t_add"},{"file":"core/core_test.c","line":17,"name":"t_inc"},{"file":"core/core_test.c","line":9,"name":"t_sign"},{"file":"core/core_test.c","line":21,"name":"t_step"}],"name":"core_test.c.o"}]}
@@ -39945,6 +39968,7 @@ M 100644 inline cb86cc70c6ab/unseen
 data 11
 d work/tmp
 
+# case d59e566efc33 1a5dd1c73a6935d767fb2d054cb75b10717bd68e
 M 100644 inline d59e566efc33/case/buck-out/v2/art/product/fdbff84394219c0a/cmd/__cmd_test_facts_tsan__/calls.json
 data 1839
 {"label":"//cmd:cmd_test","schema":1,"units":[{"calls":[{"file":"cmd/cmd.h","line":15,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":10,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":12,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":14,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":20,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":21,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":22,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":23,"name":"cmd_decode"},{"file":"cmd/cmd_test.c","line":10,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":11,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":12,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":13,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":14,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":15,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":20,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":21,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":22,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":23,"name":"ctest_check"},{"file":"cmd/cmd_test.c","line":24,"name":"ctest_check"},{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"cmd/cmd_test.c","line":27,"name":"ctest_run"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"cmd/cmd_test.c","line":27,"name":"main"},{"file":"cmd/cmd_test.c","line":7,"name":"t_known"},{"file":"cmd/cmd_test.c","line":18,"name":"t_unknown"}],"name":"cmd_test.c.o"}]}
@@ -39957,6 +39981,7 @@ M 100644 inline d59e566efc33/unseen
 data 11
 d work/tmp
 
+# case e8772a9bb5db b44247b959a6e0550311327ffce77497b4d7f91d
 M 100644 inline e8772a9bb5db/case/buck-out/v2/art/product/e2375fbe4e23c7fb/util/__util_test_facts__/calls.json
 data 1823
 {"label":"//util:util_test","schema":1,"units":[{"calls":[{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"util/util_test.c","line":14,"name":"ctest_check"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"util/util_test.c","line":8,"name":"ctest_check_i64"},{"file":"util/util_test.c","line":9,"name":"ctest_check_i64"},{"file":"util/util_test.c","line":18,"name":"ctest_check_i64"},{"file":"util/util_test.c","line":19,"name":"ctest_check_i64"},{"file":"util/util_test.c","line":29,"name":"ctest_check_i64"},{"file":"util/util_test.c","line":30,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"util/util_test.c","line":33,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"util/util_test.c","line":20,"name":"free"},{"file":"util/util_test.c","line":33,"name":"main"},{"file":"util/util_test.c","line":26,"name":"t_peek"},{"file":"util/util_test.c","line":12,"name":"t_ramp"},{"file":"util/util_test.c","line":6,"name":"t_sum"},{"file":"util/util.h","line":10,"name":"util_make_ramp"},{"file":"util/util_test.c","line":13,"name":"util_make_ramp"},{"file":"util/util_test.c","line":24,"name":"util_peek"},{"file":"util/util_test.c","line":29,"name":"util_peek"},{"file":"util/util_test.c","line":23,"name":"util_read"},{"file":"util/util_test.c","line":30,"name":"util_read"},{"file":"util/util.h","line":7,"name":"util_sum"},{"file":"util/util_test.c","line":8,"name":"util_sum"},{"file":"util/util_test.c","line":9,"name":"util_sum"}],"name":"util_test.c.o"}]}
@@ -39969,6 +39994,7 @@ M 100644 inline e8772a9bb5db/unseen
 data 11
 d work/tmp
 
+# case eba9d7de9133 70bdff5bdd1dea9c692b0fb5619f25389b88f14c
 M 100644 inline eba9d7de9133/case/buck-out/v2/art/product/2026cf511efebfd3/core/__core_facts_msan__/calls.json
 data 677
 {"label":"//core:core","schema":1,"units":[{"calls":[{"file":"core/core.c","line":3,"name":"core_add"},{"file":"core/core.h","line":6,"name":"core_add"},{"file":"core/core.c","line":18,"name":"core_drop"},{"file":"core/core.c","line":20,"name":"core_drop"},{"file":"core/core.c","line":17,"name":"core_grab"},{"file":"core/core.c","line":19,"name":"core_grab"},{"file":"core/core.c","line":5,"name":"core_sign"},{"file":"core/core.h","line":7,"name":"core_sign"},{"file":"core/core.c","line":16,"name":"free"},{"file":"core/core.c","line":20,"name":"free"},{"file":"core/core.c","line":15,"name":"malloc"},{"file":"core/core.c","line":19,"name":"malloc"}],"name":"core.c.o"}]}
@@ -39981,6 +40007,7 @@ M 100644 inline eba9d7de9133/unseen
 data 11
 d work/tmp
 
+# case fb49ec353299 a7e2963251eb8c32f611aabab8e244a06abb4abc
 M 100644 inline fb49ec353299/case/buck-out/v2/art/product/2026cf511efebfd3/simw/__sim_facts_msan__/calls.json
 data 1601
 {"label":"//simw:sim","schema":1,"units":[{"calls":[{"file":"simw/world.c","line":19,"name":"each_step"},{"file":"simw/world.c","line":42,"name":"each_step"},{"file":"simw/world.c","line":26,"name":"emit"},{"file":"simw/world.c","line":36,"name":"emit"},{"file":"simw/world.c","line":57,"name":"emit"},{"file":"simw/world.c","line":63,"name":"emit"},{"file":"simw/world.c","line":68,"name":"emit"},{"file":"sim/trace_fmt.h","line":34,"name":"sim_trace_add"},{"file":"sim/trace_fmt.h","line":32,"name":"sim_trace_init"},{"file":"simw/world.c","line":15,"name":"stamp"},{"file":"simw/world.c","line":28,"name":"stamp"},{"file":"simw/world.c","line":29,"name":"tap"},{"file":"sim/world.h","line":126,"name":"world_apply"},{"file":"simw/world.c","line":56,"name":"world_apply"},{"file":"sim/world.h","line":129,"name":"world_crash_restart"},{"file":"simw/world.c","line":67,"name":"world_crash_restart"},{"file":"sim/world.h","line":127,"name":"world_fault"},{"file":"simw/world.c","line":62,"name":"world_fault"},{"file":"sim/world.h","line":122,"name":"world_init"},{"file":"simw/world.c","line":33,"name":"world_init"},{"file":"sim/world.h","line":125,"name":"world_now_ms"},{"file":"simw/world.c","line":52,"name":"world_now_ms"},{"file":"sim/world.h","line":124,"name":"world_run_until"},{"file":"simw/world.c","line":40,"name":"world_run_until"},{"file":"sim/world.h","line":133,"name":"world_state_hash"},{"file":"simw/world.c","line":77,"name":"world_state_hash"},{"file":"sim/world.h","line":131,"name":"world_stats"},{"file":"simw/world.c","line":72,"name":"world_stats"}],"name":"world.c.o"}]}
@@ -39993,6 +40020,7 @@ M 100644 inline fb49ec353299/unseen
 data 11
 d work/tmp
 
+# case fb783b776a5f 449408d503c071232bf96e82217313383cf6f848
 M 100644 inline fb783b776a5f/case/buck-out/v2/art/product/e2375fbe4e23c7fb/cat/__catalog_test_facts__/calls.json
 data 1888
 {"label":"//cat:catalog_test","schema":1,"units":[{"calls":[{"file":"ctest/ctest.h","line":32,"name":"ctest_check"},{"file":"cat/catalog_test.c","line":19,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":33,"name":"ctest_check_i64"},{"file":"ctest/ctest.h","line":39,"name":"ctest_check_mem"},{"file":"cat/catalog_test.c","line":7,"name":"ctest_check_str"},{"file":"cat/catalog_test.c","line":8,"name":"ctest_check_str"},{"file":"cat/catalog_test.c","line":9,"name":"ctest_check_str"},{"file":"cat/catalog_test.c","line":10,"name":"ctest_check_str"},{"file":"cat/catalog_test.c","line":15,"name":"ctest_check_str"},{"file":"cat/catalog_test.c","line":16,"name":"ctest_check_str"},{"file":"cat/catalog_test.c","line":17,"name":"ctest_check_str"},{"file":"cat/catalog_test.c","line":18,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":37,"name":"ctest_check_str"},{"file":"ctest/ctest.h","line":35,"name":"ctest_check_u64"},{"file":"cat/catalog_test.c","line":22,"name":"ctest_run"},{"file":"ctest/ctest.h","line":48,"name":"ctest_run"},{"file":"ctest/ctest.h","line":45,"name":"ctest_trap_begin"},{"file":"ctest/ctest.h","line":46,"name":"ctest_trap_returned"},{"file":"cat/catalog_test.c","line":7,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":8,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":9,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":10,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":15,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":16,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":17,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":18,"name":"i18n_text"},{"file":"i18n/i18n.h","line":14,"name":"i18n_text"},{"file":"cat/catalog_test.c","line":22,"name":"main"},{"file":"cat/catalog_test.c","line":5,"name":"t_bg"},{"file":"cat/catalog_test.c","line":13,"name":"t_en"}],"name":"catalog_test.c.o"}]}
@@ -40006,3 +40034,4 @@ data 11
 d work/tmp
 
 done
+# end scan/action-facts_modes.cases

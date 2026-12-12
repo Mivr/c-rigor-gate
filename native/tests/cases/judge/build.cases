@@ -1,29 +1,82 @@
 feature done
-commit refs/heads/before
-committer cases <cases@localhost> 0 +0000
-data 0
-M 100644 inline build-bad-utf8/case/manifest.json
-data 67
-{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
-M 100644 inline build-bad-utf8/case/status.json
-data 14
-{"query": "ÿ"}
-M 100644 inline build-bad-utf8/run
+# cases judge/build.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 109
+{"findings":[{"rule":"no-results-targets","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
+
+blob
 data 94
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 
+blob
+data 103
+{"findings":[{"rule":"query-failed","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
+
+blob
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+blob
+data 83
+rigor: internal error: TypeError: list indices must be integers or slices, not str
+
+blob
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+blob
+data 174
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+
+blob
+data 83
+rigor: internal error: ValueError: not enough values to unpack (expected 2, got 1)
+
+blob
+data 174
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: not enough values to unpack (expected 2, got 1)"},"status":"FAIL"}
+
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+# case build-bad-utf8 b385aab63be8dcb604b3c6e0eb954e5e0d84713f
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-bad-utf8/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-bad-utf8/run
+M 100644 inline build-bad-utf8/case/status.json
+data 14
+{"query": "ÿ"}
 M 100644 inline build-bad-utf8/work/out.json
 data 5
 stale
+# case build-big-integer-limit b86fff02b7c7d160e3469cd4b2ce786f3842953e
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-big-integer-limit/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-big-integer-limit/run
 M 100644 inline build-big-integer-limit/case/status.json
 data 4320
 {"query":"ok","x":11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111}
+M 100644 inline build-big-integer-limit/work/out.json
+data 5
+stale
+# case build-big-numbers 8bbd851a15c2bab93b241b21ccae6fb7e8923786
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-big-numbers/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-big-numbers/run
 M 100644 inline build-big-numbers/case/status.json
 data 202
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 123456789012345678901234567890, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": -0.0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-big-numbers/work/out.json
+data 5
+stale
+# case build-duplicate-key 512470c36751cde161dc21e9b9a26d9890740e06
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-duplicate-key/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-duplicate-key/run
 M 100644 inline build-duplicate-key/case/status.json
 data 34
 {"query": "ok", "query": "failed"}
+M 100644 inline build-duplicate-key/work/out.json
+data 5
+stale
+# case build-duplicate-unprintable-key 113ebf1a95ef42644703e4a194477af6a6a350c7
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-duplicate-unprintable-key/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-duplicate-unprintable-key/run
 M 100644 inline build-duplicate-unprintable-key/case/status.json
 data 48
 {"query":"ok","\u0378\u1680":1,"\u0378\u1680":2}
@@ -31,45 +84,120 @@ M 100644 inline build-duplicate-unprintable-key/note
 data 268
 Changed (R1, group R): a quoted text writes a code point past ASCII as it is, unless the gate's own list of invisible characters and non-characters has it (docs/judges.md, "Quoted texts"). The unassigned U+0378 is now written as it is; U+1680, a space, stays escaped.
 
+M 100644 inline build-duplicate-unprintable-key/work/out.json
+data 5
+stale
+# case build-exit-float-zero 5b0442946c62c4547029100afef2e9c140286f67
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-exit-float-zero/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-exit-float-zero/run
 M 100644 inline build-exit-float-zero/case/status.json
 data 176
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0.0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": false, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-exit-float-zero/work/out.json
+data 5
+stale
+# case build-exit-float c312e469b1ba93156fc7bb45f1cca3e39471934e
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-exit-float/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-exit-float/run
 M 100644 inline build-exit-float/case/status.json
 data 180
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 1.5e-07, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 1e+16, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-exit-float/work/out.json
+data 5
+stale
+# case build-exit-missing 40c6fd3fd6677807cbe0198f89416771089c62ee
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-exit-missing/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-exit-missing/run
 M 100644 inline build-exit-missing/case/status.json
 data 77
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"outcomes": []}}}
+M 100644 inline build-exit-missing/work/out.json
+data 5
+stale
+# case build-exit-nonzero-all-built f68be904e9ef99a849957207b38735380bc7a712
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-exit-nonzero-all-built/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-exit-nonzero-all-built/run
 M 100644 inline build-exit-nonzero-all-built/case/status.json
 data 170
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 2, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-exit-nonzero-all-built/work/out.json
+data 5
+stale
+# case build-exit-string-zero 80f6131f4de1d2df5f99177ab6757c60db0d4ea3
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-exit-string-zero/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-exit-string-zero/run
 M 100644 inline build-exit-string-zero/case/status.json
 data 172
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": "0", "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-exit-string-zero/work/out.json
+data 5
+stale
+# case build-failed-and-missing 8054bb1d2864cdeb6e65a908c53d1c9fd2e8a1c6
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-failed-and-missing/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-failed-and-missing/run
 M 100644 inline build-failed-and-missing/case/status.json
 data 200
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 3, "outcomes": [["//a:t", "failed"], ["//b:u", "missing-output"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-failed-and-missing/work/out.json
+data 5
+stale
+# case build-invalid-json b1682160112ac40e956e9de87d4ae9a3ef342de9
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-invalid-json/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-invalid-json/run
 M 100644 inline build-invalid-json/case/status.json
 data 16
 {"query": "ok",}
+M 100644 inline build-invalid-json/work/out.json
+data 5
+stale
+# case build-label-unicode 6144c8fb215d1766395d6cb85e5bb80aefd39323
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-label-unicode/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-label-unicode/run
 M 100644 inline build-label-unicode/case/status.json
 data 193
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 1, "outcomes": [["//\u00fc:\ud83d\ude00\u007f", "failed"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-label-unicode/work/out.json
+data 5
+stale
+# case build-modes-list 28a46b1a38e3ab850535cceb2db5e25e12681aa4
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-modes-list/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-modes-list/run
 M 100644 inline build-modes-list/case/status.json
 data 46
 {"query": "ok", "targets": ["x"], "modes": []}
+M 100644 inline build-modes-list/work/out.json
+data 5
+stale
+# case build-nan f30bce1755f8035d6f7a4165f8c01b51dfd99a65
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-nan/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-nan/run
 M 100644 inline build-nan/case/status.json
 data 14
 {"query": NaN}
+M 100644 inline build-nan/work/out.json
+data 5
+stale
+# case build-no-modes e1f3a707f2a12d6acea2fd5389548dfe46a2f015
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-no-modes/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-no-modes/run
 M 100644 inline build-no-modes/case/status.json
 data 33
 {"query": "ok", "targets": ["x"]}
+M 100644 inline build-no-modes/work/out.json
+data 5
+stale
+# case build-no-san 6fe3fb5b3f21ebea6013f8434837bf1a0cc9ec11
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-no-san/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-no-san/run
 M 100644 inline build-no-san/case/status.json
 data 107
 {"query": "ok", "targets": ["x"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
-M 100644 inline build-no-working-directory/case/status.json
-data 170
-{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-no-san/work/out.json
+data 5
+stale
+# case build-no-working-directory 332e39557bb929dd92e7f2ad53995803d1a50401
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-no-working-directory/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 build-no-working-directory/case/status.json
 M 100644 inline build-no-working-directory/run
 data 133
 mkdir "$WORK/gone"
@@ -77,196 +205,220 @@ cd "$WORK/gone"
 rmdir "$WORK/gone"
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json"
 
+M 100644 inline build-no-working-directory/work/out.json
+data 5
+stale
+# case build-odd-outcome-types 52669f9ce081ab05d44fc5489c45f3a5d2b60d0a
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-odd-outcome-types/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-odd-outcome-types/run
 M 100644 inline build-odd-outcome-types/case/status.json
 data 175
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [[["l", 1], {"o": null}]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-odd-outcome-types/work/out.json
+data 5
+stale
+# case build-odd-outcome 78c3c419e5bc0fab802706474325f0d2cf9e892e
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-odd-outcome/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-odd-outcome/run
 M 100644 inline build-odd-outcome/case/status.json
 data 170
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "weird"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-odd-outcome/work/out.json
+data 5
+stale
+# case build-ok 75d7c8675adc29e647ec8f6ac68448351896cacf
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-ok/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 build-ok/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-ok/run
+M 100644 inline build-ok/work/out.json
+data 5
+stale
+# case build-outcome-int 3ad6b745c9c8580bdb150c8260adf8737e358cd2
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcome-int/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcome-int/run
 M 100644 inline build-outcome-int/case/status.json
 data 153
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [5]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-int/work/out.json
+data 5
+stale
+# case build-outcome-single 0f0198a9b9ce4a39b648ad47fbf0949a09395474
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcome-single/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcome-single/run
 M 100644 inline build-outcome-single/case/status.json
 data 157
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["a"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-single/work/out.json
+data 5
+stale
+# case build-outcome-triple 2d04b0da9fa188d95918e191fd046c2842278739
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcome-triple/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcome-triple/run
 M 100644 inline build-outcome-triple/case/status.json
 data 171
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["a", "built", "x"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-triple/work/out.json
+data 5
+stale
+# case build-outcome-two-chars e5f89b92813b61366bc3afcacdac9e462ad8b3fc
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcome-two-chars/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcome-two-chars/run
 M 100644 inline build-outcome-two-chars/case/status.json
 data 156
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": ["xy"]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-two-chars/work/out.json
+data 5
+stale
+# case build-outcome-unprintable-label 723ba7199d6cef5a9810540a8ad4fd2951a279d4
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcome-unprintable-label/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcome-unprintable-label/run
 M 100644 inline build-outcome-unprintable-label/case/status.json
 data 194
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 1, "outcomes": [["//a:\u0378\u0600\udb40\udc01", "failed"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-unprintable-label/work/out.json
+data 5
+stale
+# case build-outcomes-dict 270d83c63687579112389baa35d27f0d04117bc2
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcomes-dict/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcomes-dict/run
 M 100644 inline build-outcomes-dict/case/status.json
 data 168
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": {"ab": 1, "cd": 2}}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcomes-dict/work/out.json
+data 5
+stale
+# case build-outcomes-number 910d58ccf074163cb937cf85493d1cdd2f69799c
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcomes-number/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcomes-number/run
 M 100644 inline build-outcomes-number/case/status.json
 data 151
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": 7}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcomes-number/work/out.json
+data 5
+stale
+# case build-outcomes-string 8c59524e8ea3a63aa8cbee5ee00b30d03a516afc
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-outcomes-string/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-outcomes-string/run
 M 100644 inline build-outcomes-string/case/status.json
 data 154
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": "ab"}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcomes-string/work/out.json
+data 5
+stale
+# case build-query-failed aafec24348b8e5d6a4f79a0fdb06890975c406fe
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-query-failed/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-query-failed/run
 M 100644 inline build-query-failed/case/status.json
 data 174
 {"query": "failed", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-query-failed/work/out.json
+data 5
+stale
+# case build-query-number b9d4f634d8c0ae7de834370b4d02de1bbdd543b5
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-query-number/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-query-number/run
 M 100644 inline build-query-number/case/status.json
 data 167
 {"query": 1, "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-query-number/work/out.json
+data 5
+stale
+# case build-status-directory 68752471b13987f7abfeae3bbe51e8bf6b10259b
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-status-directory/run
 M 100644 inline build-status-directory/case/dir/x
 data 0
 
 M 100644 inline build-status-directory/case/manifest.json
 data 59
 {"gate": "build", "inputs": {"status": "dir"}, "schema": 1}
+M 100644 inline build-status-directory/work/out.json
+data 5
+stale
+# case build-status-list 3eb9d9d7b347321cf7e62f49edc923ffe629f738
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-status-list/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-status-list/run
 M 100644 inline build-status-list/case/status.json
 data 6
 [1, 2]
+M 100644 inline build-status-list/work/out.json
+data 5
+stale
+# case build-status-missing 98cbed7b8afa502fc9055e4e88ba756666d439e4
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-status-missing/run
 M 100644 inline build-status-missing/case/manifest.json
 data 68
 {"gate": "build", "inputs": {"status": "missing.json"}, "schema": 1}
+M 100644 inline build-status-missing/work/out.json
+data 5
+stale
+# case build-status-no-query 5aac2b20b182d514888681a31ac11016fbbb98b7
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-status-no-query/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-status-no-query/run
 M 100644 inline build-status-no-query/case/status.json
 data 15
 {"targets": []}
+M 100644 inline build-status-no-query/work/out.json
+data 5
+stale
+# case build-status-null 97d72b58b5bcfeb77da1ce6a25f646c3198e2a2b
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-status-null/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-status-null/run
 M 100644 inline build-status-null/case/status.json
 data 4
 null
+M 100644 inline build-status-null/work/out.json
+data 5
+stale
+# case build-status-string 3e13bbaf3d16f9e3a12233c3437b247f536f1f28
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-status-string/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-status-string/run
 M 100644 inline build-status-string/case/status.json
 data 4
 "ok"
+M 100644 inline build-status-string/work/out.json
+data 5
+stale
+# case build-targets-dict a9553fe126f300ba556001619a4520e43be2be65
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-targets-dict/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-targets-dict/run
 M 100644 inline build-targets-dict/case/status.json
 data 190
 {"query": "ok", "targets": {"\u00e9": [1.5, null, true]}, "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-targets-dict/work/out.json
+data 5
+stale
+# case build-targets-empty-string fb7c55ea5d37479add183e0fa58aa30e77401148
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-targets-empty-string/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-targets-empty-string/run
 M 100644 inline build-targets-empty-string/case/status.json
 data 163
 {"query": "ok", "targets": "", "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-targets-empty-string/work/out.json
+data 5
+stale
+# case build-targets-empty 3266900356760afebc6115e90f2c953e7b6c3824
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-targets-empty/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-targets-empty/run
 M 100644 inline build-targets-empty/case/status.json
 data 163
 {"query": "ok", "targets": [], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-targets-empty/work/out.json
+data 5
+stale
+# case build-targets-zero-float 90451bf6b80d22e5b7f4ec71aff040ca9b999db8
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 build-targets-zero-float/case/manifest.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d build-targets-zero-float/run
 M 100644 inline build-targets-zero-float/case/status.json
 data 164
 {"query": "ok", "targets": 0.0, "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
-C "build-bad-utf8/case/manifest.json" build-big-integer-limit/case/manifest.json
-C "build-bad-utf8/run" build-big-integer-limit/run
-C "build-bad-utf8/work" build-big-integer-limit/work
-C "build-bad-utf8/case/manifest.json" build-big-numbers/case/manifest.json
-C "build-bad-utf8/run" build-big-numbers/run
-C "build-bad-utf8/work" build-big-numbers/work
-C "build-bad-utf8/case/manifest.json" build-duplicate-key/case/manifest.json
-C "build-bad-utf8/run" build-duplicate-key/run
-C "build-bad-utf8/work" build-duplicate-key/work
-C "build-bad-utf8/case/manifest.json" build-duplicate-unprintable-key/case/manifest.json
-C "build-bad-utf8/run" build-duplicate-unprintable-key/run
-C "build-bad-utf8/work" build-duplicate-unprintable-key/work
-C "build-bad-utf8/case/manifest.json" build-exit-float-zero/case/manifest.json
-C "build-bad-utf8/run" build-exit-float-zero/run
-C "build-bad-utf8/work" build-exit-float-zero/work
-C "build-bad-utf8/case/manifest.json" build-exit-float/case/manifest.json
-C "build-bad-utf8/run" build-exit-float/run
-C "build-bad-utf8/work" build-exit-float/work
-C "build-bad-utf8/case/manifest.json" build-exit-missing/case/manifest.json
-C "build-bad-utf8/run" build-exit-missing/run
-C "build-bad-utf8/work" build-exit-missing/work
-C "build-bad-utf8/case/manifest.json" build-exit-nonzero-all-built/case/manifest.json
-C "build-bad-utf8/run" build-exit-nonzero-all-built/run
-C "build-bad-utf8/work" build-exit-nonzero-all-built/work
-C "build-bad-utf8/case/manifest.json" build-exit-string-zero/case/manifest.json
-C "build-bad-utf8/run" build-exit-string-zero/run
-C "build-bad-utf8/work" build-exit-string-zero/work
-C "build-bad-utf8/case/manifest.json" build-failed-and-missing/case/manifest.json
-C "build-bad-utf8/run" build-failed-and-missing/run
-C "build-bad-utf8/work" build-failed-and-missing/work
-C "build-bad-utf8/case/manifest.json" build-invalid-json/case/manifest.json
-C "build-bad-utf8/run" build-invalid-json/run
-C "build-bad-utf8/work" build-invalid-json/work
-C "build-bad-utf8/case/manifest.json" build-label-unicode/case/manifest.json
-C "build-bad-utf8/run" build-label-unicode/run
-C "build-bad-utf8/work" build-label-unicode/work
-C "build-bad-utf8/case/manifest.json" build-modes-list/case/manifest.json
-C "build-bad-utf8/run" build-modes-list/run
-C "build-bad-utf8/work" build-modes-list/work
-C "build-bad-utf8/case/manifest.json" build-nan/case/manifest.json
-C "build-bad-utf8/run" build-nan/run
-C "build-bad-utf8/work" build-nan/work
-C "build-bad-utf8/case/manifest.json" build-no-modes/case/manifest.json
-C "build-bad-utf8/run" build-no-modes/run
-C "build-bad-utf8/work" build-no-modes/work
-C "build-bad-utf8/case/manifest.json" build-no-san/case/manifest.json
-C "build-bad-utf8/run" build-no-san/run
-C "build-bad-utf8/work" build-no-san/work
-C "build-bad-utf8/case/manifest.json" build-no-working-directory/case/manifest.json
-C "build-bad-utf8/work" build-no-working-directory/work
-C "build-bad-utf8/case/manifest.json" build-odd-outcome-types/case/manifest.json
-C "build-bad-utf8/run" build-odd-outcome-types/run
-C "build-bad-utf8/work" build-odd-outcome-types/work
-C "build-bad-utf8/case/manifest.json" build-odd-outcome/case/manifest.json
-C "build-bad-utf8/run" build-odd-outcome/run
-C "build-bad-utf8/work" build-odd-outcome/work
-C "build-no-working-directory/case" build-ok/case
-C "build-bad-utf8/run" build-ok/run
-C "build-bad-utf8/work" build-ok/work
-C "build-bad-utf8/case/manifest.json" build-outcome-int/case/manifest.json
-C "build-bad-utf8/run" build-outcome-int/run
-C "build-bad-utf8/work" build-outcome-int/work
-C "build-bad-utf8/case/manifest.json" build-outcome-single/case/manifest.json
-C "build-bad-utf8/run" build-outcome-single/run
-C "build-bad-utf8/work" build-outcome-single/work
-C "build-bad-utf8/case/manifest.json" build-outcome-triple/case/manifest.json
-C "build-bad-utf8/run" build-outcome-triple/run
-C "build-bad-utf8/work" build-outcome-triple/work
-C "build-bad-utf8/case/manifest.json" build-outcome-two-chars/case/manifest.json
-C "build-bad-utf8/run" build-outcome-two-chars/run
-C "build-bad-utf8/work" build-outcome-two-chars/work
-C "build-bad-utf8/case/manifest.json" build-outcome-unprintable-label/case/manifest.json
-C "build-bad-utf8/run" build-outcome-unprintable-label/run
-C "build-bad-utf8/work" build-outcome-unprintable-label/work
-C "build-bad-utf8/case/manifest.json" build-outcomes-dict/case/manifest.json
-C "build-bad-utf8/run" build-outcomes-dict/run
-C "build-bad-utf8/work" build-outcomes-dict/work
-C "build-bad-utf8/case/manifest.json" build-outcomes-number/case/manifest.json
-C "build-bad-utf8/run" build-outcomes-number/run
-C "build-bad-utf8/work" build-outcomes-number/work
-C "build-bad-utf8/case/manifest.json" build-outcomes-string/case/manifest.json
-C "build-bad-utf8/run" build-outcomes-string/run
-C "build-bad-utf8/work" build-outcomes-string/work
-C "build-bad-utf8/case/manifest.json" build-query-failed/case/manifest.json
-C "build-bad-utf8/run" build-query-failed/run
-C "build-bad-utf8/work" build-query-failed/work
-C "build-bad-utf8/case/manifest.json" build-query-number/case/manifest.json
-C "build-bad-utf8/run" build-query-number/run
-C "build-bad-utf8/work" build-query-number/work
-C "build-bad-utf8/run" build-status-directory/run
-C "build-bad-utf8/work" build-status-directory/work
-C "build-bad-utf8/case/manifest.json" build-status-list/case/manifest.json
-C "build-bad-utf8/run" build-status-list/run
-C "build-bad-utf8/work" build-status-list/work
-C "build-bad-utf8/run" build-status-missing/run
-C "build-bad-utf8/work" build-status-missing/work
-C "build-bad-utf8/case/manifest.json" build-status-no-query/case/manifest.json
-C "build-bad-utf8/run" build-status-no-query/run
-C "build-bad-utf8/work" build-status-no-query/work
-C "build-bad-utf8/case/manifest.json" build-status-null/case/manifest.json
-C "build-bad-utf8/run" build-status-null/run
-C "build-bad-utf8/work" build-status-null/work
-C "build-bad-utf8/case/manifest.json" build-status-string/case/manifest.json
-C "build-bad-utf8/run" build-status-string/run
-C "build-bad-utf8/work" build-status-string/work
-C "build-bad-utf8/case/manifest.json" build-targets-dict/case/manifest.json
-C "build-bad-utf8/run" build-targets-dict/run
-C "build-bad-utf8/work" build-targets-dict/work
-C "build-bad-utf8/case/manifest.json" build-targets-empty-string/case/manifest.json
-C "build-bad-utf8/run" build-targets-empty-string/run
-C "build-bad-utf8/work" build-targets-empty-string/work
-C "build-bad-utf8/case/manifest.json" build-targets-empty/case/manifest.json
-C "build-bad-utf8/run" build-targets-empty/run
-C "build-bad-utf8/work" build-targets-empty/work
-C "build-bad-utf8/case/manifest.json" build-targets-zero-float/case/manifest.json
-C "build-bad-utf8/run" build-targets-zero-float/run
-C "build-bad-utf8/work" build-targets-zero-float/work
+M 100644 inline build-targets-zero-float/work/out.json
+data 5
+stale
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case build-bad-utf8 296b5d6bd4c9dc1c3f66f5fe0b2864f9f1b5a1a8
 M 100644 inline build-bad-utf8/exit
 data 2
 2
@@ -279,6 +431,7 @@ M 100644 inline build-bad-utf8/work/out.json
 data 206
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 11: invalid start byte"},"status":"FAIL"}
 
+# case build-big-integer-limit af1f9c20aef6b3de6a16baa5f35ccf797279a34a
 M 100644 inline build-big-integer-limit/exit
 data 2
 2
@@ -291,6 +444,7 @@ M 100644 inline build-big-integer-limit/work/out.json
 data 267
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
 
+# case build-big-numbers d899932b0d7ad9098f5bf606795c134bc5189554
 M 100644 inline build-big-numbers/exit
 data 2
 1
@@ -303,6 +457,7 @@ M 100644 inline build-big-numbers/work/out.json
 data 232
 {"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":123456789012345678901234567890},"san":{"exit_code":-0.0},"targets":["//a:t"]},"status":"FAIL"}
 
+# case build-duplicate-key c6b87bc440b014335e167b74c9eb435984c16ced
 M 100644 inline build-duplicate-key/exit
 data 2
 2
@@ -315,6 +470,7 @@ M 100644 inline build-duplicate-key/work/out.json
 data 154
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: duplicate JSON key: 'query'"},"status":"FAIL"}
 
+# case build-duplicate-unprintable-key 1f1ea28bc82f17576553b3df38fddbc04877cc14
 M 100644 inline build-duplicate-unprintable-key/exit
 data 2
 2
@@ -327,6 +483,7 @@ M 100644 inline build-duplicate-unprintable-key/work/out.json
 data 162
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: duplicate JSON key: '\u0378\\u1680'"},"status":"FAIL"}
 
+# case build-exit-float-zero 49b7c6d74ccdba7a96ba16d0a2430824363ea004
 M 100644 inline build-exit-float-zero/exit
 data 2
 0
@@ -339,6 +496,7 @@ M 100644 inline build-exit-float-zero/work/out.json
 data 134
 {"findings":[],"gate":"build","metadata":{"release":{"exit_code":0.0},"san":{"exit_code":false},"targets":["//a:t"]},"status":"PASS"}
 
+# case build-exit-float 911d0edb66c8019d8ca2fda2b24281911cddb015
 M 100644 inline build-exit-float/exit
 data 2
 1
@@ -351,6 +509,7 @@ M 100644 inline build-exit-float/work/out.json
 data 279
 {"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"},{"mode":"san","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":1.5e-07},"san":{"exit_code":1e+16},"targets":["//a:t"]},"status":"FAIL"}
 
+# case build-exit-missing b1b3ba87ebde327ee1241c27bfb30cd159fbad2a
 M 100644 inline build-exit-missing/exit
 data 2
 2
@@ -363,6 +522,7 @@ M 100644 inline build-exit-missing/work/out.json
 data 136
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'exit_code'"},"status":"FAIL"}
 
+# case build-exit-nonzero-all-built 4250f0a5a740c635cf1f67d6915040321ef6f181
 M 100644 inline build-exit-nonzero-all-built/exit
 data 2
 1
@@ -375,6 +535,7 @@ M 100644 inline build-exit-nonzero-all-built/work/out.json
 data 196
 {"findings":[{"mode":"san","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":2},"targets":["//a:t"]},"status":"FAIL"}
 
+# case build-exit-string-zero 4d80b7164ab0bcf7a3a1c7b6a6161396392e0d16
 M 100644 inline build-exit-string-zero/exit
 data 2
 1
@@ -387,6 +548,7 @@ M 100644 inline build-exit-string-zero/work/out.json
 data 202
 {"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":"0"},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
 
+# case build-failed-and-missing 03ac7db0fc10163c1abbb80483462d7a95da85e9
 M 100644 inline build-failed-and-missing/exit
 data 2
 1
@@ -399,6 +561,7 @@ M 100644 inline build-failed-and-missing/work/out.json
 data 283
 {"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"//a:t"},{"mode":"release","rule":"missing-output","severity":"error","target":"//b:u"}],"gate":"build","metadata":{"release":{"exit_code":3},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
 
+# case build-invalid-json 3f2c6681b338ad1117629877abb507225a3f72f7
 M 100644 inline build-invalid-json/exit
 data 2
 2
@@ -411,6 +574,7 @@ M 100644 inline build-invalid-json/work/out.json
 data 209
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 16 (char 15)"},"status":"FAIL"}
 
+# case build-label-unicode 59f41369609fc5d54ffe80effcfb6f53948270f9
 M 100644 inline build-label-unicode/exit
 data 2
 1
@@ -423,18 +587,14 @@ M 100644 inline build-label-unicode/work/out.json
 data 226
 {"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"//\u00fc:\ud83d\ude00\u007f"}],"gate":"build","metadata":{"release":{"exit_code":1},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
 
+# case build-modes-list dd14bfb9e603b386dd5122ba0e0cb5bdcc3bf2a1
+M 100644 53607ddc620a385d2fa7f815ac05dde8edb83315 build-modes-list/stderr
+M 100644 ba512e3931bdc56c85971ec91f0343822e830974 build-modes-list/work/out.json
 M 100644 inline build-modes-list/exit
 data 2
 2
 
-M 100644 inline build-modes-list/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
-
-M 100644 inline build-modes-list/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
-
+# case build-nan a210239aecb677efd134e5a838eef145ee2fa11b
 M 100644 inline build-nan/exit
 data 2
 2
@@ -447,6 +607,7 @@ M 100644 inline build-nan/work/out.json
 data 154
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: non-finite JSON number: NaN"},"status":"FAIL"}
 
+# case build-no-modes afc1a00240a74559d15f61fa0bc1804a5ede5d45
 M 100644 inline build-no-modes/exit
 data 2
 2
@@ -459,6 +620,7 @@ M 100644 inline build-no-modes/work/out.json
 data 132
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'modes'"},"status":"FAIL"}
 
+# case build-no-san 574069865d58a4691f95c010c0f8ddd18da4a133
 M 100644 inline build-no-san/exit
 data 2
 2
@@ -471,6 +633,7 @@ M 100644 inline build-no-san/work/out.json
 data 130
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'san'"},"status":"FAIL"}
 
+# case build-no-working-directory bf443af472729dc9508f3abeda1806be1a7df05b
 M 100644 inline build-no-working-directory/exit
 data 2
 2
@@ -483,6 +646,7 @@ M 100644 inline build-no-working-directory/work/out.json
 data 169
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory"},"status":"FAIL"}
 
+# case build-odd-outcome-types 4145ea6c80d1a22d590f4807a4896772d77a6b3f
 M 100644 inline build-odd-outcome-types/exit
 data 2
 2
@@ -495,6 +659,7 @@ M 100644 inline build-odd-outcome-types/work/out.json
 data 173
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for ['l', 1]: {'o': None}"},"status":"FAIL"}
 
+# case build-odd-outcome 98e8096dc82ab98e2160ebd0d1e1eeb930a24c67
 M 100644 inline build-odd-outcome/exit
 data 2
 2
@@ -507,6 +672,7 @@ M 100644 inline build-odd-outcome/work/out.json
 data 166
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for //a:t: 'weird'"},"status":"FAIL"}
 
+# case build-ok c5157dd669b4972629eb50e1eb8ad9ed1cecc031
 M 100644 inline build-ok/exit
 data 2
 0
@@ -519,6 +685,7 @@ M 100644 inline build-ok/work/out.json
 data 128
 {"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
 
+# case build-outcome-int 4c37d9e530125effb21add775ddd6de5f6977d09
 M 100644 inline build-outcome-int/exit
 data 2
 2
@@ -531,18 +698,14 @@ M 100644 inline build-outcome-int/work/out.json
 data 163
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: cannot unpack non-iterable int object"},"status":"FAIL"}
 
+# case build-outcome-single 51b926fcc50885901274ffdaef812a091f33b433
+M 100644 c0b75da42c9f77340136ffd42d51e91747f1a2c9 build-outcome-single/stderr
+M 100644 c4b67e9e4d774d24b8049f4b7e36a8fbc61affaf build-outcome-single/work/out.json
 M 100644 inline build-outcome-single/exit
 data 2
 2
 
-M 100644 inline build-outcome-single/stderr
-data 83
-rigor: internal error: ValueError: not enough values to unpack (expected 2, got 1)
-
-M 100644 inline build-outcome-single/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: not enough values to unpack (expected 2, got 1)"},"status":"FAIL"}
-
+# case build-outcome-triple f48b27df078b6162a9122727a40738923734b969
 M 100644 inline build-outcome-triple/exit
 data 2
 2
@@ -555,6 +718,7 @@ M 100644 inline build-outcome-triple/work/out.json
 data 165
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: too many values to unpack (expected 2)"},"status":"FAIL"}
 
+# case build-outcome-two-chars 6fb21d956e989a30be49774df8d53c4298d4f22f
 M 100644 inline build-outcome-two-chars/exit
 data 2
 2
@@ -567,6 +731,7 @@ M 100644 inline build-outcome-two-chars/work/out.json
 data 158
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for x: 'y'"},"status":"FAIL"}
 
+# case build-outcome-unprintable-label b99bf1ec7b9b3ea6d608c2cc28c03c93e95507e9
 M 100644 inline build-outcome-unprintable-label/exit
 data 2
 1
@@ -579,6 +744,7 @@ M 100644 inline build-outcome-unprintable-label/work/out.json
 data 227
 {"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"//a:\u0378\u0600\udb40\udc01"}],"gate":"build","metadata":{"release":{"exit_code":1},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
 
+# case build-outcomes-dict e59860ae540a7dcc42fa6ef944d275399962f51d
 M 100644 inline build-outcomes-dict/exit
 data 2
 2
@@ -591,6 +757,7 @@ M 100644 inline build-outcomes-dict/work/out.json
 data 158
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for a: 'b'"},"status":"FAIL"}
 
+# case build-outcomes-number f521bd474d3ab5ef5f36538f20d1eaa9399138c6
 M 100644 inline build-outcomes-number/exit
 data 2
 2
@@ -603,18 +770,15 @@ M 100644 inline build-outcomes-number/work/out.json
 data 154
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
 
+# case build-outcomes-string 3f74459be4306c1636e0110452d13e8b02ce5ea6
+M 100644 c0b75da42c9f77340136ffd42d51e91747f1a2c9 build-outcomes-string/stderr
+M 100644 c4b67e9e4d774d24b8049f4b7e36a8fbc61affaf build-outcomes-string/work/out.json
 M 100644 inline build-outcomes-string/exit
 data 2
 2
 
-M 100644 inline build-outcomes-string/stderr
-data 83
-rigor: internal error: ValueError: not enough values to unpack (expected 2, got 1)
-
-M 100644 inline build-outcomes-string/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: not enough values to unpack (expected 2, got 1)"},"status":"FAIL"}
-
+# case build-query-failed a70b505ba41e390669ec72bff6dd4fc03d902f24
+M 100644 36cf7310a02768d65ae4f8515046920c7d12978d build-query-failed/work/out.json
 M 100644 inline build-query-failed/exit
 data 2
 1
@@ -623,10 +787,8 @@ M 100644 inline build-query-failed/stdout
 data 24
 build FAIL (1 findings)
 
-M 100644 inline build-query-failed/work/out.json
-data 103
-{"findings":[{"rule":"query-failed","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
-
+# case build-query-number c3a36f781289dcb350a2edc5ae7f30c519a30734
+M 100644 36cf7310a02768d65ae4f8515046920c7d12978d build-query-number/work/out.json
 M 100644 inline build-query-number/exit
 data 2
 1
@@ -635,10 +797,7 @@ M 100644 inline build-query-number/stdout
 data 24
 build FAIL (1 findings)
 
-M 100644 inline build-query-number/work/out.json
-data 103
-{"findings":[{"rule":"query-failed","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
-
+# case build-status-directory e2257e3d3885439eda82f43f80dfee7d1fbed4ec
 M 100644 inline build-status-directory/exit
 data 2
 2
@@ -651,18 +810,14 @@ M 100644 inline build-status-directory/work/out.json
 data 173
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"IsADirectoryError: [Errno 21] Is a directory: '@CASE@/dir'"},"status":"FAIL"}
 
+# case build-status-list 1f1d5ac309928383ddf8eb6712f0490eb5bb358a
+M 100644 53607ddc620a385d2fa7f815ac05dde8edb83315 build-status-list/stderr
+M 100644 ba512e3931bdc56c85971ec91f0343822e830974 build-status-list/work/out.json
 M 100644 inline build-status-list/exit
 data 2
 2
 
-M 100644 inline build-status-list/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
-
-M 100644 inline build-status-list/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
-
+# case build-status-missing 946d825f5afe1f17f857efcc4b761b49e15b3f04
 M 100644 inline build-status-missing/exit
 data 2
 2
@@ -675,6 +830,7 @@ M 100644 inline build-status-missing/work/out.json
 data 192
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/missing.json'"},"status":"FAIL"}
 
+# case build-status-no-query 5fb9521e47f2995bd3bdd907e53d1b58815fdcf6
 M 100644 inline build-status-no-query/exit
 data 2
 2
@@ -687,6 +843,7 @@ M 100644 inline build-status-no-query/work/out.json
 data 132
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'query'"},"status":"FAIL"}
 
+# case build-status-null b7c638d119ce70652ecd371334191e1ceefaf8d3
 M 100644 inline build-status-null/exit
 data 2
 2
@@ -699,6 +856,7 @@ M 100644 inline build-status-null/work/out.json
 data 164
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: 'NoneType' object is not subscriptable"},"status":"FAIL"}
 
+# case build-status-string 1d6a91c9d880950d101762d9d13af33e3c01a6ef
 M 100644 inline build-status-string/exit
 data 2
 2
@@ -711,6 +869,7 @@ M 100644 inline build-status-string/work/out.json
 data 168
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
 
+# case build-targets-dict eb764208db115b91a9c50c31ffd666ee9e73e2ab
 M 100644 inline build-targets-dict/exit
 data 2
 0
@@ -723,6 +882,8 @@ M 100644 inline build-targets-dict/work/out.json
 data 145
 {"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":{"\u00e9":[1.5,null,true]}},"status":"PASS"}
 
+# case build-targets-empty-string fd7803cac12bda6b79065e632a5304309fcd934f
+M 100644 1041db836a99631e44342a4be01d598bcb85bb7a build-targets-empty-string/work/out.json
 M 100644 inline build-targets-empty-string/exit
 data 2
 1
@@ -731,10 +892,8 @@ M 100644 inline build-targets-empty-string/stdout
 data 24
 build FAIL (1 findings)
 
-M 100644 inline build-targets-empty-string/work/out.json
-data 109
-{"findings":[{"rule":"no-results-targets","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
-
+# case build-targets-empty f493ee905ec061e6b615bcbdbec377fdebce5b42
+M 100644 1041db836a99631e44342a4be01d598bcb85bb7a build-targets-empty/work/out.json
 M 100644 inline build-targets-empty/exit
 data 2
 1
@@ -743,10 +902,8 @@ M 100644 inline build-targets-empty/stdout
 data 24
 build FAIL (1 findings)
 
-M 100644 inline build-targets-empty/work/out.json
-data 109
-{"findings":[{"rule":"no-results-targets","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
-
+# case build-targets-zero-float c5ad1de6f4a77fcf1f5274178005c99b2a2bce7e
+M 100644 1041db836a99631e44342a4be01d598bcb85bb7a build-targets-zero-float/work/out.json
 M 100644 inline build-targets-zero-float/exit
 data 2
 1
@@ -755,8 +912,5 @@ M 100644 inline build-targets-zero-float/stdout
 data 24
 build FAIL (1 findings)
 
-M 100644 inline build-targets-zero-float/work/out.json
-data 109
-{"findings":[{"rule":"no-results-targets","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
-
 done
+# end judge/build.cases

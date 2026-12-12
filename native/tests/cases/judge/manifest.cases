@@ -1,13 +1,52 @@
 feature done
+# cases judge/manifest.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: role 'status' must be a path or null"},"status":"FAIL"}
+
+blob
+data 94
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+blob
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+blob
+data 101
+rigor: internal error: InternalError: odd judge manifest: gate must be a string and inputs an object
+
+blob
+data 82
+rigor: internal error: InternalError: build: role 'status' must be a path or null
+
+blob
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd judge manifest: gate must be a string and inputs an object"},"status":"FAIL"}
+
+blob
+data 105
+rigor: internal error: InternalError: a judge manifest is an object with exactly schema, gate and inputs
+
+blob
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+blob
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+blob
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: a judge manifest is an object with exactly schema, gate and inputs"},"status":"FAIL"}
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case manifest-absolute-path 4c3b3d7f8e5aff0f6b23743aa77a15357b6dae0d
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-absolute-path/case/status.json
 M 100644 inline manifest-absolute-path/case/manifest.json
 data 68
 {"gate":"build","inputs":{"status":"@CASE@/status.json"},"schema":1}
-M 100644 inline manifest-absolute-path/case/status.json
-data 170
-{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
 M 100644 inline manifest-absolute-path/run
 data 155
 sed "s|@CASE@|$CASE|g" manifest.json > "$WORK/manifest.json"
@@ -16,136 +55,196 @@ sed "s|@CASE@|$CASE|g" manifest.json > "$WORK/manifest.json"
 M 100644 inline manifest-absolute-path/work/out.json
 data 5
 stale
+# case manifest-empty-path 93ffbb3bad36a875f0f6273bcb0038e54a9c6a07
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-empty-path/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-empty-path/run
 M 100644 inline manifest-empty-path/case/manifest.json
 data 50
 {"gate":"build","inputs":{"status":""},"schema":1}
-M 100644 inline manifest-empty-path/run
-data 94
-"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
-
-M 100644 inline manifest-empty-root/case/manifest.json
-data 67
-{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+M 100644 inline manifest-empty-path/work/out.json
+data 5
+stale
+# case manifest-empty-root 818abd4d379305cc2c4f4d948adc060ef6e975d5
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 manifest-empty-root/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-empty-root/case/status.json
 M 100644 inline manifest-empty-root/run
 data 89
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root ''
 
+M 100644 inline manifest-empty-root/work/out.json
+data 5
+stale
+# case manifest-extra-key d817d414d99f39640d5ae4864113df5a946c3d3b
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-extra-key/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-extra-key/run
 M 100644 inline manifest-extra-key/case/manifest.json
 data 45
 {"gate":"build","inputs":{},"schema":1,"x":0}
+M 100644 inline manifest-extra-key/work/out.json
+data 5
+stale
+# case manifest-extra-role 25d69c9e64f603a7c35ec433f96c467bcb2bc30c
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-extra-role/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-extra-role/run
 M 100644 inline manifest-extra-role/case/manifest.json
 data 79
 {"gate":"build","inputs":{"status":"status.json","zz":null,"a":"x"},"schema":1}
+M 100644 inline manifest-extra-role/work/out.json
+data 5
+stale
+# case manifest-gate-mismatch 7ec5edfb6ece1e4a4f535b147e7bda6e1d6e26ad
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-gate-mismatch/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-gate-mismatch/run
 M 100644 inline manifest-gate-mismatch/case/manifest.json
 data 64
 {"gate":"contract","inputs":{"status":"status.json"},"schema":1}
+M 100644 inline manifest-gate-mismatch/work/out.json
+data 5
+stale
+# case manifest-gate-number 09532b6ed7be061f7a0a37a8283f362aee59edc3
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-gate-number/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-gate-number/run
 M 100644 inline manifest-gate-number/case/manifest.json
 data 33
 {"gate":1,"inputs":{},"schema":1}
+M 100644 inline manifest-gate-number/work/out.json
+data 5
+stale
+# case manifest-inputs-list 0d02f6bd582a2a72b4dcb4b53878fb96ad635fd6
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-inputs-list/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-inputs-list/run
 M 100644 inline manifest-inputs-list/case/manifest.json
 data 39
 {"gate":"build","inputs":[],"schema":1}
+M 100644 inline manifest-inputs-list/work/out.json
+data 5
+stale
+# case manifest-invalid-json 0c10467e07c3b4fc450db1600cbd0fceb15c5554
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-invalid-json/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-invalid-json/run
 M 100644 inline manifest-invalid-json/case/manifest.json
 data 16
 {"gate":"build",
+M 100644 inline manifest-invalid-json/work/out.json
+data 5
+stale
+# case manifest-list a5c702594c91b144940c0e14774553448719dcf7
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-list/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-list/run
 M 100644 inline manifest-list/case/manifest.json
 data 2
 []
+M 100644 inline manifest-list/work/out.json
+data 5
+stale
+# case manifest-missing-file 2f3a85d6cfd5cddd79938e01e1b39becdb277701
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 manifest-missing-file/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-missing-file/case/status.json
 M 100644 inline manifest-missing-file/run
 data 93
 "$BIN/rigor" judge build --inputs "$CASE/nowhere.json" --out "$WORK/out.json" --root "$CASE"
 
+M 100644 inline manifest-missing-file/work/out.json
+data 5
+stale
+# case manifest-missing-role e1914ac4bac3cc72095af97f6d3351752cdd5c62
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-missing-role/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-missing-role/run
 M 100644 inline manifest-missing-role/case/manifest.json
 data 39
 {"gate":"build","inputs":{},"schema":1}
+M 100644 inline manifest-missing-role/work/out.json
+data 5
+stale
+# case manifest-null-required 33022aadadf1527ee5d39de7b22740b100030335
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-null-required/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-null-required/run
 M 100644 inline manifest-null-required/case/manifest.json
 data 52
 {"gate":"build","inputs":{"status":null},"schema":1}
+M 100644 inline manifest-null-required/work/out.json
+data 5
+stale
+# case manifest-number-path 26579b3515fc773ff4efc756ade0acd3b529d143
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-number-path/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-number-path/run
 M 100644 inline manifest-number-path/case/manifest.json
 data 49
 {"gate":"build","inputs":{"status":3},"schema":1}
+M 100644 inline manifest-number-path/work/out.json
+data 5
+stale
+# case manifest-relative-no-root 6e7ef21cd2d752233afe893d5e5debb0eb68118d
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 manifest-relative-no-root/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-relative-no-root/case/status.json
 M 100644 inline manifest-relative-no-root/run
 data 79
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json"
 
+M 100644 inline manifest-relative-no-root/work/out.json
+data 5
+stale
+# case manifest-root-slash e1241d6d0767364a5be3757e4df31ec4eb7bb493
+M 100644 43802f160dbfd8294071f11ba7b1aef26159da36 manifest-root-slash/case/manifest.json
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-root-slash/case/status.json
 M 100644 inline manifest-root-slash/run
 data 95
 "$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE/"
 
+M 100644 inline manifest-root-slash/work/out.json
+data 5
+stale
+# case manifest-schema-2 4e356688617ba7e7e444b1483abf149f931732c0
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-schema-2/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-schema-2/run
 M 100644 inline manifest-schema-2/case/manifest.json
 data 61
 {"gate":"build","inputs":{"status":"status.json"},"schema":2}
+M 100644 inline manifest-schema-2/work/out.json
+data 5
+stale
+# case manifest-schema-float e5d3046a9484299af390d54048aaddd3095d08fb
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-schema-float/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-schema-float/run
 M 100644 inline manifest-schema-float/case/manifest.json
 data 63
 {"gate":"build","inputs":{"status":"status.json"},"schema":1.0}
+M 100644 inline manifest-schema-float/work/out.json
+data 5
+stale
+# case manifest-schema-string 6f320b7e87432c323fcfe7016512e1e31f4feb88
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-schema-string/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-schema-string/run
 M 100644 inline manifest-schema-string/case/manifest.json
 data 65
 {"gate":"build","inputs":{"status":"status.json"},"schema":"1'x"}
+M 100644 inline manifest-schema-string/work/out.json
+data 5
+stale
+# case manifest-schema-true 952aeda5c548eee3155497c120d8ed17887936f7
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-schema-true/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-schema-true/run
 M 100644 inline manifest-schema-true/case/manifest.json
 data 64
 {"gate":"build","inputs":{"status":"status.json"},"schema":true}
+M 100644 inline manifest-schema-true/work/out.json
+data 5
+stale
+# case manifest-unicode-role b7a5acfb984aa44e732a81d44744ae3c029b3cf3
+M 100644 b251b32d7acbf4f14d6a224f0547995e8797b8d4 manifest-unicode-role/case/status.json
+M 100644 243fabfa1b30ad3976f1d4d316aa7944cfe9531d manifest-unicode-role/run
 M 100644 inline manifest-unicode-role/case/manifest.json
 data 77
 {"gate":"build","inputs":{"status":"status.json","ключ":null},"schema":1}
-C "manifest-absolute-path/case/status.json" manifest-empty-path/case/status.json
-C "manifest-absolute-path/work" manifest-empty-path/work
-C "manifest-absolute-path/case/status.json" manifest-empty-root/case/status.json
-C "manifest-absolute-path/work" manifest-empty-root/work
-C "manifest-absolute-path/case/status.json" manifest-extra-key/case/status.json
-C "manifest-empty-path/run" manifest-extra-key/run
-C "manifest-absolute-path/work" manifest-extra-key/work
-C "manifest-absolute-path/case/status.json" manifest-extra-role/case/status.json
-C "manifest-empty-path/run" manifest-extra-role/run
-C "manifest-absolute-path/work" manifest-extra-role/work
-C "manifest-absolute-path/case/status.json" manifest-gate-mismatch/case/status.json
-C "manifest-empty-path/run" manifest-gate-mismatch/run
-C "manifest-absolute-path/work" manifest-gate-mismatch/work
-C "manifest-absolute-path/case/status.json" manifest-gate-number/case/status.json
-C "manifest-empty-path/run" manifest-gate-number/run
-C "manifest-absolute-path/work" manifest-gate-number/work
-C "manifest-absolute-path/case/status.json" manifest-inputs-list/case/status.json
-C "manifest-empty-path/run" manifest-inputs-list/run
-C "manifest-absolute-path/work" manifest-inputs-list/work
-C "manifest-absolute-path/case/status.json" manifest-invalid-json/case/status.json
-C "manifest-empty-path/run" manifest-invalid-json/run
-C "manifest-absolute-path/work" manifest-invalid-json/work
-C "manifest-absolute-path/case/status.json" manifest-list/case/status.json
-C "manifest-empty-path/run" manifest-list/run
-C "manifest-absolute-path/work" manifest-list/work
-C "manifest-empty-root/case" manifest-missing-file/case
-C "manifest-absolute-path/work" manifest-missing-file/work
-C "manifest-absolute-path/case/status.json" manifest-missing-role/case/status.json
-C "manifest-empty-path/run" manifest-missing-role/run
-C "manifest-absolute-path/work" manifest-missing-role/work
-C "manifest-absolute-path/case/status.json" manifest-null-required/case/status.json
-C "manifest-empty-path/run" manifest-null-required/run
-C "manifest-absolute-path/work" manifest-null-required/work
-C "manifest-absolute-path/case/status.json" manifest-number-path/case/status.json
-C "manifest-empty-path/run" manifest-number-path/run
-C "manifest-absolute-path/work" manifest-number-path/work
-C "manifest-empty-root/case" manifest-relative-no-root/case
-C "manifest-absolute-path/work" manifest-relative-no-root/work
-C "manifest-empty-root/case" manifest-root-slash/case
-C "manifest-absolute-path/work" manifest-root-slash/work
-C "manifest-absolute-path/case/status.json" manifest-schema-2/case/status.json
-C "manifest-empty-path/run" manifest-schema-2/run
-C "manifest-absolute-path/work" manifest-schema-2/work
-C "manifest-absolute-path/case/status.json" manifest-schema-float/case/status.json
-C "manifest-empty-path/run" manifest-schema-float/run
-C "manifest-absolute-path/work" manifest-schema-float/work
-C "manifest-absolute-path/case/status.json" manifest-schema-string/case/status.json
-C "manifest-empty-path/run" manifest-schema-string/run
-C "manifest-absolute-path/work" manifest-schema-string/work
-C "manifest-absolute-path/case/status.json" manifest-schema-true/case/status.json
-C "manifest-empty-path/run" manifest-schema-true/run
-C "manifest-absolute-path/work" manifest-schema-true/work
-C "manifest-absolute-path/case/status.json" manifest-unicode-role/case/status.json
-C "manifest-empty-path/run" manifest-unicode-role/run
-C "manifest-absolute-path/work" manifest-unicode-role/work
+M 100644 inline manifest-unicode-role/work/out.json
+data 5
+stale
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case manifest-absolute-path 7f798f14836cd9b8e0376fb0773942d1036753e4
+M 100644 a9a2c967fd74eebd1895c2c408ec4b2564d66b33 manifest-absolute-path/work/out.json
 M 100644 inline manifest-absolute-path/exit
 data 2
 0
@@ -157,22 +256,15 @@ build PASS (0 findings)
 M 100644 inline manifest-absolute-path/work/manifest.json
 data 68
 {"gate":"build","inputs":{"status":"@CASE@/status.json"},"schema":1}
-M 100644 inline manifest-absolute-path/work/out.json
-data 128
-{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
-
+# case manifest-empty-path 6a72f5b8a50acec5bc986efb031dc220a5faa21e
+M 100644 6545e92e6be5d542ce73c7eaba92ad1559f1daad manifest-empty-path/stderr
+M 100644 1bc04a96bb517b0c722162fa32c17646822b7d0f manifest-empty-path/work/out.json
 M 100644 inline manifest-empty-path/exit
 data 2
 2
 
-M 100644 inline manifest-empty-path/stderr
-data 82
-rigor: internal error: InternalError: build: role 'status' must be a path or null
-
-M 100644 inline manifest-empty-path/work/out.json
-data 173
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: role 'status' must be a path or null"},"status":"FAIL"}
-
+# case manifest-empty-root 43cf57c8ff2410371e5d8033447791006834e48b
+M 100644 a9a2c967fd74eebd1895c2c408ec4b2564d66b33 manifest-empty-root/work/out.json
 M 100644 inline manifest-empty-root/exit
 data 2
 0
@@ -181,22 +273,14 @@ M 100644 inline manifest-empty-root/stdout
 data 24
 build PASS (0 findings)
 
-M 100644 inline manifest-empty-root/work/out.json
-data 128
-{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
-
+# case manifest-extra-key 29a9b432f65c1755081eedec8385360081275a3a
+M 100644 75885abeacc59d2128e79965cb77920348ef86a9 manifest-extra-key/stderr
+M 100644 f46d36d1b9ac45ec1caf15f900bd2db2c62aa9cd manifest-extra-key/work/out.json
 M 100644 inline manifest-extra-key/exit
 data 2
 2
 
-M 100644 inline manifest-extra-key/stderr
-data 105
-rigor: internal error: InternalError: a judge manifest is an object with exactly schema, gate and inputs
-
-M 100644 inline manifest-extra-key/work/out.json
-data 196
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: a judge manifest is an object with exactly schema, gate and inputs"},"status":"FAIL"}
-
+# case manifest-extra-role 27d082c33ea8f8c96d29a129c202a72f2575d2eb
 M 100644 inline manifest-extra-role/exit
 data 2
 2
@@ -209,6 +293,7 @@ M 100644 inline manifest-extra-role/work/out.json
 data 192
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: roles ['a', 'status', 'zz'], the judge takes ['status']"},"status":"FAIL"}
 
+# case manifest-gate-mismatch 6668967e3eeef45a4b8d78ec56f4e8bb7c623004
 M 100644 inline manifest-gate-mismatch/exit
 data 2
 2
@@ -221,30 +306,21 @@ M 100644 inline manifest-gate-mismatch/work/out.json
 data 173
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: the manifest is for 'contract', not 'build'"},"status":"FAIL"}
 
+# case manifest-gate-number 61ffb6ff5688e1529cce020a7b162e71417c03bd
+M 100644 559ee78ae8fcf3cb4d2895c6e1b99bd2618ce844 manifest-gate-number/stderr
+M 100644 6cd1f313b9bdfc8c8dc9e9ecd81649896fab3417 manifest-gate-number/work/out.json
 M 100644 inline manifest-gate-number/exit
 data 2
 2
 
-M 100644 inline manifest-gate-number/stderr
-data 101
-rigor: internal error: InternalError: odd judge manifest: gate must be a string and inputs an object
-
-M 100644 inline manifest-gate-number/work/out.json
-data 192
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd judge manifest: gate must be a string and inputs an object"},"status":"FAIL"}
-
+# case manifest-inputs-list e1c92bb5928d752d5d404f2ea8e7177d0bf08f9f
+M 100644 559ee78ae8fcf3cb4d2895c6e1b99bd2618ce844 manifest-inputs-list/stderr
+M 100644 6cd1f313b9bdfc8c8dc9e9ecd81649896fab3417 manifest-inputs-list/work/out.json
 M 100644 inline manifest-inputs-list/exit
 data 2
 2
 
-M 100644 inline manifest-inputs-list/stderr
-data 101
-rigor: internal error: InternalError: odd judge manifest: gate must be a string and inputs an object
-
-M 100644 inline manifest-inputs-list/work/out.json
-data 192
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd judge manifest: gate must be a string and inputs an object"},"status":"FAIL"}
-
+# case manifest-invalid-json 19eca87bb70844c4c393eaa89352925efc9a4f33
 M 100644 inline manifest-invalid-json/exit
 data 2
 2
@@ -257,18 +333,14 @@ M 100644 inline manifest-invalid-json/work/out.json
 data 209
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 17 (char 16)"},"status":"FAIL"}
 
+# case manifest-list 44e2bf76093640d0f62621e2a02858e2b259ef81
+M 100644 75885abeacc59d2128e79965cb77920348ef86a9 manifest-list/stderr
+M 100644 f46d36d1b9ac45ec1caf15f900bd2db2c62aa9cd manifest-list/work/out.json
 M 100644 inline manifest-list/exit
 data 2
 2
 
-M 100644 inline manifest-list/stderr
-data 105
-rigor: internal error: InternalError: a judge manifest is an object with exactly schema, gate and inputs
-
-M 100644 inline manifest-list/work/out.json
-data 196
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: a judge manifest is an object with exactly schema, gate and inputs"},"status":"FAIL"}
-
+# case manifest-missing-file cb4d17ffe03cbedec2de07ab275cb4cdb868b8dd
 M 100644 inline manifest-missing-file/exit
 data 2
 2
@@ -281,6 +353,7 @@ M 100644 inline manifest-missing-file/work/out.json
 data 192
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere.json'"},"status":"FAIL"}
 
+# case manifest-missing-role 65f999c3b73e98b80eb9bffb21061b7822b94997
 M 100644 inline manifest-missing-role/exit
 data 2
 2
@@ -293,6 +366,7 @@ M 100644 inline manifest-missing-role/work/out.json
 data 173
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: roles [], the judge takes ['status']"},"status":"FAIL"}
 
+# case manifest-null-required 74620b9ee0461ef6136fab8ce9e44a71d482acf2
 M 100644 inline manifest-null-required/exit
 data 2
 2
@@ -305,18 +379,15 @@ M 100644 inline manifest-null-required/work/out.json
 data 162
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: role 'status' is required"},"status":"FAIL"}
 
+# case manifest-number-path c3b8f0b2f6a7740ba64c8053e66b106c89c7e02a
+M 100644 6545e92e6be5d542ce73c7eaba92ad1559f1daad manifest-number-path/stderr
+M 100644 1bc04a96bb517b0c722162fa32c17646822b7d0f manifest-number-path/work/out.json
 M 100644 inline manifest-number-path/exit
 data 2
 2
 
-M 100644 inline manifest-number-path/stderr
-data 82
-rigor: internal error: InternalError: build: role 'status' must be a path or null
-
-M 100644 inline manifest-number-path/work/out.json
-data 173
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: role 'status' must be a path or null"},"status":"FAIL"}
-
+# case manifest-relative-no-root dc980a1dff6cf0dae0c45f708b8e633c7b5d296e
+M 100644 a9a2c967fd74eebd1895c2c408ec4b2564d66b33 manifest-relative-no-root/work/out.json
 M 100644 inline manifest-relative-no-root/exit
 data 2
 0
@@ -325,10 +396,8 @@ M 100644 inline manifest-relative-no-root/stdout
 data 24
 build PASS (0 findings)
 
-M 100644 inline manifest-relative-no-root/work/out.json
-data 128
-{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
-
+# case manifest-root-slash ad23c79f84047746a65efa39acde111b1d6425e7
+M 100644 a9a2c967fd74eebd1895c2c408ec4b2564d66b33 manifest-root-slash/work/out.json
 M 100644 inline manifest-root-slash/exit
 data 2
 0
@@ -337,10 +406,7 @@ M 100644 inline manifest-root-slash/stdout
 data 24
 build PASS (0 findings)
 
-M 100644 inline manifest-root-slash/work/out.json
-data 128
-{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
-
+# case manifest-schema-2 e724c96001c1bf875a3ac314b8052f2787b348a3
 M 100644 inline manifest-schema-2/exit
 data 2
 2
@@ -353,6 +419,7 @@ M 100644 inline manifest-schema-2/work/out.json
 data 166
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: 2"},"status":"FAIL"}
 
+# case manifest-schema-float f8d528838eabdba92457bb26b0803464892bd286
 M 100644 inline manifest-schema-float/exit
 data 2
 2
@@ -365,6 +432,7 @@ M 100644 inline manifest-schema-float/work/out.json
 data 168
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: 1.0"},"status":"FAIL"}
 
+# case manifest-schema-string a503d7299df0a49e08c1ad5087ea57f23caf139f
 M 100644 inline manifest-schema-string/exit
 data 2
 2
@@ -377,6 +445,7 @@ M 100644 inline manifest-schema-string/work/out.json
 data 172
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: \"1'x\""},"status":"FAIL"}
 
+# case manifest-schema-true 7e17e7e9e09592042e658e02dadd7cd5e1fbaa7a
 M 100644 inline manifest-schema-true/exit
 data 2
 2
@@ -389,6 +458,7 @@ M 100644 inline manifest-schema-true/work/out.json
 data 169
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: True"},"status":"FAIL"}
 
+# case manifest-unicode-role 47aeeabd66f6e525e29645b5d555c6d3e46acffb
 M 100644 inline manifest-unicode-role/exit
 data 2
 2
@@ -402,3 +472,4 @@ data 209
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: roles ['status', '\u043a\u043b\u044e\u0447'], the judge takes ['status']"},"status":"FAIL"}
 
 done
+# end judge/manifest.cases

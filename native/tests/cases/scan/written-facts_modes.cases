@@ -1,7 +1,35 @@
 feature done
+# cases scan/written-facts_modes.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 104
+facts_modes: the cell root 'elsewhere' is neither the project root nor the directory of the cell 'root'
+
+blob
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+blob
+data 73
+facts_modes scan: error: argument --vendor-marker: expected one argument
+
+blob
+data 63
+facts_modes scan: error: argument --unit: expected 2 arguments
+
+blob
+data 65
+FileNotFoundError: [Errno 2] No such file or directory: 'gone.i'
+
+blob
+data 140
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case unit-missing-root-elsewhere 060eea8d3859a5c17ea3024cbcd2dda7651eee50
 M 100644 inline unit-missing-root-elsewhere/case/a.i
 data 40
 # 1 "p/a.c"
@@ -16,6 +44,12 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case unit-missing-root d8a134849391570b8208ba15c442307f25b8d920
+M 100644 inline unit-missing-root/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline unit-missing-root/run
 data 385
 mkdir "$WORK/tmp"
@@ -24,6 +58,12 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case unit-none-root-elsewhere 633950640d6e9c6b591aa641f878737b5b1b4e5f
+M 100644 inline unit-none-root-elsewhere/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline unit-none-root-elsewhere/run
 data 373
@@ -34,6 +74,12 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case unit-none-root 770538093f4e5f4bf28ce4e7c5eb954d631d90d4
+M 100644 inline unit-none-root/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline unit-none-root/run
 data 365
 mkdir "$WORK/tmp"
@@ -42,6 +88,12 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case unit-read-root-elsewhere d2571de41cdf57ae2ed50a499f5ca084306d3040
+M 100644 inline unit-read-root-elsewhere/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline unit-read-root-elsewhere/run
 data 390
@@ -52,6 +104,12 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case unit-read-root 6e03cc1bcbf8a81f47cde73d76834b351b2a585d
+M 100644 inline unit-read-root/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline unit-read-root/run
 data 382
 mkdir "$WORK/tmp"
@@ -60,6 +118,12 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case unit-second-missing-root-elsewhere 55f6d3db447c5aaa6a5c54d6c51b2d41396e9845
+M 100644 inline unit-second-missing-root-elsewhere/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline unit-second-missing-root-elsewhere/run
 data 410
@@ -70,6 +134,12 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case unit-second-missing-root a02b5318172407c294156e027b4d9ee99da1a62f
+M 100644 inline unit-second-missing-root/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline unit-second-missing-root/run
 data 402
 mkdir "$WORK/tmp"
@@ -79,6 +149,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-marker-arabic-number bb4d768f74280c2aad566da06046a07785066cd7
 M 100644 inline words-marker-arabic-number/case/-a.i
 data 40
 # 1 "p/a.c"
@@ -98,6 +169,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-marker-attached 9385a32ce0baafcd7c5301ec8b89f836fa2ae0d7
+M 100644 inline words-marker-attached/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-attached/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-marker-attached/run
 data 405
 mkdir "$WORK/tmp"
@@ -106,6 +188,17 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case words-marker-empty 02b55aeacf66205b1d251cab4e9e9b7472aa9801
+M 100644 inline words-marker-empty/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-empty/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline words-marker-empty/run
 data 401
@@ -116,6 +209,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-marker-help-of-two-words 28c14022cb166e8d26a71694d63e34d555617c89
+M 100644 inline words-marker-help-of-two-words/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-help-of-two-words/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-marker-help-of-two-words/run
 data 399
 mkdir "$WORK/tmp"
@@ -124,6 +228,17 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case words-marker-like-an-option eb43a198cd44be88d7f72af20cb4daa2bec750e1
+M 100644 inline words-marker-like-an-option/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-like-an-option/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline words-marker-like-an-option/run
 data 384
@@ -134,6 +249,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-marker-negative-number 9d501f77475f899b5540117edddd638b042cacec
+M 100644 inline words-marker-negative-number/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-negative-number/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-marker-negative-number/run
 data 426
 mkdir "$WORK/tmp"
@@ -142,6 +268,17 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case words-marker-no-number 8593f4dfbbabaaf01700610de19db2043ececdee
+M 100644 inline words-marker-no-number/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-no-number/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline words-marker-no-number/run
 data 385
@@ -152,6 +289,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-marker-of-two-words ef3c1ea94c45eb4ea99574384e27bd8f3044c467
+M 100644 inline words-marker-of-two-words/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-of-two-words/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-marker-of-two-words/run
 data 388
 mkdir "$WORK/tmp"
@@ -160,6 +308,17 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case words-separator-and-words 69112c05a6fe190219fa286012ecafc39e641892
+M 100644 inline words-separator-and-words/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-separator-and-words/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline words-separator-and-words/run
 data 380
@@ -170,6 +329,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-separator-last 95bc3f59c1314d2753f3dd0daf349af0114d8d49
+M 100644 inline words-separator-last/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-separator-last/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-separator-last/run
 data 368
 mkdir "$WORK/tmp"
@@ -178,6 +348,17 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case words-unit-attached bd7caa1656cab887290c7604cd286c08eb19bc1e
+M 100644 inline words-unit-attached/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-unit-attached/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline words-unit-attached/run
 data 382
@@ -188,6 +369,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-unit-before-separator d6b0832996dad69308a0b5f9f5e2d83eeac65429
+M 100644 inline words-unit-before-separator/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-unit-before-separator/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-unit-before-separator/run
 data 385
 mkdir "$WORK/tmp"
@@ -196,6 +388,17 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case words-unit-cut-short 2461b68c10eb8fcb794ad1185a084c54a7c8435d
+M 100644 inline words-unit-cut-short/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-unit-cut-short/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline words-unit-cut-short/run
 data 378
@@ -206,6 +409,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-unit-like-an-option 4f23216b9c0a557d40d05df48ef192a3cba28016
+M 100644 inline words-unit-like-an-option/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-unit-like-an-option/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-unit-like-an-option/run
 data 384
 mkdir "$WORK/tmp"
@@ -214,6 +428,17 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" fa
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+# case words-unit-named-as-an-option f050fb6aa38c9540d1be64fd9bf520d9fb339ca6
+M 100644 inline words-unit-named-as-an-option/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-unit-named-as-an-option/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
 
 M 100644 inline words-unit-named-as-an-option/run
 data 384
@@ -224,6 +449,17 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case words-unit-named-help 7ce4d1a42bec881f383ed90deea8983e2fb88e9b
+M 100644 inline words-unit-named-help/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-unit-named-help/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
 M 100644 inline words-unit-named-help/run
 data 379
 mkdir "$WORK/tmp"
@@ -233,58 +469,25 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
-C "unit-missing-root-elsewhere/case" unit-missing-root/case
-C "unit-missing-root-elsewhere/case" unit-none-root-elsewhere/case
-C "unit-missing-root-elsewhere/case" unit-none-root/case
-C "unit-missing-root-elsewhere/case" unit-read-root-elsewhere/case
-C "unit-missing-root-elsewhere/case" unit-read-root/case
-C "unit-missing-root-elsewhere/case" unit-second-missing-root-elsewhere/case
-C "unit-missing-root-elsewhere/case" unit-second-missing-root/case
-C "words-marker-arabic-number/case" words-marker-attached/case
-C "words-marker-arabic-number/case" words-marker-empty/case
-C "words-marker-arabic-number/case" words-marker-help-of-two-words/case
-C "words-marker-arabic-number/case" words-marker-like-an-option/case
-C "words-marker-arabic-number/case" words-marker-negative-number/case
-C "words-marker-arabic-number/case" words-marker-no-number/case
-C "words-marker-arabic-number/case" words-marker-of-two-words/case
-C "words-marker-arabic-number/case" words-separator-and-words/case
-C "words-marker-arabic-number/case" words-separator-last/case
-C "words-marker-arabic-number/case" words-unit-attached/case
-C "words-marker-arabic-number/case" words-unit-before-separator/case
-C "words-marker-arabic-number/case" words-unit-cut-short/case
-C "words-marker-arabic-number/case" words-unit-like-an-option/case
-C "words-marker-arabic-number/case" words-unit-named-as-an-option/case
-C "words-marker-arabic-number/case" words-unit-named-help/case
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case unit-missing-root-elsewhere 6a4edb7ac2d704c506165b449f82a687dd81f86d
+M 100644 cb64210befebc1f036c8e304b83a33a26d56414f unit-missing-root-elsewhere/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 unit-missing-root-elsewhere/unseen
 M 100644 inline unit-missing-root-elsewhere/exit
 data 2
 1
 
-M 100644 inline unit-missing-root-elsewhere/stderr
-data 65
-FileNotFoundError: [Errno 2] No such file or directory: 'gone.i'
-
-M 100644 inline unit-missing-root-elsewhere/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case unit-missing-root d3063469fd2a3cb1d3d83ba95040d9342a0144fa
+M 100644 cb64210befebc1f036c8e304b83a33a26d56414f unit-missing-root/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 unit-missing-root/unseen
 M 100644 inline unit-missing-root/exit
 data 2
 1
 
-M 100644 inline unit-missing-root/stderr
-data 65
-FileNotFoundError: [Errno 2] No such file or directory: 'gone.i'
-
-M 100644 inline unit-missing-root/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case unit-none-root-elsewhere 95b74d1110bcc74c4e581b108b14225e5dc98bbf
 M 100644 inline unit-none-root-elsewhere/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 40
 {"label":"//p:p","schema":1,"units":[]}
@@ -297,6 +500,7 @@ M 100644 inline unit-none-root-elsewhere/unseen
 data 11
 d work/tmp
 
+# case unit-none-root 670298b3c00b50cf0402554d1f7b463c56835cba
 M 100644 inline unit-none-root/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 40
 {"label":"//p:p","schema":1,"units":[]}
@@ -309,23 +513,15 @@ M 100644 inline unit-none-root/unseen
 data 11
 d work/tmp
 
+# case unit-read-root-elsewhere 0894d3c45a5c56ca74a58361569f89ac019fe011
+M 100644 190f1887023045ec5333d7de13f0adb52e70d227 unit-read-root-elsewhere/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 unit-read-root-elsewhere/unseen
 M 100644 inline unit-read-root-elsewhere/exit
 data 2
 1
 
-M 100644 inline unit-read-root-elsewhere/stderr
-data 104
-facts_modes: the cell root 'elsewhere' is neither the project root nor the directory of the cell 'root'
-
-M 100644 inline unit-read-root-elsewhere/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
-M 100644 inline unit-read-root/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 140
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
-
+# case unit-read-root a68ad4fe2cda614ef1c6194f0a2c2a444b357f51
+M 100644 eeeccaa18a6474c5769e0c6ca74ae33fab0be5c7 unit-read-root/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 M 100644 inline unit-read-root/exit
 data 2
 0
@@ -334,32 +530,21 @@ M 100644 inline unit-read-root/unseen
 data 11
 d work/tmp
 
+# case unit-second-missing-root-elsewhere 50b198754db78d2ab417c75a4d94d194e3775463
+M 100644 190f1887023045ec5333d7de13f0adb52e70d227 unit-second-missing-root-elsewhere/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 unit-second-missing-root-elsewhere/unseen
 M 100644 inline unit-second-missing-root-elsewhere/exit
 data 2
 1
 
-M 100644 inline unit-second-missing-root-elsewhere/stderr
-data 104
-facts_modes: the cell root 'elsewhere' is neither the project root nor the directory of the cell 'root'
-
-M 100644 inline unit-second-missing-root-elsewhere/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case unit-second-missing-root 53e2350e3621fba54cd3498fa564877b06b74b8e
+M 100644 cb64210befebc1f036c8e304b83a33a26d56414f unit-second-missing-root/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 unit-second-missing-root/unseen
 M 100644 inline unit-second-missing-root/exit
 data 2
 1
 
-M 100644 inline unit-second-missing-root/stderr
-data 65
-FileNotFoundError: [Errno 2] No such file or directory: 'gone.i'
-
-M 100644 inline unit-second-missing-root/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-marker-arabic-number 3747ee38986c0cd6a55af07e2a8ee65acaa0ab7e
 M 100644 inline words-marker-arabic-number/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 40
 {"label":"//p:p","schema":1,"units":[]}
@@ -372,10 +557,8 @@ M 100644 inline words-marker-arabic-number/unseen
 data 11
 d work/tmp
 
-M 100644 inline words-marker-attached/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 140
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
-
+# case words-marker-attached 6e7b35197f9dbad96815ac71de80675d98f991b5
+M 100644 eeeccaa18a6474c5769e0c6ca74ae33fab0be5c7 words-marker-attached/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 M 100644 inline words-marker-attached/exit
 data 2
 0
@@ -384,10 +567,8 @@ M 100644 inline words-marker-attached/unseen
 data 11
 d work/tmp
 
-M 100644 inline words-marker-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 140
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
-
+# case words-marker-empty 6271c721e9131ebcdfe696f800859cad912947e9
+M 100644 eeeccaa18a6474c5769e0c6ca74ae33fab0be5c7 words-marker-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 M 100644 inline words-marker-empty/exit
 data 2
 0
@@ -396,6 +577,8 @@ M 100644 inline words-marker-empty/unseen
 data 11
 d work/tmp
 
+# case words-marker-help-of-two-words d7bdb6702843a05e540396ec581a7fb50e1df70e
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-marker-help-of-two-words/unseen
 M 100644 inline words-marker-help-of-two-words/exit
 data 2
 2
@@ -404,24 +587,14 @@ M 100644 inline words-marker-help-of-two-words/stderr
 data 71
 facts_modes scan: error: argument --system-root: expected one argument
 
-M 100644 inline words-marker-help-of-two-words/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-marker-like-an-option c1b472adbb145f8dcc171f3656833296a53c5ad6
+M 100644 65dbcea20032940f240958b9b1a1718830dea4c0 words-marker-like-an-option/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-marker-like-an-option/unseen
 M 100644 inline words-marker-like-an-option/exit
 data 2
 2
 
-M 100644 inline words-marker-like-an-option/stderr
-data 73
-facts_modes scan: error: argument --vendor-marker: expected one argument
-
-M 100644 inline words-marker-like-an-option/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-marker-negative-number 16dad8ba26b55bf0b191cb4978e5e4b6422908a0
 M 100644 inline words-marker-negative-number/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 40
 {"label":"//p:p","schema":1,"units":[]}
@@ -434,19 +607,14 @@ M 100644 inline words-marker-negative-number/unseen
 data 11
 d work/tmp
 
+# case words-marker-no-number d839ede5064dc335b2639c2ff6f5bf27ef1f2c2e
+M 100644 65dbcea20032940f240958b9b1a1718830dea4c0 words-marker-no-number/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-marker-no-number/unseen
 M 100644 inline words-marker-no-number/exit
 data 2
 2
 
-M 100644 inline words-marker-no-number/stderr
-data 73
-facts_modes scan: error: argument --vendor-marker: expected one argument
-
-M 100644 inline words-marker-no-number/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-marker-of-two-words 4394ee39df9a7afa863465964ccf1835ff559cf9
 M 100644 inline words-marker-of-two-words/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 40
 {"label":"//p:p","schema":1,"units":[]}
@@ -459,6 +627,8 @@ M 100644 inline words-marker-of-two-words/unseen
 data 11
 d work/tmp
 
+# case words-separator-and-words e74181e6bb6f8f582458c372dbac029e34da3243
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-separator-and-words/unseen
 M 100644 inline words-separator-and-words/exit
 data 2
 2
@@ -467,11 +637,8 @@ M 100644 inline words-separator-and-words/stderr
 data 64
 facts_modes scan: error: unrecognized arguments: -- --unit -- a
 
-M 100644 inline words-separator-and-words/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-separator-last f7099339fa8df72b8da0e0c5d97893ae6d6f02bc
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-separator-last/unseen
 M 100644 inline words-separator-last/exit
 data 2
 2
@@ -480,50 +647,28 @@ M 100644 inline words-separator-last/stderr
 data 52
 facts_modes scan: error: unrecognized arguments: --
 
-M 100644 inline words-separator-last/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-unit-attached 862c81ddf7fb819260e43943bb740ed797bcc0d2
+M 100644 9f5df5a6727ccf851bb070009eee056425bea902 words-unit-attached/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-unit-attached/unseen
 M 100644 inline words-unit-attached/exit
 data 2
 2
 
-M 100644 inline words-unit-attached/stderr
-data 63
-facts_modes scan: error: argument --unit: expected 2 arguments
-
-M 100644 inline words-unit-attached/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-unit-before-separator fcd098bafbd0c173e957404351f675256d83a7c2
+M 100644 9f5df5a6727ccf851bb070009eee056425bea902 words-unit-before-separator/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-unit-before-separator/unseen
 M 100644 inline words-unit-before-separator/exit
 data 2
 2
 
-M 100644 inline words-unit-before-separator/stderr
-data 63
-facts_modes scan: error: argument --unit: expected 2 arguments
-
-M 100644 inline words-unit-before-separator/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-unit-cut-short 7dc13006a8293c285a80a57afb9329678263ee9f
+M 100644 9f5df5a6727ccf851bb070009eee056425bea902 words-unit-cut-short/stderr
+M 100644 4014c85992bd2ca79a9eceb2ed5a55ce8d1e55c6 words-unit-cut-short/unseen
 M 100644 inline words-unit-cut-short/exit
 data 2
 2
 
-M 100644 inline words-unit-cut-short/stderr
-data 63
-facts_modes scan: error: argument --unit: expected 2 arguments
-
-M 100644 inline words-unit-cut-short/unseen
-data 68
-d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-d work/tmp
-
+# case words-unit-like-an-option 85b3a298c131accbc5fe230a2e22ce0e2451a600
 M 100644 inline words-unit-like-an-option/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 141
 {"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-a.c.o"}]}
@@ -536,6 +681,7 @@ M 100644 inline words-unit-like-an-option/unseen
 data 11
 d work/tmp
 
+# case words-unit-named-as-an-option 125ebe38eeab6c2437c39ea9408c79916db65c85
 M 100644 inline words-unit-named-as-an-option/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 142
 {"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"--label"}]}
@@ -548,6 +694,7 @@ M 100644 inline words-unit-named-as-an-option/unseen
 data 11
 d work/tmp
 
+# case words-unit-named-help b76273f6c204784c73ee26a2e87a25f93e7c495e
 M 100644 inline words-unit-named-help/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
 data 137
 {"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-h"}]}
@@ -561,3 +708,4 @@ data 11
 d work/tmp
 
 done
+# end scan/written-facts_modes.cases

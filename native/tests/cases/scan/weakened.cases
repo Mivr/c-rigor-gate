@@ -1,7 +1,588 @@
 feature done
+# cases scan/weakened.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 87
+./fake-nm
+# the last line of a linked test names its link
+-g
+--format=posix
+@CASE@/a.o
+
+blob
+data 1757
+#!/bin/sh
+# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
+# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
+# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
+# may give the answer once: it is asked when there is none, and writes these files.
+export LC_ALL=C
+question() {
+  echo "$0"
+  tail -n 1 "$0"
+  for word; do
+    echo "$word"
+    case $word in
+      @*) cat "${word#@}" ;;
+      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
+      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
+    esac
+  done
+}
+target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
+asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
+answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
+if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
+  mkdir "$answer"
+  echo "$asked" > "$answer/question"
+  ../programs/real "$answer" "$0" "$@"
+fi
+if [ ! -d "$answer" ]; then
+  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
+  exit 99
+fi
+[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
+[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
+[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
+exit "$(cat "$answer/exit")"
+# the last line of a linked test names its link
+
+blob
+data 95
+struct s { enum { A, B } kind; union { int i; float f; } u; }; union w { int a; float b; } wv;
+
+blob
+data 98
+./fake-nm
+# the last line of a linked test names its link
+--defined-only
+--format=sysv
+@CASE@/a.o
+
+blob
+data 10695
+{
+  "id": "0x5de476224358",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x5de476224ba8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x5de476224920",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5de476224c18",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x5de476224940",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5de476224f20",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x5de476224cf0",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x5de476224c70",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5de476224fc8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x5de476224f80",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x5de476224400",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5de4762252b0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x5de476225260",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x5de4762250a0",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x5de476225020",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5de476286e00",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 7,
+        "file": "p/x.c",
+        "line": 1,
+        "col": 8,
+        "tokLen": 1
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 60,
+          "col": 61,
+          "tokLen": 1
+        }
+      },
+      "name": "s",
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5de476286ea0",
+          "kind": "EnumDecl",
+          "loc": {
+            "offset": 11,
+            "col": 12,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 11,
+              "col": 12,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 23,
+              "col": 24,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x5de476286f60",
+              "kind": "EnumConstantDecl",
+              "loc": {
+                "offset": 18,
+                "col": 19,
+                "tokLen": 1
+              },
+              "range": {
+                "begin": {
+                  "offset": 18,
+                  "col": 19,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 18,
+                  "col": 19,
+                  "tokLen": 1
+                }
+              },
+              "name": "A",
+              "type": {
+                "qualType": "int"
+              }
+            },
+            {
+              "id": "0x5de476286fb8",
+              "kind": "EnumConstantDecl",
+              "loc": {
+                "offset": 21,
+                "col": 22,
+                "tokLen": 1
+              },
+              "range": {
+                "begin": {
+                  "offset": 21,
+                  "col": 22,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 21,
+                  "col": 22,
+                  "tokLen": 1
+                }
+              },
+              "name": "B",
+              "type": {
+                "qualType": "int"
+              }
+            }
+          ]
+        },
+        {
+          "id": "0x5de476287068",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 25,
+            "col": 26,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 11,
+              "col": 12,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 25,
+              "col": 26,
+              "tokLen": 4
+            }
+          },
+          "name": "kind",
+          "type": {
+            "desugaredQualType": "enum s::(unnamed at p/x.c:1:12)",
+            "qualType": "enum (unnamed enum at p/x.c:1:12)"
+          }
+        },
+        {
+          "id": "0x5de4762870b8",
+          "kind": "RecordDecl",
+          "loc": {
+            "offset": 31,
+            "col": 32,
+            "tokLen": 5
+          },
+          "range": {
+            "begin": {
+              "offset": 31,
+              "col": 32,
+              "tokLen": 5
+            },
+            "end": {
+              "offset": 55,
+              "col": 56,
+              "tokLen": 1
+            }
+          },
+          "tagUsed": "union",
+          "completeDefinition": true,
+          "inner": [
+            {
+              "id": "0x5de476287178",
+              "kind": "FieldDecl",
+              "loc": {
+                "offset": 43,
+                "col": 44,
+                "tokLen": 1
+              },
+              "range": {
+                "begin": {
+                  "offset": 39,
+                  "col": 40,
+                  "tokLen": 3
+                },
+                "end": {
+                  "offset": 43,
+                  "col": 44,
+                  "tokLen": 1
+                }
+              },
+              "name": "i",
+              "type": {
+                "qualType": "int"
+              }
+            },
+            {
+              "id": "0x5de4762871e0",
+              "kind": "FieldDecl",
+              "loc": {
+                "offset": 52,
+                "col": 53,
+                "tokLen": 1
+              },
+              "range": {
+                "begin": {
+                  "offset": 46,
+                  "col": 47,
+                  "tokLen": 5
+                },
+                "end": {
+                  "offset": 52,
+                  "col": 53,
+                  "tokLen": 1
+                }
+              },
+              "name": "f",
+              "type": {
+                "qualType": "float"
+              }
+            }
+          ]
+        },
+        {
+          "id": "0x5de476287288",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 57,
+            "col": 58,
+            "tokLen": 1
+          },
+          "range": {
+            "begin": {
+              "offset": 31,
+              "col": 32,
+              "tokLen": 5
+            },
+            "end": {
+              "offset": 57,
+              "col": 58,
+              "tokLen": 1
+            }
+          },
+          "name": "u",
+          "type": {
+            "desugaredQualType": "union s::(unnamed at p/x.c:1:32)",
+            "qualType": "union (unnamed union at p/x.c:1:32)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5de4762872d8",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 69,
+        "col": 70,
+        "tokLen": 1
+      },
+      "range": {
+        "begin": {
+          "offset": 63,
+          "col": 64,
+          "tokLen": 5
+        },
+        "end": {
+          "offset": 89,
+          "col": 90,
+          "tokLen": 1
+        }
+      },
+      "name": "w",
+      "tagUsed": "union",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5de476287398",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 77,
+            "col": 78,
+            "tokLen": 1
+          },
+          "range": {
+            "begin": {
+              "offset": 73,
+              "col": 74,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 77,
+              "col": 78,
+              "tokLen": 1
+            }
+          },
+          "name": "a",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x5de476287400",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 86,
+            "col": 87,
+            "tokLen": 1
+          },
+          "range": {
+            "begin": {
+              "offset": 80,
+              "col": 81,
+              "tokLen": 5
+            },
+            "end": {
+              "offset": 86,
+              "col": 87,
+              "tokLen": 1
+            }
+          },
+          "name": "b",
+          "type": {
+            "qualType": "float"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5de4762874a8",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 91,
+        "col": 92,
+        "tokLen": 2
+      },
+      "range": {
+        "begin": {
+          "offset": 63,
+          "col": 64,
+          "tokLen": 5
+        },
+        "end": {
+          "offset": 91,
+          "col": 92,
+          "tokLen": 2
+        }
+      },
+      "name": "wv",
+      "mangledName": "wv",
+      "type": {
+        "qualType": "union w"
+      }
+    }
+  ]
+}
+blob
+data 101
+./fake-nm
+# the last line of a linked test names its link
+-g
+--defined-only
+--format=sysv
+@CASE@/a.o
+
+blob
+data 427
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__s__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --label //t:t --src p/x.c --out buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json --ast x.json --include-list x.txt --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root .
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 160
+counter             |0000000000000000|   D  |            OBJECT|4|     |.data
+limit               |0000000000000010|   R  |            OBJECT|01c|     |.rodata
+
+blob
+data 522
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" cscan --label //p:a --kind c_library --dep //q:b --dep //q:b --nm ./fake-nm --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --unit a.c.o "$CASE"/a.c.i "$CASE"/a.o --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/f0.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case cast-of-a-promoted-literal aecd6c3fefb64b4be75be24329f31cffa713d0b4
+M 100644 a8ef464477bee09e5953327aba728071534f879d cast-of-a-promoted-literal/run
 M 100644 inline cast-of-a-promoted-literal/case/p/x.c
 data 92
 char f(void) { return (char)-'a'; }
@@ -549,15 +1130,7 @@ data 15446
 M 100644 inline cast-of-a-promoted-literal/case/x.txt
 data 0
 
-M 100644 inline cast-of-a-promoted-literal/run
-data 427
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__s__
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --label //t:t --src p/x.c --out buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json --ast x.json --include-list x.txt --cscan unread --vendor-marker /art/gate/third_party/ --product-cell root --product-root .
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case combine-without-units 5814debac08968a353c9ff9e718917b515796fdf
 M 100644 inline combine-without-units/run
 data 177
 mkdir "$WORK/tmp"
@@ -566,6 +1139,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case copy-of-arrays 54e9e75516697661e1aff3211ea25e6c94598c5e
+M 100644 a8ef464477bee09e5953327aba728071534f879d copy-of-arrays/run
 M 100644 inline copy-of-arrays/case/p/x.c
 data 269
 void *memcpy(void *, const void *, unsigned long);
@@ -2026,6 +2601,13 @@ data 39500
 M 100644 inline copy-of-arrays/case/x.txt
 data 0
 
+# case data-size-of-few-digits b13eea25981a53deca1fb990c8670f34a71951cc
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c data-size-of-few-digits/case/fake-nm
+M 100644 945cbee301a0f471b75878dfcd07d74590bc56f5 data-size-of-few-digits/programs/0a24918e6a88ad5f/question
+M 100644 13e82d8590c94b5d0d257e0fee61ca9075cf3a0a data-size-of-few-digits/programs/24095cbf6ec6362a/question
+M 100644 3a2fa28c19d1318edaf229da8ac09eedef685d91 data-size-of-few-digits/programs/6ccf486ee697d0d3/question
+M 100644 bfbcd129d94a2f04928317889fb9c5308092941a data-size-of-few-digits/programs/6ccf486ee697d0d3/stdout
+M 100644 d8c644ce6d522163af44b4cceee99fc5610df18a data-size-of-few-digits/run
 M 100644 inline data-size-of-few-digits/case/a.c.i
 data 51
 # 1 "p/a.c"
@@ -2034,56 +2616,9 @@ int f(void) { __asm__(""); return 0; }
 M 100644 inline data-size-of-few-digits/case/a.o
 data 6
 object
-M 100755 inline data-size-of-few-digits/case/fake-nm
-data 1757
-#!/bin/sh
-# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
-# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
-# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
-# may give the answer once: it is asked when there is none, and writes these files.
-export LC_ALL=C
-question() {
-  echo "$0"
-  tail -n 1 "$0"
-  for word; do
-    echo "$word"
-    case $word in
-      @*) cat "${word#@}" ;;
-      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
-      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
-    esac
-  done
-}
-target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
-asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
-answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
-if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
-  mkdir "$answer"
-  echo "$asked" > "$answer/question"
-  ../programs/real "$answer" "$0" "$@"
-fi
-if [ ! -d "$answer" ]; then
-  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
-  exit 99
-fi
-[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
-[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
-[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
-exit "$(cat "$answer/exit")"
-# the last line of a linked test names its link
-
 M 100644 inline data-size-of-few-digits/programs/0a24918e6a88ad5f/exit
 data 2
 0
-
-M 100644 inline data-size-of-few-digits/programs/0a24918e6a88ad5f/question
-data 101
-./fake-nm
-# the last line of a linked test names its link
--g
---defined-only
---format=sysv
-@CASE@/a.o
 
 M 100644 inline data-size-of-few-digits/programs/0a24918e6a88ad5f/stdout
 data 33
@@ -2096,14 +2631,6 @@ M 100644 inline data-size-of-few-digits/programs/24095cbf6ec6362a/exit
 data 2
 0
 
-M 100644 inline data-size-of-few-digits/programs/24095cbf6ec6362a/question
-data 87
-./fake-nm
-# the last line of a linked test names its link
--g
---format=posix
-@CASE@/a.o
-
 M 100644 inline data-size-of-few-digits/programs/24095cbf6ec6362a/stdout
 data 33
 f T 0 0
@@ -2115,28 +2642,13 @@ M 100644 inline data-size-of-few-digits/programs/6ccf486ee697d0d3/exit
 data 2
 0
 
-M 100644 inline data-size-of-few-digits/programs/6ccf486ee697d0d3/question
-data 98
-./fake-nm
-# the last line of a linked test names its link
---defined-only
---format=sysv
-@CASE@/a.o
-
-M 100644 inline data-size-of-few-digits/programs/6ccf486ee697d0d3/stdout
-data 160
-counter             |0000000000000000|   D  |            OBJECT|4|     |.data
-limit               |0000000000000010|   R  |            OBJECT|01c|     |.rodata
-
-M 100644 inline data-size-of-few-digits/run
-data 522
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" cscan --label //p:a --kind c_library --dep //q:b --dep //q:b --nm ./fake-nm --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --unit a.c.o "$CASE"/a.c.i "$CASE"/a.o --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/f0.json
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case escapes-of-locals 0ae2984caa2bcc78f0b363b71d3b6e570a4c07e0
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c escapes-of-locals/case/fake-nm
+M 100644 945cbee301a0f471b75878dfcd07d74590bc56f5 escapes-of-locals/programs/0a24918e6a88ad5f/question
+M 100644 13e82d8590c94b5d0d257e0fee61ca9075cf3a0a escapes-of-locals/programs/24095cbf6ec6362a/question
+M 100644 3a2fa28c19d1318edaf229da8ac09eedef685d91 escapes-of-locals/programs/6ccf486ee697d0d3/question
+M 100644 bfbcd129d94a2f04928317889fb9c5308092941a escapes-of-locals/programs/6ccf486ee697d0d3/stdout
+M 100644 d8c644ce6d522163af44b4cceee99fc5610df18a escapes-of-locals/run
 M 100644 inline escapes-of-locals/case/a.c.i
 data 168
 # 1 "p/a.c"
@@ -2149,6 +2661,33 @@ int *k(int w) { return (&w); }
 M 100644 inline escapes-of-locals/case/a.o
 data 6
 object
+M 100644 inline escapes-of-locals/programs/0a24918e6a88ad5f/exit
+data 2
+0
+
+M 100644 inline escapes-of-locals/programs/0a24918e6a88ad5f/stdout
+data 33
+f T 0 0
+kill U
+weakone W 0 0
+m w
+
+M 100644 inline escapes-of-locals/programs/24095cbf6ec6362a/exit
+data 2
+0
+
+M 100644 inline escapes-of-locals/programs/24095cbf6ec6362a/stdout
+data 33
+f T 0 0
+kill U
+weakone W 0 0
+m w
+
+M 100644 inline escapes-of-locals/programs/6ccf486ee697d0d3/exit
+data 2
+0
+
+# case facts-inert-outside-the-cell 0a1511687ae21cca17618595f0bbcc2d325f456a
 M 100644 inline facts-inert-outside-the-cell/case/a.c
 data 39
 #define sinf my_sinf
@@ -2202,6 +2741,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case probe-u8-literals 7cc9ae7cbc3af65ab71f00e6084a2e1235e63401
 M 100644 inline probe-u8-literals/case/requests.json
 data 286
 [
@@ -2215,498 +2755,17 @@ M 100644 inline probe-u8-literals/run
 data 32
 "$BIN/scan-probe" requests.json
 
-M 100644 inline unions-on-one-line/case/p/x.c
-data 95
-struct s { enum { A, B } kind; union { int i; float f; } u; }; union w { int a; float b; } wv;
-
-M 100644 inline unions-on-one-line/case/x.json
-data 10695
-{
-  "id": "0x5de476224358",
-  "kind": "TranslationUnitDecl",
-  "loc": {},
-  "range": {
-    "begin": {},
-    "end": {}
-  },
-  "inner": [
-    {
-      "id": "0x5de476224ba8",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__int128_t",
-      "type": {
-        "qualType": "__int128"
-      },
-      "inner": [
-        {
-          "id": "0x5de476224920",
-          "kind": "BuiltinType",
-          "type": {
-            "qualType": "__int128"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5de476224c18",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__uint128_t",
-      "type": {
-        "qualType": "unsigned __int128"
-      },
-      "inner": [
-        {
-          "id": "0x5de476224940",
-          "kind": "BuiltinType",
-          "type": {
-            "qualType": "unsigned __int128"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5de476224f20",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__NSConstantString",
-      "type": {
-        "qualType": "struct __NSConstantString_tag"
-      },
-      "inner": [
-        {
-          "id": "0x5de476224cf0",
-          "kind": "RecordType",
-          "type": {
-            "qualType": "struct __NSConstantString_tag"
-          },
-          "decl": {
-            "id": "0x5de476224c70",
-            "kind": "RecordDecl",
-            "name": "__NSConstantString_tag"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5de476224fc8",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__builtin_ms_va_list",
-      "type": {
-        "qualType": "char *"
-      },
-      "inner": [
-        {
-          "id": "0x5de476224f80",
-          "kind": "PointerType",
-          "type": {
-            "qualType": "char *"
-          },
-          "inner": [
-            {
-              "id": "0x5de476224400",
-              "kind": "BuiltinType",
-              "type": {
-                "qualType": "char"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "0x5de4762252b0",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__builtin_va_list",
-      "type": {
-        "qualType": "struct __va_list_tag[1]"
-      },
-      "inner": [
-        {
-          "id": "0x5de476225260",
-          "kind": "ConstantArrayType",
-          "type": {
-            "qualType": "struct __va_list_tag[1]"
-          },
-          "size": 1,
-          "inner": [
-            {
-              "id": "0x5de4762250a0",
-              "kind": "RecordType",
-              "type": {
-                "qualType": "struct __va_list_tag"
-              },
-              "decl": {
-                "id": "0x5de476225020",
-                "kind": "RecordDecl",
-                "name": "__va_list_tag"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "0x5de476286e00",
-      "kind": "RecordDecl",
-      "loc": {
-        "offset": 7,
-        "file": "p/x.c",
-        "line": 1,
-        "col": 8,
-        "tokLen": 1
-      },
-      "range": {
-        "begin": {
-          "offset": 0,
-          "col": 1,
-          "tokLen": 6
-        },
-        "end": {
-          "offset": 60,
-          "col": 61,
-          "tokLen": 1
-        }
-      },
-      "name": "s",
-      "tagUsed": "struct",
-      "completeDefinition": true,
-      "inner": [
-        {
-          "id": "0x5de476286ea0",
-          "kind": "EnumDecl",
-          "loc": {
-            "offset": 11,
-            "col": 12,
-            "tokLen": 4
-          },
-          "range": {
-            "begin": {
-              "offset": 11,
-              "col": 12,
-              "tokLen": 4
-            },
-            "end": {
-              "offset": 23,
-              "col": 24,
-              "tokLen": 1
-            }
-          },
-          "inner": [
-            {
-              "id": "0x5de476286f60",
-              "kind": "EnumConstantDecl",
-              "loc": {
-                "offset": 18,
-                "col": 19,
-                "tokLen": 1
-              },
-              "range": {
-                "begin": {
-                  "offset": 18,
-                  "col": 19,
-                  "tokLen": 1
-                },
-                "end": {
-                  "offset": 18,
-                  "col": 19,
-                  "tokLen": 1
-                }
-              },
-              "name": "A",
-              "type": {
-                "qualType": "int"
-              }
-            },
-            {
-              "id": "0x5de476286fb8",
-              "kind": "EnumConstantDecl",
-              "loc": {
-                "offset": 21,
-                "col": 22,
-                "tokLen": 1
-              },
-              "range": {
-                "begin": {
-                  "offset": 21,
-                  "col": 22,
-                  "tokLen": 1
-                },
-                "end": {
-                  "offset": 21,
-                  "col": 22,
-                  "tokLen": 1
-                }
-              },
-              "name": "B",
-              "type": {
-                "qualType": "int"
-              }
-            }
-          ]
-        },
-        {
-          "id": "0x5de476287068",
-          "kind": "FieldDecl",
-          "loc": {
-            "offset": 25,
-            "col": 26,
-            "tokLen": 4
-          },
-          "range": {
-            "begin": {
-              "offset": 11,
-              "col": 12,
-              "tokLen": 4
-            },
-            "end": {
-              "offset": 25,
-              "col": 26,
-              "tokLen": 4
-            }
-          },
-          "name": "kind",
-          "type": {
-            "desugaredQualType": "enum s::(unnamed at p/x.c:1:12)",
-            "qualType": "enum (unnamed enum at p/x.c:1:12)"
-          }
-        },
-        {
-          "id": "0x5de4762870b8",
-          "kind": "RecordDecl",
-          "loc": {
-            "offset": 31,
-            "col": 32,
-            "tokLen": 5
-          },
-          "range": {
-            "begin": {
-              "offset": 31,
-              "col": 32,
-              "tokLen": 5
-            },
-            "end": {
-              "offset": 55,
-              "col": 56,
-              "tokLen": 1
-            }
-          },
-          "tagUsed": "union",
-          "completeDefinition": true,
-          "inner": [
-            {
-              "id": "0x5de476287178",
-              "kind": "FieldDecl",
-              "loc": {
-                "offset": 43,
-                "col": 44,
-                "tokLen": 1
-              },
-              "range": {
-                "begin": {
-                  "offset": 39,
-                  "col": 40,
-                  "tokLen": 3
-                },
-                "end": {
-                  "offset": 43,
-                  "col": 44,
-                  "tokLen": 1
-                }
-              },
-              "name": "i",
-              "type": {
-                "qualType": "int"
-              }
-            },
-            {
-              "id": "0x5de4762871e0",
-              "kind": "FieldDecl",
-              "loc": {
-                "offset": 52,
-                "col": 53,
-                "tokLen": 1
-              },
-              "range": {
-                "begin": {
-                  "offset": 46,
-                  "col": 47,
-                  "tokLen": 5
-                },
-                "end": {
-                  "offset": 52,
-                  "col": 53,
-                  "tokLen": 1
-                }
-              },
-              "name": "f",
-              "type": {
-                "qualType": "float"
-              }
-            }
-          ]
-        },
-        {
-          "id": "0x5de476287288",
-          "kind": "FieldDecl",
-          "loc": {
-            "offset": 57,
-            "col": 58,
-            "tokLen": 1
-          },
-          "range": {
-            "begin": {
-              "offset": 31,
-              "col": 32,
-              "tokLen": 5
-            },
-            "end": {
-              "offset": 57,
-              "col": 58,
-              "tokLen": 1
-            }
-          },
-          "name": "u",
-          "type": {
-            "desugaredQualType": "union s::(unnamed at p/x.c:1:32)",
-            "qualType": "union (unnamed union at p/x.c:1:32)"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5de4762872d8",
-      "kind": "RecordDecl",
-      "loc": {
-        "offset": 69,
-        "col": 70,
-        "tokLen": 1
-      },
-      "range": {
-        "begin": {
-          "offset": 63,
-          "col": 64,
-          "tokLen": 5
-        },
-        "end": {
-          "offset": 89,
-          "col": 90,
-          "tokLen": 1
-        }
-      },
-      "name": "w",
-      "tagUsed": "union",
-      "completeDefinition": true,
-      "inner": [
-        {
-          "id": "0x5de476287398",
-          "kind": "FieldDecl",
-          "loc": {
-            "offset": 77,
-            "col": 78,
-            "tokLen": 1
-          },
-          "range": {
-            "begin": {
-              "offset": 73,
-              "col": 74,
-              "tokLen": 3
-            },
-            "end": {
-              "offset": 77,
-              "col": 78,
-              "tokLen": 1
-            }
-          },
-          "name": "a",
-          "type": {
-            "qualType": "int"
-          }
-        },
-        {
-          "id": "0x5de476287400",
-          "kind": "FieldDecl",
-          "loc": {
-            "offset": 86,
-            "col": 87,
-            "tokLen": 1
-          },
-          "range": {
-            "begin": {
-              "offset": 80,
-              "col": 81,
-              "tokLen": 5
-            },
-            "end": {
-              "offset": 86,
-              "col": 87,
-              "tokLen": 1
-            }
-          },
-          "name": "b",
-          "type": {
-            "qualType": "float"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5de4762874a8",
-      "kind": "VarDecl",
-      "loc": {
-        "offset": 91,
-        "col": 92,
-        "tokLen": 2
-      },
-      "range": {
-        "begin": {
-          "offset": 63,
-          "col": 64,
-          "tokLen": 5
-        },
-        "end": {
-          "offset": 91,
-          "col": 92,
-          "tokLen": 2
-        }
-      },
-      "name": "wv",
-      "mangledName": "wv",
-      "type": {
-        "qualType": "union w"
-      }
-    }
-  ]
-}
+# case unions-on-one-line 4c676288862a454d8dae0283bf5cd6cc2481153c
+M 100644 2eb3bc71df661a0e66a8e854ab21beff40ce2f36 unions-on-one-line/case/p/x.c
+M 100644 7b52af8738763d6879209f97e469fb5c83c9ee48 unions-on-one-line/case/x.json
+M 100644 a8ef464477bee09e5953327aba728071534f879d unions-on-one-line/run
 M 100644 inline unions-on-one-line/case/x.txt
+data 0
+
+# case unit-without-out 389e6243e848f3b269b07461a6301bf1526f8a21
+M 100644 2eb3bc71df661a0e66a8e854ab21beff40ce2f36 unit-without-out/case/p/x.c
+M 100644 7b52af8738763d6879209f97e469fb5c83c9ee48 unit-without-out/case/x.json
+M 100644 inline unit-without-out/case/x.txt
 data 0
 
 M 100644 inline unit-without-out/run
@@ -2717,6 +2776,11 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case units-out-of-order 0c9ce2e9a79cf49bdf7f1172000cf539d6d23c1f
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c units-out-of-order/case/fake-nm
+M 100644 945cbee301a0f471b75878dfcd07d74590bc56f5 units-out-of-order/programs/0a24918e6a88ad5f/question
+M 100644 13e82d8590c94b5d0d257e0fee61ca9075cf3a0a units-out-of-order/programs/24095cbf6ec6362a/question
+M 100644 3a2fa28c19d1318edaf229da8ac09eedef685d91 units-out-of-order/programs/6ccf486ee697d0d3/question
 M 100644 inline units-out-of-order/case/a.c.i
 data 51
 # 1 "p/a.c"
@@ -2733,6 +2797,28 @@ int g(void) { __asm__(""); return 0; }
 M 100644 inline units-out-of-order/case/b.o
 data 6
 object
+M 100644 inline units-out-of-order/programs/0a24918e6a88ad5f/exit
+data 2
+0
+
+M 100644 inline units-out-of-order/programs/0a24918e6a88ad5f/stdout
+data 33
+f T 0 0
+kill U
+weakone W 0 0
+m w
+
+M 100644 inline units-out-of-order/programs/24095cbf6ec6362a/exit
+data 2
+0
+
+M 100644 inline units-out-of-order/programs/24095cbf6ec6362a/stdout
+data 33
+f T 0 0
+kill U
+weakone W 0 0
+m w
+
 M 100644 inline units-out-of-order/programs/64faa6f8d0e3fd57/exit
 data 2
 0
@@ -2811,6 +2897,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case vendor-declared-second c00be6ce5f708aeb800f3aeaa5e756313dc01c7f
+M 100644 a8ef464477bee09e5953327aba728071534f879d vendor-declared-second/run
 M 100644 inline vendor-declared-second/case/buck-out/v2/art/gate/third_party/lib/h/l.h
 data 22
 int lib_twice(int x);
@@ -3327,21 +3415,11 @@ data 12458
 M 100644 inline vendor-declared-second/case/x.txt
 data 0
 
-C "cast-of-a-promoted-literal/run" copy-of-arrays/run
-C "data-size-of-few-digits/case/fake-nm" escapes-of-locals/case/fake-nm
-C "data-size-of-few-digits/programs" escapes-of-locals/programs
-C "data-size-of-few-digits/run" escapes-of-locals/run
-C "cast-of-a-promoted-literal/run" unions-on-one-line/run
-C "unions-on-one-line/case" unit-without-out/case
-C "data-size-of-few-digits/case/fake-nm" units-out-of-order/case/fake-nm
-C "data-size-of-few-digits/programs/0a24918e6a88ad5f" units-out-of-order/programs/0a24918e6a88ad5f
-C "data-size-of-few-digits/programs/24095cbf6ec6362a" units-out-of-order/programs/24095cbf6ec6362a
-C "data-size-of-few-digits/programs/6ccf486ee697d0d3/question" units-out-of-order/programs/6ccf486ee697d0d3/question
-C "cast-of-a-promoted-literal/run" vendor-declared-second/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case cast-of-a-promoted-literal a8f27a1ebec9a9de754189e3e5eed0c061335851
 M 100644 inline cast-of-a-promoted-literal/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
 data 1292
 {"conversions":[],"declared_types":[{"file":"p/x.c","line":1,"name":"f","type":"char","where":"return"},{"file":"p/x.c","line":2,"name":"g","type":"long","where":"return"}],"files":[{"bytes":92,"lines":2,"longest_line":55,"path":"p/x.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":1,"file":"p/x.c","indirect":[],"int_casts":[],"key":"f","line":1,"macro":false,"name":"f","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"char ( void )","unions":[]},{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":2,"file":"p/x.c","indirect":[],"int_casts":[{"file":"p/x.c","from":"int","kind":"narrowing","line":2,"to":"signed char"}],"key":"g","line":2,"macro":false,"name":"g","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"long ( void )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":true,"file":"p/x.c","kind":"function","line":1,"linkage":"external","name":"f","scope":"file"},{"defined":true,"file":"p/x.c","kind":"function","line":2,"linkage":"external","name":"g","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/x.c","unions":[]}
@@ -3354,6 +3432,7 @@ M 100644 inline cast-of-a-promoted-literal/unseen
 data 11
 d work/tmp
 
+# case combine-without-units 755e2f36852a99779d1b83e7b53263b5f992c073
 M 100644 inline combine-without-units/exit
 data 2
 1
@@ -3366,6 +3445,7 @@ M 100644 inline combine-without-units/unseen
 data 11
 d work/tmp
 
+# case copy-of-arrays 703a5aed3c710d3cc66907484e440b77a4f0fbfc
 M 100644 inline copy-of-arrays/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
 data 3556
 {"conversions":[],"declared_types":[{"file":"p/x.c","line":1,"name":"memcpy","type":"void *","where":"return"},{"file":"p/x.c","line":1,"name":"memcpy#param1","type":"void *","where":"param"},{"file":"p/x.c","line":1,"name":"memcpy#param2","type":"const void *","where":"param"},{"file":"p/x.c","line":1,"name":"memcpy#param3","type":"unsigned long","where":"param"},{"file":"p/x.c","line":2,"name":"one","type":"int (*)(int)","where":"typedef"},{"file":"p/x.c","line":3,"name":"two","type":"void (*)(void)","where":"typedef"},{"file":"p/x.c","line":4,"name":"a","type":"one[3]","where":"object"},{"file":"p/x.c","line":4,"name":"b","type":"two[3]","where":"object"},{"file":"p/x.c","line":5,"name":"f","type":"void","where":"return"},{"file":"p/x.c","line":6,"name":"q","type":"struct p","where":"object"},{"file":"p/x.c","line":6,"name":"s","type":"struct r","where":"object"},{"file":"p/x.c","line":6,"name":"x","type":"two[2][4]","where":"member"},{"file":"p/x.c","line":6,"name":"x","type":"one[2][4]","where":"member"},{"file":"p/x.c","line":7,"name":"g","type":"void","where":"return"}],"files":[{"bytes":269,"lines":7,"longest_line":57,"path":"p/x.c"}],"functions":[{"body_lines":1,"calls":[{"fp_args":false,"line":5,"to":"memcpy"}],"conversions":[{"file":"p/x.c","kind":"cast","line":5,"types":["int ( int )"]},{"file":"p/x.c","kind":"cast","line":5,"types":["void ( void )"]},{"file":"p/x.c","kind":"copy","line":5,"types":["int ( int )","void ( void )"]}],"cyclomatic":1,"end_line":5,"file":"p/x.c","indirect":[],"int_casts":[],"key":"f","line":5,"macro":false,"name":"f","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"void ( void )","unions":[]},{"body_lines":1,"calls":[{"fp_args":false,"line":7,"to":"memcpy"}],"conversions":[{"file":"p/x.c","kind":"cast","line":7,"types":null},{"file":"p/x.c","kind":"copy","line":7,"types":null}],"cyclomatic":1,"end_line":7,"file":"p/x.c","indirect":[],"int_casts":[],"key":"g","line":7,"macro":false,"name":"g","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"void ( void )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":false,"file":"p/x.c","kind":"function","line":1,"linkage":"external","name":"memcpy","scope":"file"},{"defined":true,"file":"p/x.c","kind":"type","line":2,"linkage":"none","name":"one","scope":"file"},{"defined":true,"file":"p/x.c","kind":"type","line":3,"linkage":"none","name":"two","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":4,"linkage":"external","name":"a","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":4,"linkage":"external","name":"b","scope":"file"},{"defined":true,"file":"p/x.c","kind":"function","line":5,"linkage":"external","name":"f","scope":"file"},{"defined":true,"file":"p/x.c","kind":"tag","line":6,"linkage":"none","name":"p","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":6,"linkage":"external","name":"q","scope":"file"},{"defined":true,"file":"p/x.c","kind":"tag","line":6,"linkage":"none","name":"r","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":6,"linkage":"external","name":"s","scope":"file"},{"defined":true,"file":"p/x.c","kind":"member","line":6,"linkage":"none","name":"x","scope":"member"},{"defined":true,"file":"p/x.c","kind":"function","line":7,"linkage":"external","name":"g","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/x.c","unions":[]}
@@ -3378,6 +3458,7 @@ M 100644 inline copy-of-arrays/unseen
 data 11
 d work/tmp
 
+# case data-size-of-few-digits 50c0731403b632b60f0c6b75d37bc239bceec6b4
 M 100644 inline data-size-of-few-digits/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/f0.json
 data 471
 {"deps":["//q:b"],"kind":"c_library","label":"//p:a","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[{"local":false,"name":"counter","section":"data","size":4},{"local":false,"name":"limit","section":"ro","size":28}],"defined":["f","weakone"],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":1,"name":"__asm__"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":["kill","m"],"weak":["weakone"]}]}
@@ -3390,6 +3471,7 @@ M 100644 inline data-size-of-few-digits/unseen
 data 11
 d work/tmp
 
+# case escapes-of-locals 79d9cf255555b44896412f44f0f40af9009703af
 M 100644 inline escapes-of-locals/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/f0.json
 data 594
 {"deps":["//q:b"],"kind":"c_library","label":"//p:a","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[{"local":false,"name":"counter","section":"data","size":4},{"local":false,"name":"limit","section":"ro","size":28}],"defined":["f","weakone"],"escapes":[{"file":"p/a.c","line":4,"name":"return"},{"file":"p/a.c","line":5,"name":"return"},{"file":"p/a.c","line":2,"name":"store"},{"file":"p/a.c","line":3,"name":"store"}],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":["kill","m"],"weak":["weakone"]}]}
@@ -3402,6 +3484,7 @@ M 100644 inline escapes-of-locals/unseen
 data 11
 d work/tmp
 
+# case facts-inert-outside-the-cell 363a7365afdf4aeb7bcfcf9c9deaee835b4fbeff
 M 100644 inline facts-inert-outside-the-cell/exit
 data 2
 1
@@ -3416,6 +3499,7 @@ d case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/
 d case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
 d work/tmp
 
+# case probe-u8-literals 320dcb086fc37420ec11b1eac87ac71d95156960
 M 100644 inline probe-u8-literals/exit
 data 2
 0
@@ -3427,6 +3511,7 @@ data 163
 true
 [["code","char *s = u8",1],["literal","\"one two\"",1],["code",";",1],["newline","\n",1]]
 
+# case unions-on-one-line 72bc96872ddd25537ddb006b96e85cc6700db2b3
 M 100644 inline unions-on-one-line/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
 data 1960
 {"conversions":[],"declared_types":[{"file":"p/x.c","line":1,"name":"a","type":"int","where":"member"},{"file":"p/x.c","line":1,"name":"b","type":"float","where":"member"},{"file":"p/x.c","line":1,"name":"f","type":"float","where":"member"},{"file":"p/x.c","line":1,"name":"i","type":"int","where":"member"},{"file":"p/x.c","line":1,"name":"kind","type":"enum (unnamed enum at p/x.c:1:12)","where":"member"},{"file":"p/x.c","line":1,"name":"u","type":"union (unnamed union at p/x.c:1:32)","where":"member"},{"file":"p/x.c","line":1,"name":"wv","type":"union w","where":"object"}],"files":[{"bytes":95,"lines":1,"longest_line":94,"path":"p/x.c"}],"functions":[],"gate_files":[],"int_casts":[],"names":[{"defined":true,"file":"p/x.c","kind":"enumerator","line":1,"linkage":"none","name":"A","scope":"file"},{"defined":true,"file":"p/x.c","kind":"enumerator","line":1,"linkage":"none","name":"B","scope":"file"},{"defined":true,"file":"p/x.c","kind":"member","line":1,"linkage":"none","name":"a","scope":"member"},{"defined":true,"file":"p/x.c","kind":"member","line":1,"linkage":"none","name":"b","scope":"member"},{"defined":true,"file":"p/x.c","kind":"member","line":1,"linkage":"none","name":"f","scope":"member"},{"defined":true,"file":"p/x.c","kind":"member","line":1,"linkage":"none","name":"i","scope":"member"},{"defined":true,"file":"p/x.c","kind":"member","line":1,"linkage":"none","name":"kind","scope":"member"},{"defined":true,"file":"p/x.c","kind":"tag","line":1,"linkage":"none","name":"s","scope":"file"},{"defined":true,"file":"p/x.c","kind":"member","line":1,"linkage":"none","name":"u","scope":"member"},{"defined":true,"file":"p/x.c","kind":"tag","line":1,"linkage":"none","name":"w","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":1,"linkage":"external","name":"wv","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/x.c","unions":[{"file":"p/x.c","line":1,"tagged":false},{"file":"p/x.c","line":1,"tagged":true}]}
@@ -3439,6 +3524,7 @@ M 100644 inline unions-on-one-line/unseen
 data 11
 d work/tmp
 
+# case unit-without-out c6b5c20121278b1fa4ed2b74fd75fafc9dcabb28
 M 100644 inline unit-without-out/exit
 data 2
 1
@@ -3451,6 +3537,7 @@ M 100644 inline unit-without-out/unseen
 data 11
 d work/tmp
 
+# case units-out-of-order 23e4dad46098ffb458c43375f5e54d23010d4022
 M 100644 inline units-out-of-order/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/f0.json
 data 622
 {"deps":["//q:b"],"kind":"c_library","label":"//p:a","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["f","weakone"],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":1,"name":"__asm__"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":["kill","m"],"weak":["weakone"]},{"attributes":[],"data":[],"defined":["f","weakone"],"guards":[],"identifiers":[{"file":"p/b.c","gate":false,"line":1,"name":"__asm__"}],"line_directives":[],"mutable":[],"name":"b.c.o","pragmas":[],"system_includes":[],"undefined":["kill","m"],"weak":["weakone"]}]}
@@ -3463,6 +3550,7 @@ M 100644 inline units-out-of-order/unseen
 data 11
 d work/tmp
 
+# case vendor-declared-second bd17dee1bc6e3fc314fd134056d6741db777434b
 M 100644 inline vendor-declared-second/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
 data 1350
 {"conversions":[],"declared_types":[{"file":"p/x.c","line":2,"name":"lib_twice","type":"int","where":"return"},{"file":"p/x.c","line":2,"name":"lib_twice#param1","type":"int","where":"param"},{"file":"p/x.c","line":3,"name":"use","type":"int","where":"return"},{"file":"p/x.c","line":3,"name":"use#param1","type":"int","where":"param"}],"files":[{"bytes":77,"lines":3,"longest_line":39,"path":"p/x.c"}],"functions":[{"body_lines":1,"calls":[{"fp_args":false,"lib":"lib","line":3,"opaque":false,"passes":[],"to":"lib_twice"}],"conversions":[],"cyclomatic":1,"end_line":3,"file":"p/x.c","indirect":[],"int_casts":[],"key":"use","line":3,"macro":false,"name":"use","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( int )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":false,"file":"p/x.c","kind":"function","line":2,"linkage":"external","name":"lib_twice","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":2,"linkage":"none","name":"x","scope":"block"},{"defined":true,"file":"p/x.c","kind":"function","line":3,"linkage":"external","name":"use","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":3,"linkage":"none","name":"y","scope":"block"}],"pointer_casts":[],"refs":[],"src":"p/x.c","unions":[]}
@@ -3476,3 +3564,4 @@ data 11
 d work/tmp
 
 done
+# end scan/weakened.cases

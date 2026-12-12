@@ -1,7 +1,52 @@
 feature done
+# cases judge/stub.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 99
+"$BIN/rigor" judge tests-stub --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+blob
+data 177
+{"gate": "tests-stub", "inputs": {"expected": "expected-tests.json", "previous": "previous-tests.json", "release": null, "san": "results/san", "task": "TASK.toml"}, "schema": 1}
+blob
+data 190
+{"gate": "tests-stub", "inputs": {"expected": "expected-tests.json", "previous": "previous-tests.json", "release": "results/release", "san": "results/san", "task": "TASK.toml"}, "schema": 1}
+blob
+data 362
+{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+
+blob
+data 267
+{"findings":[],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"PASS"}
+
+blob
+data 111
+rigor: internal error: InternalError: role test-author needs expected-tests.previous.json next to product.toml
+
+blob
+data 121
+{"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
+{"summary": {"total": 1, "passed": 0}}
+
+blob
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json must be an object with exactly the key 'ids'"},"status":"FAIL"}
+
+blob
+data 110
+rigor: internal error: InternalError: @CASE@/expected-tests.json must be an object with exactly the key 'ids'
+
+blob
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: role test-author needs expected-tests.previous.json next to product.toml"},"status":"FAIL"}
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case stub-after-summary 1f6dacb647ec263a4fb55c3f45abdcc1d1e01f2a
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-after-summary/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-after-summary/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-after-summary/run
 M 100644 inline stub-after-summary/case/TASK.toml
 data 47
 id = "t"
@@ -11,9 +56,6 @@ role = "test-author"
 M 100644 inline stub-after-summary/case/expected-tests.json
 data 27
 {"ids": ["a/old", "a/new"]}
-M 100644 inline stub-after-summary/case/manifest.json
-data 190
-{"gate": "tests-stub", "inputs": {"expected": "expected-tests.json", "previous": "previous-tests.json", "release": "results/release", "san": "results/san", "task": "TASK.toml"}, "schema": 1}
 M 100644 inline stub-after-summary/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
@@ -23,18 +65,13 @@ data 203
 {"summary": {"total": 0, "passed": 0}}
 {"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
 
-M 100644 inline stub-after-summary/case/results/san/t.jsonl
-data 121
-{"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
-{"summary": {"total": 1, "passed": 0}}
-
-M 100644 inline stub-after-summary/run
-data 99
-"$BIN/rigor" judge tests-stub --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
-
 M 100644 inline stub-after-summary/work/out.json
 data 5
 stale
+# case stub-audit 40d3146b18feabd7cab2148d2055dbc948e21af1
+M 100644 367d39dff24015d6ebfa38b97d5cedc1efa5d977 stub-audit/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-audit/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-audit/run
 M 100644 inline stub-audit/case/TASK.toml
 data 37
 id = "t"
@@ -44,12 +81,17 @@ role = "audit"
 M 100644 inline stub-audit/case/expected-tests.json
 data 27
 {"ids": ["a/old", "a/new"]}
-M 100644 inline stub-audit/case/manifest.json
-data 177
-{"gate": "tests-stub", "inputs": {"expected": "expected-tests.json", "previous": "previous-tests.json", "release": null, "san": "results/san", "task": "TASK.toml"}, "schema": 1}
 M 100644 inline stub-audit/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-audit/work/out.json
+data 5
+stale
+C "stub-audit/case/results/release" stub-audit/case/results/san
+# case stub-bad-lines 2de6653006700e0e2011c7febbd192556ecf79f5
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-bad-lines/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-bad-lines/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-bad-lines/run
 M 100644 inline stub-bad-lines/case/TASK.toml
 data 47
 id = "t"
@@ -80,6 +122,13 @@ not json
 {"id": "a/new", "status": "fail", "asserts": 2, "reason": "no checks executed"}
 {"summary": {"total": 9, "passed": 0}}
 
+M 100644 inline stub-bad-lines/work/out.json
+data 5
+stale
+# case stub-bad-summary be6c621f84bf91c418f2dd762071e712532d2cc7
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-bad-summary/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-bad-summary/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-bad-summary/run
 M 100644 inline stub-bad-summary/case/TASK.toml
 data 47
 id = "t"
@@ -97,6 +146,13 @@ data 122
 {"summary": {"total": -1, "passed": 0}}
 {"id": "a/new", "status": "pass", "asserts": 2, "reason": "1 of 2 checks failed"}
 
+M 100644 inline stub-bad-summary/work/out.json
+data 5
+stale
+# case stub-bad-task 86bd44ef92d6f9d309ec5287c557d43d602b1d9d
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-bad-task/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-bad-task/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-bad-task/run
 M 100644 inline stub-bad-task/case/TASK.toml
 data 20
 id = "t"
@@ -108,6 +164,14 @@ data 27
 M 100644 inline stub-bad-task/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-bad-task/work/out.json
+data 5
+stale
+C "stub-bad-task/case/results/release" stub-bad-task/case/results/san
+# case stub-blank-lines 5ba92d5a40366660657658299437e1a56a1bb7a3
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-blank-lines/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-blank-lines/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-blank-lines/run
 M 100644 inline stub-blank-lines/case/TASK.toml
 data 47
 id = "t"
@@ -128,6 +192,13 @@ data 124
 {"summary": {"total": 1, "passed": 1}}
 
 
+M 100644 inline stub-blank-lines/work/out.json
+data 5
+stale
+# case stub-crlf ba9667a295f0f759f7d8184f835c2ca81b7039f0
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-crlf/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-crlf/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-crlf/run
 M 100644 inline stub-crlf/case/TASK.toml
 data 47
 id = "t"
@@ -145,6 +216,13 @@ data 123
 {"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 1, "passed": 0}}
 
+M 100644 inline stub-crlf/work/out.json
+data 5
+stale
+# case stub-expected-bad-id-number 6b31021287a591791ff439a7d08848df972aefc5
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-bad-id-number/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-bad-id-number/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-bad-id-number/run
 M 100644 inline stub-expected-bad-id-number/case/TASK.toml
 data 47
 id = "t"
@@ -157,6 +235,14 @@ data 12
 M 100644 inline stub-expected-bad-id-number/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-bad-id-number/work/out.json
+data 5
+stale
+C "stub-expected-bad-id-number/case/results/release" stub-expected-bad-id-number/case/results/san
+# case stub-expected-bad-id 3c822b7883069cfec3534b5d44eb829b6c3eb998
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-bad-id/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-bad-id/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-bad-id/run
 M 100644 inline stub-expected-bad-id/case/TASK.toml
 data 47
 id = "t"
@@ -169,6 +255,14 @@ data 27
 M 100644 inline stub-expected-bad-id/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-bad-id/work/out.json
+data 5
+stale
+C "stub-expected-bad-id/case/results/release" stub-expected-bad-id/case/results/san
+# case stub-expected-deep 227691255930b486659f3de114f6401e249d7f68
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-deep/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-deep/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-deep/run
 M 100644 inline stub-expected-deep/case/TASK.toml
 data 47
 id = "t"
@@ -181,6 +275,14 @@ data 100000
 M 100644 inline stub-expected-deep/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-deep/work/out.json
+data 5
+stale
+C "stub-expected-deep/case/results/release" stub-expected-deep/case/results/san
+# case stub-expected-duplicate a641da03805984f671efd2275d1a214964b85c30
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-duplicate/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-duplicate/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-duplicate/run
 M 100644 inline stub-expected-duplicate/case/TASK.toml
 data 47
 id = "t"
@@ -193,6 +295,14 @@ data 23
 M 100644 inline stub-expected-duplicate/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-duplicate/work/out.json
+data 5
+stale
+C "stub-expected-duplicate/case/results/release" stub-expected-duplicate/case/results/san
+# case stub-expected-ids-string d8b304b78293ad59d3b9cedcd8c7261e2d2146f4
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-ids-string/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-ids-string/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-ids-string/run
 M 100644 inline stub-expected-ids-string/case/TASK.toml
 data 47
 id = "t"
@@ -205,6 +315,14 @@ data 14
 M 100644 inline stub-expected-ids-string/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-ids-string/work/out.json
+data 5
+stale
+C "stub-expected-ids-string/case/results/release" stub-expected-ids-string/case/results/san
+# case stub-expected-invalid d5baa7285acf9695f22d84b026ce230d9a92a25a
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-invalid/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-invalid/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-invalid/run
 M 100644 inline stub-expected-invalid/case/TASK.toml
 data 47
 id = "t"
@@ -217,6 +335,14 @@ data 1
 M 100644 inline stub-expected-invalid/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-invalid/work/out.json
+data 5
+stale
+C "stub-expected-invalid/case/results/release" stub-expected-invalid/case/results/san
+# case stub-expected-keys ad6cab1da7b566dc7d05cd55dc000791dadc0058
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-keys/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-keys/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-keys/run
 M 100644 inline stub-expected-keys/case/TASK.toml
 data 47
 id = "t"
@@ -229,6 +355,14 @@ data 19
 M 100644 inline stub-expected-keys/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-keys/work/out.json
+data 5
+stale
+C "stub-expected-keys/case/results/release" stub-expected-keys/case/results/san
+# case stub-expected-list 96a44ba878a0e2c2d0ca8a2f3faab457e139a43d
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-list/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-list/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-list/run
 M 100644 inline stub-expected-list/case/TASK.toml
 data 47
 id = "t"
@@ -241,6 +375,14 @@ data 2
 M 100644 inline stub-expected-list/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-list/work/out.json
+data 5
+stale
+C "stub-expected-list/case/results/release" stub-expected-list/case/results/san
+# case stub-expected-not-utf8 d01a761e6aee2f11303f1f80415d9e81a6d27acd
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-expected-not-utf8/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-expected-not-utf8/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-expected-not-utf8/run
 M 100644 inline stub-expected-not-utf8/case/TASK.toml
 data 47
 id = "t"
@@ -253,6 +395,15 @@ data 14
 M 100644 inline stub-expected-not-utf8/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-expected-not-utf8/work/out.json
+data 5
+stale
+C "stub-expected-not-utf8/case/results/release" stub-expected-not-utf8/case/results/san
+# case stub-files 3468a4d4aaa188c3886d3f71b69c740ff80d0603
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-files/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-files/case/results/release/a.jsonl
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-files/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-files/run
 M 100644 inline stub-files/case/TASK.toml
 data 47
 id = "t"
@@ -278,6 +429,14 @@ data 121
 M 100644 inline stub-files/case/results/release/d.jsonl/x
 data 0
 
+M 100644 inline stub-files/work/out.json
+data 5
+stale
+C "stub-files/case/results/release/.jsonl" stub-files/case/results/release/c.txt
+# case stub-implementer 0a6895fde7f4a572b8ac7b2659222e72840821a9
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-implementer/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-implementer/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-implementer/run
 M 100644 inline stub-implementer/case/TASK.toml
 data 22
 id = "t"
@@ -289,6 +448,13 @@ data 27
 M 100644 inline stub-implementer/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-implementer/work/out.json
+data 5
+stale
+C "stub-implementer/case/results/release" stub-implementer/case/results/san
+# case stub-kinds 3a6610335fbfe4d6834279f9e920544f5c1aa1a3
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-kinds/case/manifest.json
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-kinds/run
 M 100644 inline stub-kinds/case/TASK.toml
 data 47
 id = "t"
@@ -326,6 +492,11 @@ data 7851
 {"id": "a/h", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 8, "passed": 0}}
 
+M 100644 inline stub-kinds/work/out.json
+data 5
+stale
+# case stub-missing 5e3bdcdf3c9401d278e576a52f8198fdc0a15493
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-missing/case/manifest.json
 M 100644 inline stub-missing/case/TASK.toml
 data 47
 id = "t"
@@ -348,6 +519,13 @@ data 120
 mkdir -p results/san
 "$BIN/rigor" judge tests-stub --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 
+M 100644 inline stub-missing/work/out.json
+data 5
+stale
+# case stub-new-ids-sorted 6065af371198dd013124ae3ca48907a59e8b3eaa
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-new-ids-sorted/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-new-ids-sorted/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-new-ids-sorted/run
 M 100644 inline stub-new-ids-sorted/case/TASK.toml
 data 47
 id = "t"
@@ -367,6 +545,13 @@ data 251
 {"id": "m:n/x.y+z-w", "status": "fail", "asserts": 2}
 {"summary": {"total": 3, "passed": 0}}
 
+M 100644 inline stub-new-ids-sorted/work/out.json
+data 5
+stale
+# case stub-no-expected b4527bb94021b7ab16f3db165ab6a30656be753f
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-no-expected/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-no-expected/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-no-expected/run
 M 100644 inline stub-no-expected/case/TASK.toml
 data 47
 id = "t"
@@ -376,6 +561,14 @@ role = "test-author"
 M 100644 inline stub-no-expected/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-no-expected/work/out.json
+data 5
+stale
+C "stub-no-expected/case/results/release" stub-no-expected/case/results/san
+# case stub-no-final-newline c677040c809445f3ae63760703453c9c801d8770
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-no-final-newline/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-no-final-newline/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-no-final-newline/run
 M 100644 inline stub-no-final-newline/case/TASK.toml
 data 47
 id = "t"
@@ -392,6 +585,13 @@ M 100644 inline stub-no-final-newline/case/results/release/t.jsonl
 data 120
 {"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 1, "passed": 0}}
+M 100644 inline stub-no-final-newline/work/out.json
+data 5
+stale
+# case stub-no-new-tests 7d07ac6bdc24c9bb13135fad76cdca43a8bee693
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-no-new-tests/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-no-new-tests/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-no-new-tests/run
 M 100644 inline stub-no-new-tests/case/TASK.toml
 data 47
 id = "t"
@@ -404,6 +604,14 @@ data 18
 M 100644 inline stub-no-new-tests/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-no-new-tests/work/out.json
+data 5
+stale
+C "stub-no-new-tests/case/results/release" stub-no-new-tests/case/results/san
+# case stub-no-previous 3e7f1d3d945ba0ccbea64de0ff784104c99bbd16
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-no-previous/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-no-previous/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-no-previous/run
 M 100644 inline stub-no-previous/case/TASK.toml
 data 47
 id = "t"
@@ -413,6 +621,14 @@ role = "test-author"
 M 100644 inline stub-no-previous/case/expected-tests.json
 data 27
 {"ids": ["a/old", "a/new"]}
+M 100644 inline stub-no-previous/work/out.json
+data 5
+stale
+C "stub-no-previous/case/results/release" stub-no-previous/case/results/san
+# case stub-not-run-release c4edd9b3517cc97556d051e9673a47b6e956005b
+M 100644 367d39dff24015d6ebfa38b97d5cedc1efa5d977 stub-not-run-release/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-not-run-release/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-not-run-release/run
 M 100644 inline stub-not-run-release/case/TASK.toml
 data 47
 id = "t"
@@ -425,6 +641,13 @@ data 27
 M 100644 inline stub-not-run-release/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-not-run-release/work/out.json
+data 5
+stale
+C "stub-not-run-release/case/results/release" stub-not-run-release/case/results/san
+# case stub-not-run-san ea650d1cdc98c497a8adff4ade1d75abb34e2cad
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-not-run-san/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-not-run-san/run
 M 100644 inline stub-not-run-san/case/TASK.toml
 data 47
 id = "t"
@@ -440,6 +663,14 @@ data 181
 M 100644 inline stub-not-run-san/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-not-run-san/work/out.json
+data 5
+stale
+C "stub-not-run-san/case/results/release" stub-not-run-san/case/results/san
+# case stub-ok 1327e502b0c800993e243c4e288c495d575e492a
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-ok/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-ok/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-ok/run
 M 100644 inline stub-ok/case/TASK.toml
 data 47
 id = "t"
@@ -452,6 +683,13 @@ data 27
 M 100644 inline stub-ok/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-ok/work/out.json
+data 5
+stale
+C "stub-ok/case/results/release" stub-ok/case/results/san
+# case stub-passes 643fa98a21a4f1457e9a75281b005f480a43aeb3
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-passes/case/manifest.json
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-passes/run
 M 100644 inline stub-passes/case/TASK.toml
 data 47
 id = "t"
@@ -476,6 +714,13 @@ data 108
 {"id": "a/new", "status": "skip", "asserts": 2, "reason": "skipped"}
 {"summary": {"total": 1, "passed": 0}}
 
+M 100644 inline stub-passes/work/out.json
+data 5
+stale
+# case stub-previous-and-expected-bad 0f0ffd9d0cfe62e91d0b498abf28c81a40c3c76c
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-previous-and-expected-bad/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-previous-and-expected-bad/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-previous-and-expected-bad/run
 M 100644 inline stub-previous-and-expected-bad/case/TASK.toml
 data 47
 id = "t"
@@ -488,6 +733,14 @@ data 14
 M 100644 inline stub-previous-and-expected-bad/case/previous-tests.json
 data 14
 {"ids": ["x"]}
+M 100644 inline stub-previous-and-expected-bad/work/out.json
+data 5
+stale
+C "stub-previous-and-expected-bad/case/results/release" stub-previous-and-expected-bad/case/results/san
+# case stub-previous-bad 266a2d674491376d5929a8d60b6e7d1a393b263b
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-previous-bad/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-previous-bad/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-previous-bad/run
 M 100644 inline stub-previous-bad/case/TASK.toml
 data 47
 id = "t"
@@ -500,6 +753,14 @@ data 27
 M 100644 inline stub-previous-bad/case/previous-tests.json
 data 14
 {"ids": ["x"]}
+M 100644 inline stub-previous-bad/work/out.json
+data 5
+stale
+C "stub-previous-bad/case/results/release" stub-previous-bad/case/results/san
+# case stub-previous-directory 3079d09c8276642bad34808bfac8096453cabaf8
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-previous-directory/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-previous-directory/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-previous-directory/run
 M 100644 inline stub-previous-directory/case/TASK.toml
 data 47
 id = "t"
@@ -509,6 +770,16 @@ role = "test-author"
 M 100644 inline stub-previous-directory/case/expected-tests.json
 data 27
 {"ids": ["a/old", "a/new"]}
+M 100644 inline stub-previous-directory/case/previous-tests.json/x
+data 0
+
+M 100644 inline stub-previous-directory/work/out.json
+data 5
+stale
+C "stub-previous-directory/case/results/release" stub-previous-directory/case/results/san
+# case stub-records-interleaved 338ab60e22f1b6b56f5da4d6e7116c33c7168a16
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-records-interleaved/case/manifest.json
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-records-interleaved/run
 M 100644 inline stub-records-interleaved/case/TASK.toml
 data 47
 id = "t"
@@ -551,6 +822,12 @@ data 245
 {"id": "a/z", "status": "skip", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 3, "passed": 0}}
 
+M 100644 inline stub-records-interleaved/work/out.json
+data 5
+stale
+# case stub-release-missing 2f60c7d303eacfb01235700f08ef562c7c9a65c3
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-release-missing/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-release-missing/run
 M 100644 inline stub-release-missing/case/TASK.toml
 data 47
 id = "t"
@@ -566,6 +843,14 @@ data 182
 M 100644 inline stub-release-missing/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-release-missing/work/out.json
+data 5
+stale
+C "stub-release-missing/case/results/release" stub-release-missing/case/results/san
+# case stub-summary-extra c4e0fa8dd30cdcbec39d7b98e3fcc918c2138e11
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-summary-extra/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-summary-extra/case/results/san/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-summary-extra/run
 M 100644 inline stub-summary-extra/case/TASK.toml
 data 47
 id = "t"
@@ -583,6 +868,13 @@ data 129
 {"summary": {"total": 0, "passed": 0}, "x": 1}
 {"id": "a/new", "status": "pass", "asserts": 2, "reason": "1 of 2 checks failed"}
 
+M 100644 inline stub-summary-extra/work/out.json
+data 5
+stale
+# case stub-task-nested-494 671c2bacff6ebc201fc93b00fccbfd3e84fe292e
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-task-nested-494/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-task-nested-494/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-task-nested-494/run
 M 100644 inline stub-task-nested-494/case/TASK.toml
 data 1041
 id = "t"
@@ -596,6 +888,14 @@ data 27
 M 100644 inline stub-task-nested-494/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-task-nested-494/work/out.json
+data 5
+stale
+C "stub-task-nested-494/case/results/release" stub-task-nested-494/case/results/san
+# case stub-task-nested-495 2a1d3744f5c6b8f3367e9c97b0b7171fb7cc7286
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-task-nested-495/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-task-nested-495/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-task-nested-495/run
 M 100644 inline stub-task-nested-495/case/TASK.toml
 data 1043
 id = "t"
@@ -609,6 +909,14 @@ data 27
 M 100644 inline stub-task-nested-495/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
+M 100644 inline stub-task-nested-495/work/out.json
+data 5
+stale
+C "stub-task-nested-495/case/results/release" stub-task-nested-495/case/results/san
+# case stub-task-toml-error a422145cb864257b2541983b558ea722f5a935bd
+M 100644 5971039845a0c5f2bc5625913e4a50dcc4e7bc95 stub-task-toml-error/case/manifest.json
+M 100644 ad18a0cc53d548effca3cd8865118478cdc905de stub-task-toml-error/case/results/release/t.jsonl
+M 100644 09ff552ca6c15b469891e26578fb04f3be4991f0 stub-task-toml-error/run
 M 100644 inline stub-task-toml-error/case/TASK.toml
 data 6
 id = 
@@ -619,154 +927,16 @@ data 27
 M 100644 inline stub-task-toml-error/case/previous-tests.json
 data 18
 {"ids": ["a/old"]}
-C "stub-after-summary/case/results/san" stub-audit/case/results/release
-C "stub-after-summary/case/results/san" stub-audit/case/results/san
-C "stub-after-summary/run" stub-audit/run
-C "stub-after-summary/work" stub-audit/work
-C "stub-after-summary/case/manifest.json" stub-bad-lines/case/manifest.json
-C "stub-after-summary/case/results/san" stub-bad-lines/case/results/san
-C "stub-after-summary/run" stub-bad-lines/run
-C "stub-after-summary/work" stub-bad-lines/work
-C "stub-after-summary/case/manifest.json" stub-bad-summary/case/manifest.json
-C "stub-after-summary/case/results/san" stub-bad-summary/case/results/san
-C "stub-after-summary/run" stub-bad-summary/run
-C "stub-after-summary/work" stub-bad-summary/work
-C "stub-after-summary/case/manifest.json" stub-bad-task/case/manifest.json
-C "stub-audit/case/results" stub-bad-task/case/results
-C "stub-after-summary/run" stub-bad-task/run
-C "stub-after-summary/work" stub-bad-task/work
-C "stub-after-summary/case/manifest.json" stub-blank-lines/case/manifest.json
-C "stub-after-summary/case/results/san" stub-blank-lines/case/results/san
-C "stub-after-summary/run" stub-blank-lines/run
-C "stub-after-summary/work" stub-blank-lines/work
-C "stub-after-summary/case/manifest.json" stub-crlf/case/manifest.json
-C "stub-after-summary/case/results/san" stub-crlf/case/results/san
-C "stub-after-summary/run" stub-crlf/run
-C "stub-after-summary/work" stub-crlf/work
-C "stub-after-summary/case/manifest.json" stub-expected-bad-id-number/case/manifest.json
-C "stub-audit/case/results" stub-expected-bad-id-number/case/results
-C "stub-after-summary/run" stub-expected-bad-id-number/run
-C "stub-after-summary/work" stub-expected-bad-id-number/work
-C "stub-after-summary/case/manifest.json" stub-expected-bad-id/case/manifest.json
-C "stub-audit/case/results" stub-expected-bad-id/case/results
-C "stub-after-summary/run" stub-expected-bad-id/run
-C "stub-after-summary/work" stub-expected-bad-id/work
-C "stub-after-summary/case/manifest.json" stub-expected-deep/case/manifest.json
-C "stub-audit/case/results" stub-expected-deep/case/results
-C "stub-after-summary/run" stub-expected-deep/run
-C "stub-after-summary/work" stub-expected-deep/work
-C "stub-after-summary/case/manifest.json" stub-expected-duplicate/case/manifest.json
-C "stub-audit/case/results" stub-expected-duplicate/case/results
-C "stub-after-summary/run" stub-expected-duplicate/run
-C "stub-after-summary/work" stub-expected-duplicate/work
-C "stub-after-summary/case/manifest.json" stub-expected-ids-string/case/manifest.json
-C "stub-audit/case/results" stub-expected-ids-string/case/results
-C "stub-after-summary/run" stub-expected-ids-string/run
-C "stub-after-summary/work" stub-expected-ids-string/work
-C "stub-after-summary/case/manifest.json" stub-expected-invalid/case/manifest.json
-C "stub-audit/case/results" stub-expected-invalid/case/results
-C "stub-after-summary/run" stub-expected-invalid/run
-C "stub-after-summary/work" stub-expected-invalid/work
-C "stub-after-summary/case/manifest.json" stub-expected-keys/case/manifest.json
-C "stub-audit/case/results" stub-expected-keys/case/results
-C "stub-after-summary/run" stub-expected-keys/run
-C "stub-after-summary/work" stub-expected-keys/work
-C "stub-after-summary/case/manifest.json" stub-expected-list/case/manifest.json
-C "stub-audit/case/results" stub-expected-list/case/results
-C "stub-after-summary/run" stub-expected-list/run
-C "stub-after-summary/work" stub-expected-list/work
-C "stub-after-summary/case/manifest.json" stub-expected-not-utf8/case/manifest.json
-C "stub-audit/case/results" stub-expected-not-utf8/case/results
-C "stub-after-summary/run" stub-expected-not-utf8/run
-C "stub-after-summary/work" stub-expected-not-utf8/work
-C "stub-after-summary/case/manifest.json" stub-files/case/manifest.json
-C "stub-after-summary/case/results/san/t.jsonl" stub-files/case/results/release/a.jsonl
-C "stub-files/case/results/release/.jsonl" stub-files/case/results/release/c.txt
-C "stub-after-summary/case/results/san" stub-files/case/results/san
-C "stub-after-summary/run" stub-files/run
-C "stub-after-summary/work" stub-files/work
-C "stub-after-summary/case/manifest.json" stub-implementer/case/manifest.json
-C "stub-audit/case/results" stub-implementer/case/results
-C "stub-after-summary/run" stub-implementer/run
-C "stub-after-summary/work" stub-implementer/work
-C "stub-after-summary/case/manifest.json" stub-kinds/case/manifest.json
-C "stub-after-summary/run" stub-kinds/run
-C "stub-after-summary/work" stub-kinds/work
-C "stub-after-summary/case/manifest.json" stub-missing/case/manifest.json
-C "stub-after-summary/work" stub-missing/work
-C "stub-after-summary/case/manifest.json" stub-new-ids-sorted/case/manifest.json
-C "stub-after-summary/case/results/san" stub-new-ids-sorted/case/results/san
-C "stub-after-summary/run" stub-new-ids-sorted/run
-C "stub-after-summary/work" stub-new-ids-sorted/work
-C "stub-after-summary/case/manifest.json" stub-no-expected/case/manifest.json
-C "stub-audit/case/results" stub-no-expected/case/results
-C "stub-after-summary/run" stub-no-expected/run
-C "stub-after-summary/work" stub-no-expected/work
-C "stub-after-summary/case/manifest.json" stub-no-final-newline/case/manifest.json
-C "stub-after-summary/case/results/san" stub-no-final-newline/case/results/san
-C "stub-after-summary/run" stub-no-final-newline/run
-C "stub-after-summary/work" stub-no-final-newline/work
-C "stub-after-summary/case/manifest.json" stub-no-new-tests/case/manifest.json
-C "stub-audit/case/results" stub-no-new-tests/case/results
-C "stub-after-summary/run" stub-no-new-tests/run
-C "stub-after-summary/work" stub-no-new-tests/work
-C "stub-after-summary/case/manifest.json" stub-no-previous/case/manifest.json
-C "stub-audit/case/results" stub-no-previous/case/results
-C "stub-after-summary/run" stub-no-previous/run
-C "stub-after-summary/work" stub-no-previous/work
-C "stub-audit/case/manifest.json" stub-not-run-release/case/manifest.json
-C "stub-audit/case/results" stub-not-run-release/case/results
-C "stub-after-summary/run" stub-not-run-release/run
-C "stub-after-summary/work" stub-not-run-release/work
-C "stub-audit/case/results" stub-not-run-san/case/results
-C "stub-after-summary/run" stub-not-run-san/run
-C "stub-after-summary/work" stub-not-run-san/work
-C "stub-after-summary/case/manifest.json" stub-ok/case/manifest.json
-C "stub-audit/case/results" stub-ok/case/results
-C "stub-after-summary/run" stub-ok/run
-C "stub-after-summary/work" stub-ok/work
-C "stub-after-summary/case/manifest.json" stub-passes/case/manifest.json
-C "stub-after-summary/run" stub-passes/run
-C "stub-after-summary/work" stub-passes/work
-C "stub-after-summary/case/manifest.json" stub-previous-and-expected-bad/case/manifest.json
-C "stub-audit/case/results" stub-previous-and-expected-bad/case/results
-C "stub-after-summary/run" stub-previous-and-expected-bad/run
-C "stub-after-summary/work" stub-previous-and-expected-bad/work
-C "stub-after-summary/case/manifest.json" stub-previous-bad/case/manifest.json
-C "stub-audit/case/results" stub-previous-bad/case/results
-C "stub-after-summary/run" stub-previous-bad/run
-C "stub-after-summary/work" stub-previous-bad/work
-C "stub-after-summary/case/manifest.json" stub-previous-directory/case/manifest.json
-C "stub-files/case/results/release/d.jsonl" stub-previous-directory/case/previous-tests.json
-C "stub-audit/case/results" stub-previous-directory/case/results
-C "stub-after-summary/run" stub-previous-directory/run
-C "stub-after-summary/work" stub-previous-directory/work
-C "stub-after-summary/case/manifest.json" stub-records-interleaved/case/manifest.json
-C "stub-after-summary/run" stub-records-interleaved/run
-C "stub-after-summary/work" stub-records-interleaved/work
-C "stub-audit/case/results" stub-release-missing/case/results
-C "stub-after-summary/run" stub-release-missing/run
-C "stub-after-summary/work" stub-release-missing/work
-C "stub-after-summary/case/manifest.json" stub-summary-extra/case/manifest.json
-C "stub-after-summary/case/results/san" stub-summary-extra/case/results/san
-C "stub-after-summary/run" stub-summary-extra/run
-C "stub-after-summary/work" stub-summary-extra/work
-C "stub-after-summary/case/manifest.json" stub-task-nested-494/case/manifest.json
-C "stub-audit/case/results" stub-task-nested-494/case/results
-C "stub-after-summary/run" stub-task-nested-494/run
-C "stub-after-summary/work" stub-task-nested-494/work
-C "stub-after-summary/case/manifest.json" stub-task-nested-495/case/manifest.json
-C "stub-audit/case/results" stub-task-nested-495/case/results
-C "stub-after-summary/run" stub-task-nested-495/run
-C "stub-after-summary/work" stub-task-nested-495/work
-C "stub-after-summary/case/manifest.json" stub-task-toml-error/case/manifest.json
-C "stub-audit/case/results" stub-task-toml-error/case/results
-C "stub-after-summary/run" stub-task-toml-error/run
-C "stub-after-summary/work" stub-task-toml-error/work
+M 100644 inline stub-task-toml-error/work/out.json
+data 5
+stale
+C "stub-task-toml-error/case/results/release" stub-task-toml-error/case/results/san
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case stub-after-summary 60efba47c57052b5e7c9ca5ce11ff308a5c1d6c7
+M 100644 5ea6de0cbee3a0959b948fa8b6d2394cc5049a0d stub-after-summary/work/out.json
 M 100644 inline stub-after-summary/exit
 data 2
 1
@@ -775,10 +945,7 @@ M 100644 inline stub-after-summary/stdout
 data 29
 tests-stub FAIL (1 findings)
 
-M 100644 inline stub-after-summary/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
-
+# case stub-audit 93cfbc0fad9cdca598260e84f9cc6f083f291364
 M 100644 inline stub-audit/exit
 data 2
 0
@@ -791,6 +958,7 @@ M 100644 inline stub-audit/work/out.json
 data 138
 {"findings":[{"role":"audit","rule":"not-applicable","severity":"info"}],"gate":"tests-stub","metadata":{"role":"audit"},"status":"PASS"}
 
+# case stub-bad-lines bedd63276df90f70103cc08758b703e042bf2910
 M 100644 inline stub-bad-lines/exit
 data 2
 0
@@ -803,6 +971,8 @@ M 100644 inline stub-bad-lines/work/out.json
 data 267
 {"findings":[],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":1,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"PASS"}
 
+# case stub-bad-summary e336453887dc1e973dbc88560d3fd6e4b3c23741
+M 100644 5ea6de0cbee3a0959b948fa8b6d2394cc5049a0d stub-bad-summary/work/out.json
 M 100644 inline stub-bad-summary/exit
 data 2
 1
@@ -811,10 +981,7 @@ M 100644 inline stub-bad-summary/stdout
 data 29
 tests-stub FAIL (1 findings)
 
-M 100644 inline stub-bad-summary/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
-
+# case stub-bad-task 490f4e519009af7e99feb29431a5fed7648e8122
 M 100644 inline stub-bad-task/exit
 data 2
 2
@@ -827,6 +994,8 @@ M 100644 inline stub-bad-task/work/out.json
 data 168
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: contract is missing key 'allowed'"},"status":"FAIL"}
 
+# case stub-blank-lines cf4c800eba112099d0d75f30ca0752afac929a07
+M 100644 5ea6de0cbee3a0959b948fa8b6d2394cc5049a0d stub-blank-lines/work/out.json
 M 100644 inline stub-blank-lines/exit
 data 2
 1
@@ -835,10 +1004,8 @@ M 100644 inline stub-blank-lines/stdout
 data 29
 tests-stub FAIL (1 findings)
 
-M 100644 inline stub-blank-lines/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
-
+# case stub-crlf 7271bcd2f929c8d73a76c6cf2be0630889836825
+M 100644 6b55c90c967f5b09b4e99890b8dd7a40c2a0e6ca stub-crlf/work/out.json
 M 100644 inline stub-crlf/exit
 data 2
 0
@@ -847,10 +1014,7 @@ M 100644 inline stub-crlf/stdout
 data 29
 tests-stub PASS (0 findings)
 
-M 100644 inline stub-crlf/work/out.json
-data 267
-{"findings":[],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"PASS"}
-
+# case stub-expected-bad-id-number 95ce337c55b6c3367c38a95a27209f9db7ecf4f1
 M 100644 inline stub-expected-bad-id-number/exit
 data 2
 2
@@ -863,6 +1027,7 @@ M 100644 inline stub-expected-bad-id-number/work/out.json
 data 176
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json: bad test id 3"},"status":"FAIL"}
 
+# case stub-expected-bad-id b4f288ef9f9ebafa584ac6543f068dbd3a3cc5f8
 M 100644 inline stub-expected-bad-id/exit
 data 2
 2
@@ -875,6 +1040,7 @@ M 100644 inline stub-expected-bad-id/work/out.json
 data 181
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json: bad test id 'nope'"},"status":"FAIL"}
 
+# case stub-expected-deep 6e60919ff946ebb04cf192611c9fe581a55c808e
 M 100644 inline stub-expected-deep/exit
 data 2
 2
@@ -887,6 +1053,7 @@ M 100644 inline stub-expected-deep/work/out.json
 data 218
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string"},"status":"FAIL"}
 
+# case stub-expected-duplicate acfb2053f4e1871411b54eb516528dc16ce86573
 M 100644 inline stub-expected-duplicate/exit
 data 2
 2
@@ -899,6 +1066,7 @@ M 100644 inline stub-expected-duplicate/work/out.json
 data 181
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json: duplicate test ids"},"status":"FAIL"}
 
+# case stub-expected-ids-string c5118d46b0e23b226fa906f76a05c3383fd87008
 M 100644 inline stub-expected-ids-string/exit
 data 2
 2
@@ -911,6 +1079,7 @@ M 100644 inline stub-expected-ids-string/work/out.json
 data 183
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json: 'ids' must be a list"},"status":"FAIL"}
 
+# case stub-expected-invalid 5fbf67c44eaab34dad2ae7205c1421c5db22db0d
 M 100644 inline stub-expected-invalid/exit
 data 2
 2
@@ -923,30 +1092,21 @@ M 100644 inline stub-expected-invalid/work/out.json
 data 256
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"},"status":"FAIL"}
 
+# case stub-expected-keys ccc9e7f7f8d2421c8c5e477b2863dcff19b4cf50
+M 100644 cdf32487832c2b1f4d1803a2daa0870a8ad681d4 stub-expected-keys/stderr
+M 100644 cac466a543647221e5c66aa9054b8cb6090487eb stub-expected-keys/work/out.json
 M 100644 inline stub-expected-keys/exit
 data 2
 2
 
-M 100644 inline stub-expected-keys/stderr
-data 110
-rigor: internal error: InternalError: @CASE@/expected-tests.json must be an object with exactly the key 'ids'
-
-M 100644 inline stub-expected-keys/work/out.json
-data 206
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json must be an object with exactly the key 'ids'"},"status":"FAIL"}
-
+# case stub-expected-list 36f3f2310c77fdc6701ed773e8c1260c86d18a24
+M 100644 cdf32487832c2b1f4d1803a2daa0870a8ad681d4 stub-expected-list/stderr
+M 100644 cac466a543647221e5c66aa9054b8cb6090487eb stub-expected-list/work/out.json
 M 100644 inline stub-expected-list/exit
 data 2
 2
 
-M 100644 inline stub-expected-list/stderr
-data 110
-rigor: internal error: InternalError: @CASE@/expected-tests.json must be an object with exactly the key 'ids'
-
-M 100644 inline stub-expected-list/work/out.json
-data 206
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json must be an object with exactly the key 'ids'"},"status":"FAIL"}
-
+# case stub-expected-not-utf8 53115663824fd74d24b98786821de7258551de21
 M 100644 inline stub-expected-not-utf8/exit
 data 2
 2
@@ -959,6 +1119,7 @@ M 100644 inline stub-expected-not-utf8/work/out.json
 data 252
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json is not valid JSON: 'utf-8' codec can't decode byte 0xff in position 10: invalid start byte"},"status":"FAIL"}
 
+# case stub-files 60d8bbfe29d68f3d2c69fcb934d8c3305e4bbf4b
 M 100644 inline stub-files/exit
 data 2
 1
@@ -971,6 +1132,7 @@ M 100644 inline stub-files/work/out.json
 data 362
 {"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"skip"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
+# case stub-implementer bc3f211fbe410e4b55184dde441b42811f63ce86
 M 100644 inline stub-implementer/exit
 data 2
 0
@@ -983,6 +1145,7 @@ M 100644 inline stub-implementer/work/out.json
 data 150
 {"findings":[{"role":"implementer","rule":"not-applicable","severity":"info"}],"gate":"tests-stub","metadata":{"role":"implementer"},"status":"PASS"}
 
+# case stub-kinds a3a498c3eddda3e8292099c5dcddf918c09d44d7
 M 100644 inline stub-kinds/exit
 data 2
 0
@@ -995,6 +1158,7 @@ M 100644 inline stub-kinds/work/out.json
 data 376
 {"findings":[{"id":"a/b","mode":"release","rule":"stub-timeout","severity":"info"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":2,"no-checks":1,"other":3,"timeout":2},"san":{"check":1,"crash":4,"no-checks":0,"other":3,"timeout":0}},"new_count":8,"new_ids":["a/a","a/b","a/c","a/d","a/e","a/f","a/g","a/h"],"role":"test-author"},"status":"PASS"}
 
+# case stub-missing e14faedd53f4b40a25b9c1fca3589412a2b8f422
 M 100644 inline stub-missing/exit
 data 2
 1
@@ -1011,6 +1175,7 @@ M 100644 inline stub-missing/work/out.json
 data 408
 {"findings":[{"id":"a/new","mode":"release","rule":"missing-test","severity":"error"},{"id":"a/new","mode":"san","rule":"missing-test","severity":"error"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
+# case stub-new-ids-sorted 30c923a367493d5c789a434243e7286fbbd7cd2c
 M 100644 inline stub-new-ids-sorted/exit
 data 2
 1
@@ -1023,6 +1188,7 @@ M 100644 inline stub-new-ids-sorted/work/out.json
 data 493
 {"findings":[{"id":"a/b","mode":"san","rule":"missing-test","severity":"error"},{"id":"m:n/x.y+z-w","mode":"san","rule":"missing-test","severity":"error"},{"id":"z/z","mode":"san","rule":"missing-test","severity":"error"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":1,"other":1,"timeout":0},"san":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":3,"new_ids":["a/b","m:n/x.y+z-w","z/z"],"role":"test-author"},"status":"FAIL"}
 
+# case stub-no-expected 26e20ff3e18dcdc8aebb8520a77db0eb194535dd
 M 100644 inline stub-no-expected/exit
 data 2
 2
@@ -1035,6 +1201,8 @@ M 100644 inline stub-no-expected/work/out.json
 data 169
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: missing @CASE@/expected-tests.json"},"status":"FAIL"}
 
+# case stub-no-final-newline 0cf6b95ebcaac7cb4284b45739c73480a097f863
+M 100644 6b55c90c967f5b09b4e99890b8dd7a40c2a0e6ca stub-no-final-newline/work/out.json
 M 100644 inline stub-no-final-newline/exit
 data 2
 0
@@ -1043,10 +1211,7 @@ M 100644 inline stub-no-final-newline/stdout
 data 29
 tests-stub PASS (0 findings)
 
-M 100644 inline stub-no-final-newline/work/out.json
-data 267
-{"findings":[],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"PASS"}
-
+# case stub-no-new-tests bbfd0b6aa1eebc79dea8e62c459d43aab7d7212d
 M 100644 inline stub-no-new-tests/exit
 data 2
 1
@@ -1059,18 +1224,15 @@ M 100644 inline stub-no-new-tests/work/out.json
 data 302
 {"findings":[{"rule":"no-new-tests","severity":"error"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":0,"new_ids":[],"role":"test-author"},"status":"FAIL"}
 
+# case stub-no-previous 4724f6a6b8c09dc85fb197fb8cda17e335ae9595
+M 100644 6daae9bf982852604274e92137c3c4ac6e4354b2 stub-no-previous/stderr
+M 100644 dd090ab19b5a3e73b22a7b9f9892e28cab25b42b stub-no-previous/work/out.json
 M 100644 inline stub-no-previous/exit
 data 2
 2
 
-M 100644 inline stub-no-previous/stderr
-data 111
-rigor: internal error: InternalError: role test-author needs expected-tests.previous.json next to product.toml
-
-M 100644 inline stub-no-previous/work/out.json
-data 207
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: role test-author needs expected-tests.previous.json next to product.toml"},"status":"FAIL"}
-
+# case stub-not-run-release 858dda2e49675fd7a28a0ebbbbb18028edd8ed03
+D stub-not-run-release/work/out.json
 M 100644 inline stub-not-run-release/exit
 data 2
 1
@@ -1079,6 +1241,8 @@ M 100644 inline stub-not-run-release/stdout
 data 19
 tests-stub NOT_RUN
 
+# case stub-not-run-san 63da5dcef4d7a1f876f18a4efd9ce3854c82dcd3
+D stub-not-run-san/work/out.json
 M 100644 inline stub-not-run-san/exit
 data 2
 1
@@ -1087,6 +1251,8 @@ M 100644 inline stub-not-run-san/stdout
 data 19
 tests-stub NOT_RUN
 
+# case stub-ok 533a5aa32e4c818de272a0c08ee656d145d62c82
+M 100644 6b55c90c967f5b09b4e99890b8dd7a40c2a0e6ca stub-ok/work/out.json
 M 100644 inline stub-ok/exit
 data 2
 0
@@ -1095,10 +1261,7 @@ M 100644 inline stub-ok/stdout
 data 29
 tests-stub PASS (0 findings)
 
-M 100644 inline stub-ok/work/out.json
-data 267
-{"findings":[],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"PASS"}
-
+# case stub-passes 441b12715312458a80ee3dec43274278ec3be9d2
 M 100644 inline stub-passes/exit
 data 2
 1
@@ -1111,6 +1274,7 @@ M 100644 inline stub-passes/work/out.json
 data 454
 {"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"},{"id":"a/new","mode":"san","rule":"test-passes-on-stub","severity":"error","status":"skip"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
+# case stub-previous-and-expected-bad 3da8d0f7b8dcbac18e7b558b0e25f22707a1a5b1
 M 100644 inline stub-previous-and-expected-bad/exit
 data 2
 2
@@ -1123,6 +1287,7 @@ M 100644 inline stub-previous-and-expected-bad/work/out.json
 data 178
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/expected-tests.json: bad test id 'y'"},"status":"FAIL"}
 
+# case stub-previous-bad d307fd176d5fb6c1c60aed1c154a0eed4e344394
 M 100644 inline stub-previous-bad/exit
 data 2
 2
@@ -1135,18 +1300,14 @@ M 100644 inline stub-previous-bad/work/out.json
 data 178
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: @CASE@/previous-tests.json: bad test id 'x'"},"status":"FAIL"}
 
+# case stub-previous-directory c62956250cb594901153a8af7d0a42ae5891d8c1
+M 100644 6daae9bf982852604274e92137c3c4ac6e4354b2 stub-previous-directory/stderr
+M 100644 dd090ab19b5a3e73b22a7b9f9892e28cab25b42b stub-previous-directory/work/out.json
 M 100644 inline stub-previous-directory/exit
 data 2
 2
 
-M 100644 inline stub-previous-directory/stderr
-data 111
-rigor: internal error: InternalError: role test-author needs expected-tests.previous.json next to product.toml
-
-M 100644 inline stub-previous-directory/work/out.json
-data 207
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: role test-author needs expected-tests.previous.json next to product.toml"},"status":"FAIL"}
-
+# case stub-records-interleaved c844185fc8f2825c33975fda10d72d90fe45df7e
 M 100644 inline stub-records-interleaved/exit
 data 2
 1
@@ -1159,6 +1320,7 @@ M 100644 inline stub-records-interleaved/work/out.json
 data 564
 {"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"skip"},{"id":"a/x","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"},{"id":"a/z","mode":"san","rule":"test-passes-on-stub","severity":"error","status":"skip"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":2,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":3,"crash":1,"no-checks":1,"other":1,"timeout":0}},"new_count":4,"new_ids":["a/new","a/x","a/y","a/z"],"role":"test-author"},"status":"FAIL"}
 
+# case stub-release-missing c5b931bb4f4e3b6eeac7e2bb6408d14a239574cd
 M 100644 inline stub-release-missing/exit
 data 2
 2
@@ -1171,6 +1333,8 @@ M 100644 inline stub-release-missing/work/out.json
 data 182
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: results path is not a directory: @CASE@/nowhere"},"status":"FAIL"}
 
+# case stub-summary-extra bc53cd58cf0b8368e8284d3ea96b2a71674abfac
+M 100644 5ea6de0cbee3a0959b948fa8b6d2394cc5049a0d stub-summary-extra/work/out.json
 M 100644 inline stub-summary-extra/exit
 data 2
 1
@@ -1179,10 +1343,7 @@ M 100644 inline stub-summary-extra/stdout
 data 29
 tests-stub FAIL (1 findings)
 
-M 100644 inline stub-summary-extra/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
-
+# case stub-task-nested-494 9efed8366ad600f8f9280e4a8f3ea13d6ebd523e
 M 100644 inline stub-task-nested-494/exit
 data 2
 2
@@ -1195,6 +1356,7 @@ M 100644 inline stub-task-nested-494/work/out.json
 data 159
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
 
+# case stub-task-nested-495 d27e5f9899031ab7d456b17886ecfe997ee906fc
 M 100644 inline stub-task-nested-495/exit
 data 2
 2
@@ -1207,6 +1369,7 @@ M 100644 inline stub-task-nested-495/work/out.json
 data 168
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
 
+# case stub-task-toml-error d5ddf6bb73a16e4c6e3b550f9aa08bb73205c4f3
 M 100644 inline stub-task-toml-error/exit
 data 2
 2
@@ -1219,6 +1382,5 @@ M 100644 inline stub-task-toml-error/work/out.json
 data 172
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-stub","metadata":{"error":"TOMLDecodeError: Invalid value (at line 1, column 6)"},"status":"FAIL"}
 
-D stub-not-run-release/work/out.json
-D stub-not-run-san/work/out.json
 done
+# end judge/stub.cases

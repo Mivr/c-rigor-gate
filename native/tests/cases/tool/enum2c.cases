@@ -1,7 +1,114 @@
 feature done
+# cases tool/enum2c.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 64
+enum2c: error: name cmd is the enum's own symbol or its decoder
+
+blob
+data 83
+enum2c: error: A: value '2147483648' is not a decimal integer from 0 to 2147483647
+
+blob
+data 71
+enum2c: error: symbol '' is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
+
+blob
+data 395
+/* Generated by enum2c.py (c_enum). Do not edit. */
+#ifndef C_ENUM_CMD_FAC2CB7911A2B8DC_H
+#define C_ENUM_CMD_FAC2CB7911A2B8DC_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+enum cmd {
+    CMD_PING = 1,
+    CMD_PONG = 2,
+    CMD_RESET = 7,
+};
+
+/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */
+bool cmd_decode(uint32_t raw, enum cmd *out);
+
+#endif
+
+blob
+data 75
+enum2c: error: A: value '-1' is not a decimal integer from 0 to 2147483647
+
+blob
+data 165
+usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
+              OUT_H --out-c OUT_C
+enum2c: error: argument --symbol: expected one argument
+
+blob
+data 62
+enum2c: error: 'A' is not NAME=VALUE with NAME a C identifier
+
+blob
+data 71
+enum2c: error: name cmd_decode is the enum's own symbol or its decoder
+
+blob
+data 79
+enum2c: error: symbol 'xxxxxxxxxxxxxxxxxxxxxxxxx' is longer than 24 characters
+
+blob
+data 73
+enum2c: error: A: value '' is not a decimal integer from 0 to 2147483647
+
+blob
+data 68
+enum2c: error: name 'raw' is a C keyword or a name the decoder uses
+
+blob
+data 84
+enum2c: error: symbol 'memo': the decoder memo_decode is a reserved name (C17 7.31)
+
+blob
+data 75
+enum2c: error: A: value '01' is not a decimal integer from 0 to 2147483647
+
+blob
+data 174
+usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
+              OUT_H --out-c OUT_C
+enum2c: error: argument -h/--help: ignored explicit argument 'x'
+
+blob
+data 403
+/* Generated by enum2c.py (c_enum). Do not edit. */
+#include "cmd/cmd.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+
+bool cmd_decode(uint32_t raw, enum cmd *out) {
+    switch (raw) {
+    case 1U:
+        *out = CMD_PING;
+        return true;
+    case 2U:
+        *out = CMD_PONG;
+        return true;
+    case 7U:
+        *out = CMD_RESET;
+        return true;
+    default:
+        return false;
+    }
+}
+
+blob
+data 63
+enum2c: error: '=1' is not NAME=VALUE with NAME a C identifier
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case abbreviated f2aee77faf4e3e3e3a4453f2b99abbc6e4e5cfd0
 M 100644 inline abbreviated/run
 data 256
 mkdir "$WORK/tmp"
@@ -12,6 +119,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case attached-empty a03bd2aa0a2d62d7de4e755976685e1243a8d29c
 M 100644 inline attached-empty/run
 data 258
 mkdir "$WORK/tmp"
@@ -22,6 +130,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case attached-equals af75aa382859232be2fd610394187fd222ad481d
 M 100644 inline attached-equals/run
 data 261
 mkdir "$WORK/tmp"
@@ -32,6 +141,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case both-twice 08c150715a2bbc89496cf2f79abddd11c8abbbf0
 M 100644 inline both-twice/run
 data 260
 mkdir "$WORK/tmp"
@@ -42,6 +152,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-0 1beb2f36f1e6fd5293bdad26ba550b3f440a9e96
 M 100644 inline build-0/run
 data 284
 mkdir "$WORK/tmp"
@@ -52,6 +163,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-1 e830b52e37ba5e23d82eb926d38313ebf43a5024
 M 100644 inline build-1/run
 data 283
 mkdir "$WORK/tmp"
@@ -62,6 +174,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-10 91f7be92a94c2671e8c4940fedbe0b50deb10d25
 M 100644 inline build-10/run
 data 271
 mkdir "$WORK/tmp"
@@ -72,6 +185,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-11 be2a68649e7dbb831f7ca3a6a7598883070d2e36
 M 100644 inline build-11/run
 data 279
 mkdir "$WORK/tmp"
@@ -82,6 +196,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-12 abd894a095a0e3b9c75d5363188994251d135459
 M 100644 inline build-12/run
 data 281
 mkdir "$WORK/tmp"
@@ -92,6 +207,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-13 fc6e1e43f8559152f924627f46f019edf7825123
 M 100644 inline build-13/run
 data 282
 mkdir "$WORK/tmp"
@@ -102,6 +218,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-14 389e2fab28dbf91a9f380424ac8e5cb4df72f19d
 M 100644 inline build-14/run
 data 283
 mkdir "$WORK/tmp"
@@ -112,6 +229,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-15 5d577ccb9bac81ec9891bf12114f61883161e7f6
 M 100644 inline build-15/run
 data 285
 mkdir "$WORK/tmp"
@@ -122,6 +240,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-16 d192c46036656557242d03c12d497577308167c0
 M 100644 inline build-16/run
 data 282
 mkdir "$WORK/tmp"
@@ -132,6 +251,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-17 30a1790c155fdd253d5c09fe88afd83ad60949e9
 M 100644 inline build-17/run
 data 283
 mkdir "$WORK/tmp"
@@ -142,6 +262,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-18 6836732910c10e305d0084c4916b17a59e13af75
 M 100644 inline build-18/run
 data 304
 mkdir "$WORK/tmp"
@@ -152,6 +273,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-19 fbbbbd5c7cf6e92b35383282b72ae196e98991a2
 M 100644 inline build-19/run
 data 224
 mkdir "$WORK/tmp"
@@ -162,6 +284,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-2 9bd0e2db258a5f7f4b1064e29cbe042dfc5abbbe
 M 100644 inline build-2/run
 data 285
 mkdir "$WORK/tmp"
@@ -172,6 +295,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-20 aca2f15a4f3acf6c23d9b7fffe169f5f30936352
 M 100644 inline build-20/run
 data 234
 mkdir "$WORK/tmp"
@@ -182,6 +306,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-21 b367a93c413c2165bffe275ed8112866457a8fbd
 M 100644 inline build-21/run
 data 235
 mkdir "$WORK/tmp"
@@ -192,6 +317,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-22 cf10c6acc5cde1d38b8774001d7d95379fbee084
 M 100644 inline build-22/run
 data 237
 mkdir "$WORK/tmp"
@@ -202,6 +328,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-23 3745c77d0c20148bb51fdb6fe1be001bebf72ade
 M 100644 inline build-23/run
 data 237
 mkdir "$WORK/tmp"
@@ -212,6 +339,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-24 6aa604a1050cfdbe936f13bf4cbf2066a5672957
 M 100644 inline build-24/run
 data 237
 mkdir "$WORK/tmp"
@@ -222,6 +350,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-25 d0a6a2237f160561168cf7bc1d6899cb08baa448
 M 100644 inline build-25/run
 data 238
 mkdir "$WORK/tmp"
@@ -232,6 +361,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-26 05c8475183be3b59ba6a688f0ae470c8e3f93f05
 M 100644 inline build-26/run
 data 245
 mkdir "$WORK/tmp"
@@ -242,6 +372,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-27 ab1474d9eed26871d03e0c8dc4b0d921f12fd446
 M 100644 inline build-27/run
 data 235
 mkdir "$WORK/tmp"
@@ -252,6 +383,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-28 914636aa6223ca668662001381ad2af91b00e18d
 M 100644 inline build-28/run
 data 248
 mkdir "$WORK/tmp"
@@ -262,6 +394,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-29 ec50bb587a0cf4bca64e8a6cf13afca981fb2ce5
 M 100644 inline build-29/run
 data 248
 mkdir "$WORK/tmp"
@@ -272,6 +405,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-3 31eb2a760ba13702b15939f36b423ad17e99234d
 M 100644 inline build-3/run
 data 283
 mkdir "$WORK/tmp"
@@ -282,6 +416,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-30 3737686d30f588cc854d9f7ff60c245423bee931
 M 100644 inline build-30/run
 data 238
 mkdir "$WORK/tmp"
@@ -292,6 +427,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-31 2a0f6cc1b3e5d73c677c35cb1d66b7b84190e1cb
 M 100644 inline build-31/run
 data 238
 mkdir "$WORK/tmp"
@@ -302,6 +438,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-32 3d639ff001f082c786fc82a49881607bc959610d
 M 100644 inline build-32/run
 data 238
 mkdir "$WORK/tmp"
@@ -312,6 +449,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-33 bcc5344f0267524b47b8ccff3201a10fded6db64
 M 100644 inline build-33/run
 data 245
 mkdir "$WORK/tmp"
@@ -322,6 +460,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-34 a742fa0e4d9fff9dc9f9ff9bc0e29a5bdaf780c3
 M 100644 inline build-34/run
 data 60569
 mkdir "$WORK/tmp"
@@ -332,6 +471,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-35 8d95d88e0561a6e431c580ae89d6b11ff126599c
 M 100644 inline build-35/run
 data 282
 mkdir "$WORK/tmp"
@@ -342,6 +482,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-36 2b5a19d1e7d84a5011ddcd68303ea2d0f8424be2
 M 100644 inline build-36/run
 data 244
 mkdir "$WORK/tmp"
@@ -352,6 +493,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-37 c563c8e9cde828485e7a555f1267d58541ad237a
 M 100644 inline build-37/run
 data 269
 mkdir "$WORK/tmp"
@@ -362,6 +504,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-4 cf9e43c35478ff64ab6481bc95b64c52c82b4e49
 M 100644 inline build-4/run
 data 281
 mkdir "$WORK/tmp"
@@ -372,6 +515,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-43 a641be9c471b73055ddcb9e2b42cfde3d99e1a52
 M 100644 inline build-43/run
 data 282
 mkdir "$WORK/tmp"
@@ -382,6 +526,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-5 bdcaf23d3a3a4cbf098ffcce826b71839518734a
 M 100644 inline build-5/run
 data 283
 mkdir "$WORK/tmp"
@@ -392,6 +537,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-6 7123e9244aaff77a3056f2af9346df160288dc6c
 M 100644 inline build-6/run
 data 277
 mkdir "$WORK/tmp"
@@ -402,6 +548,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-7 8567f4c93ad47dfad778dcdd0761ebe5d3a154c4
 M 100644 inline build-7/run
 data 277
 mkdir "$WORK/tmp"
@@ -412,6 +559,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-8 37900f896d0b5ebf1fb2b01c38cb5e94b186414d
 M 100644 inline build-8/run
 data 278
 mkdir "$WORK/tmp"
@@ -422,6 +570,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case build-9 3246b954a43529dbc169c524e51269dcbdfc15e0
 M 100644 inline build-9/run
 data 279
 mkdir "$WORK/tmp"
@@ -432,6 +581,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case dash-as-value 73731440fdd68520ad8afcb6e1d204f15b08bb9d
 M 100644 inline dash-as-value/run
 data 259
 mkdir "$WORK/tmp"
@@ -442,6 +592,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case fraction-as-value 00bab60d8731859da488423e94994c28c2015acf
 M 100644 inline fraction-as-value/run
 data 261
 mkdir "$WORK/tmp"
@@ -452,6 +603,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case header-absolute 1b1845af5bfd008dc4ae607714255fc284e02558
 M 100644 inline header-absolute/run
 data 264
 mkdir "$WORK/tmp"
@@ -462,6 +614,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case header-long ed48b428ea9a90635402e85adae1698b86f16582
 M 100644 inline header-long/run
 data 1061
 mkdir "$WORK/tmp"
@@ -472,6 +625,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case header-parent ab4eb871ee872a44fa24257155b6c3d9051fd518
 M 100644 inline header-parent/run
 data 266
 mkdir "$WORK/tmp"
@@ -482,6 +636,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case help-with-value e348a6ce5352ffa90dad3c45c20665c366fd584a
 M 100644 inline help-with-value/run
 data 257
 mkdir "$WORK/tmp"
@@ -492,6 +647,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case invalid-utf-8 40424d2063a0da57370ae22f0b3fe7c666e8bb2f
 M 100644 inline invalid-utf-8/run
 data 302
 mkdir "$WORK/tmp"
@@ -502,6 +658,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case last-one-wins 3e63dbbce820183721fd6fedb385ff321d33d25b
 M 100644 inline last-one-wins/run
 data 263
 mkdir "$WORK/tmp"
@@ -512,6 +669,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case most-values 1fbbd957c2063d2d5deea6e14a86bbbd820f9c08
 M 100644 inline most-values/run
 data 77328
 mkdir "$WORK/tmp"
@@ -522,6 +680,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case name-twice a8024144e2d757d7d4bbc1b28158f1d39beb0f7d
 M 100644 inline name-twice/run
 data 260
 mkdir "$WORK/tmp"
@@ -532,6 +691,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case no-arguments af0f8fe6806ed05d72633c24c49ac6cc98df3448
 M 100644 inline no-arguments/run
 data 166
 mkdir "$WORK/tmp"
@@ -542,6 +702,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case no-value-at-all a7c5d58a0731c2f5666fb69dd3e0908555abc1be
 M 100644 inline no-value-at-all/run
 data 224
 mkdir "$WORK/tmp"
@@ -552,6 +713,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case no-value 7d16a679d2aedd4f49f6081f33567263b5b8c0b6
 M 100644 inline no-value/run
 data 257
 mkdir "$WORK/tmp"
@@ -562,6 +724,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case not-a-number-as-value 739ad29f9e30be6e4780ef5cb07730da0dc8875c
 M 100644 inline not-a-number-as-value/run
 data 261
 mkdir "$WORK/tmp"
@@ -572,6 +735,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case number-as-value 36a2beef56b3f2655b2974bf1be0b0297928cb6c
 M 100644 inline number-as-value/run
 data 260
 mkdir "$WORK/tmp"
@@ -582,6 +746,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case number-twice c3871c5e1a03bf2343bbb812e08f829a19c6d251
 M 100644 inline number-twice/run
 data 260
 mkdir "$WORK/tmp"
@@ -592,6 +757,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case one-missing 1e0d8130bf784c5a24fa964a4afc977e0a89f45a
 M 100644 inline one-missing/run
 data 235
 mkdir "$WORK/tmp"
@@ -602,6 +768,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case option-as-value 8613a25bc62f72f246e7f858f96a886c9193ba66
 M 100644 inline option-as-value/run
 data 266
 mkdir "$WORK/tmp"
@@ -612,6 +779,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case other-digits-as-value dcb30c5496a8698318a58deca6a469d95cd3c3af
 M 100644 inline other-digits-as-value/run
 data 299
 mkdir "$WORK/tmp"
@@ -622,6 +790,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case out-directory-missing 9c12df2f59c81a3cf8c8a7f0e92a570052d9d08a
 M 100644 inline out-directory-missing/run
 data 265
 mkdir "$WORK/tmp"
@@ -632,6 +801,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case out-is-a-directory fb866827d50ed787fc1d618f0b1b148f83a39176
 M 100644 inline out-is-a-directory/run
 data 273
 mkdir "$WORK/tmp"
@@ -643,6 +813,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case quotes 7a776dc6d36869af665345f53ea82c2538adbba3
 M 100644 inline quotes/run
 data 288
 mkdir "$WORK/tmp"
@@ -653,6 +824,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case real-enum2c-4cb1bb62 8d2e2dedbf71c87b9a1363d5172e999bca7e346b
 M 100644 inline real-enum2c-4cb1bb62/run
 data 467
 mkdir "$WORK/tmp"
@@ -664,6 +836,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case real-enum2c-84f8ad6c 2695cb4589b002fa40be9404d146edb3f4adc78a
 M 100644 inline real-enum2c-84f8ad6c/run
 data 467
 mkdir "$WORK/tmp"
@@ -675,6 +848,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case real-enum2c-ab07a8a5 e9f0a4953c0e00646316deb8da4446f2d64690de
 M 100644 inline real-enum2c-ab07a8a5/run
 data 467
 mkdir "$WORK/tmp"
@@ -686,6 +860,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case real-enum2c-bc7be34d a6ab9e01fc1ccacadfc9aea5f22eeeb7b5ebbffd
 M 100644 inline real-enum2c-bc7be34d/run
 data 467
 mkdir "$WORK/tmp"
@@ -697,6 +872,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case separator-alone f4d948e276315499d64cb471c96f7dead96bb975
 M 100644 inline separator-alone/run
 data 251
 mkdir "$WORK/tmp"
@@ -707,6 +883,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case separator-as-value a4def897c10fc475937ec6d6239288e5c2e1186e
 M 100644 inline separator-as-value/run
 data 260
 mkdir "$WORK/tmp"
@@ -717,6 +894,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case separator-then-words 6e9955319042280af3b9ef27d7d60802b703ed8e
 M 100644 inline separator-then-words/run
 data 264
 mkdir "$WORK/tmp"
@@ -727,6 +905,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case short-help-twice-with-dash 3330857571e6cd42c5a1123354ea4c251a721363
 M 100644 inline short-help-twice-with-dash/run
 data 254
 mkdir "$WORK/tmp"
@@ -737,6 +916,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case short-help-twice-with-value 7e1b691e8b6cd276633f2fc32e95acdc7e047a18
 M 100644 inline short-help-twice-with-value/run
 data 254
 mkdir "$WORK/tmp"
@@ -747,6 +927,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case short-help-with-value 1178ea84ce7ad3d3b0241f7d8776ccb134a00bcd
 M 100644 inline short-help-with-value/run
 data 253
 mkdir "$WORK/tmp"
@@ -757,6 +938,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case space-in-value 1d1921020600376d6f2d7103be18d68734eb0f04
 M 100644 inline space-in-value/run
 data 264
 mkdir "$WORK/tmp"
@@ -767,6 +949,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case superscript-as-value 64800ba585d2edfa54471aee524cf86ad5107470
 M 100644 inline superscript-as-value/run
 data 270
 mkdir "$WORK/tmp"
@@ -777,6 +960,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-E 2f032e5757e9505cb382a913629164b9cd7752da
 M 100644 inline symbol-E/run
 data 259
 mkdir "$WORK/tmp"
@@ -787,6 +971,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-E1 18dd02e2b719686a226dd65c5ebf753bd799297d
 M 100644 inline symbol-E1/run
 data 260
 mkdir "$WORK/tmp"
@@ -797,6 +982,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-EA 0331b2eb7276ec0181ab02a185d9d377f18a5ea5
 M 100644 inline symbol-EA/run
 data 260
 mkdir "$WORK/tmp"
@@ -807,6 +993,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-E_ 4b58b1c30e81bed98e49eada999bed4112456038
 M 100644 inline symbol-E_/run
 data 260
 mkdir "$WORK/tmp"
@@ -817,6 +1004,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-Ea e91c2db71055534f606c054bee10d051e4f35f25
 M 100644 inline symbol-Ea/run
 data 260
 mkdir "$WORK/tmp"
@@ -827,6 +1015,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-NULL fdbb93ba772e3f95ee70b5faf3f46c331b9f87b7
 M 100644 inline symbol-NULL/run
 data 262
 mkdir "$WORK/tmp"
@@ -837,6 +1026,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-_Generic 8871fd7172b18821876791e0d15c861ff090abf0
 M 100644 inline symbol-_Generic/run
 data 266
 mkdir "$WORK/tmp"
@@ -847,6 +1037,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-is 3c44d58eb29e336e5c36fe06001742b8a8e62ec1
 M 100644 inline symbol-is/run
 data 260
 mkdir "$WORK/tmp"
@@ -857,6 +1048,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-isA 9958dfc2b0d88b1ec67ca647f522de470bcd1caa
 M 100644 inline symbol-isA/run
 data 261
 mkdir "$WORK/tmp"
@@ -867,6 +1059,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-isa 07334773777be31ebf9b53b29c69fec716572f6d
 M 100644 inline symbol-isa/run
 data 261
 mkdir "$WORK/tmp"
@@ -877,6 +1070,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-mem eead028e4733b1f707ad26bcc2d064c8f8ea7b09
 M 100644 inline symbol-mem/run
 data 261
 mkdir "$WORK/tmp"
@@ -887,6 +1081,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-memo 7637eeca0735be6b6946a44955746728ca63e845
 M 100644 inline symbol-memo/run
 data 262
 mkdir "$WORK/tmp"
@@ -897,6 +1092,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-out e1414730410506a24395e153639b084f49a31064
 M 100644 inline symbol-out/run
 data 261
 mkdir "$WORK/tmp"
@@ -907,6 +1103,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-raw 57aef77f8419d78749b02fae37d97fb4fc1b1c66
 M 100644 inline symbol-raw/run
 data 261
 mkdir "$WORK/tmp"
@@ -917,6 +1114,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-str d893efb5e7fe48253250f7de36c8c828e3283b07
 M 100644 inline symbol-str/run
 data 261
 mkdir "$WORK/tmp"
@@ -927,6 +1125,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-strX 9866329ee20ede744ea99b9d2da42763d9b03ad7
 M 100644 inline symbol-strX/run
 data 262
 mkdir "$WORK/tmp"
@@ -937,6 +1136,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-str_x 851a983176838a512cf28d81ed60d7c925ea6eec
 M 100644 inline symbol-str_x/run
 data 263
 mkdir "$WORK/tmp"
@@ -947,6 +1147,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-strx 8d582c2fc977db9790a26d2e6b0ffbf966142d1f
 M 100644 inline symbol-strx/run
 data 262
 mkdir "$WORK/tmp"
@@ -957,6 +1158,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-to 3a25821bc7fcad075079b0b58a2a134e1e6cd5f4
 M 100644 inline symbol-to/run
 data 260
 mkdir "$WORK/tmp"
@@ -967,6 +1169,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-tok ab39e48429a233984b601c593f40952d2e15a239
 M 100644 inline symbol-tok/run
 data 261
 mkdir "$WORK/tmp"
@@ -977,6 +1180,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-xxxxxxxxxxxxxxxxxxxxxxxx 0c70c1da257be71034d27232959cabf6a78c7edb
 M 100644 inline symbol-xxxxxxxxxxxxxxxxxxxxxxxx/run
 data 282
 mkdir "$WORK/tmp"
@@ -987,6 +1191,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case symbol-xxxxxxxxxxxxxxxxxxxxxxxxx 68970bfdfd68da9809fdb5b82c85b2bdeed44f87
 M 100644 inline symbol-xxxxxxxxxxxxxxxxxxxxxxxxx/run
 data 283
 mkdir "$WORK/tmp"
@@ -997,6 +1202,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case too-many-values f22b3fd064d72794853487ce77259e464ee47d64
 M 100644 inline too-many-values/run
 data 75847
 mkdir "$WORK/tmp"
@@ -1007,6 +1213,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case unknown-option-as-value aa5c53a8337091c002035426a3a96aafbb5cf862
 M 100644 inline unknown-option-as-value/run
 data 260
 mkdir "$WORK/tmp"
@@ -1017,6 +1224,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case unknown-option c9cf3c4413a32aaf569e3dd752d042adb2d803de
 M 100644 inline unknown-option/run
 data 255
 mkdir "$WORK/tmp"
@@ -1027,6 +1235,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case unknown-words 69603a724607d16ea6ed88cf5405e0f31a406a62
 M 100644 inline unknown-words/run
 data 272
 mkdir "$WORK/tmp"
@@ -1037,6 +1246,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-0 034c3c3c7d081d63cc1ed1457a454f340b39ffd7
 M 100644 inline value-0/run
 data 234
 mkdir "$WORK/tmp"
@@ -1047,6 +1257,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-1 0179da94cc05abe2a7863b6426d1c30e7aeff312
 M 100644 inline value-1/run
 data 234
 mkdir "$WORK/tmp"
@@ -1057,6 +1268,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-10 a5fef14d1ed7495b42801b4c8e22617f400c7052
 M 100644 inline value-10/run
 data 245
 mkdir "$WORK/tmp"
@@ -1067,6 +1279,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-11 46bbb71f34d1d67903b5e37dfcfbe01acea0db10
 M 100644 inline value-11/run
 data 245
 mkdir "$WORK/tmp"
@@ -1077,6 +1290,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-12 30bef55d3c421e432a3c9e371e9f474ee82dbe90
 M 100644 inline value-12/run
 data 261
 mkdir "$WORK/tmp"
@@ -1087,6 +1301,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-13 40062d6f34cc3aa276d0017e9fdc34eda867b633
 M 100644 inline value-13/run
 data 4536
 mkdir "$WORK/tmp"
@@ -1097,6 +1312,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-14 54c50b0b7fecec9f8b769d06bde8013210897e79
 M 100644 inline value-14/run
 data 238
 mkdir "$WORK/tmp"
@@ -1107,6 +1323,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-15 dd64da082620d80ebc4cc5c8bec652f99b43efd0
 M 100644 inline value-15/run
 data 240
 mkdir "$WORK/tmp"
@@ -1117,6 +1334,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-16 bd22022b57cc8f4167395b5f83693a0d72701ab4
 M 100644 inline value-16/run
 data 237
 mkdir "$WORK/tmp"
@@ -1127,6 +1345,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-17 377d037546375d327c0ac5639103cc652aaa6e98
 M 100644 inline value-17/run
 data 238
 mkdir "$WORK/tmp"
@@ -1137,6 +1356,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-18 5759ea3c0fa41b92e80803a98e2ba8715b5c0c7b
 M 100644 inline value-18/run
 data 238
 mkdir "$WORK/tmp"
@@ -1147,6 +1367,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-19 bd9bdc2252b212e30866948a40266ac9096acafd
 M 100644 inline value-19/run
 data 239
 mkdir "$WORK/tmp"
@@ -1157,6 +1378,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-2 a325c98f213fd9dfd4924170303b7c78529e063f
 M 100644 inline value-2/run
 data 235
 mkdir "$WORK/tmp"
@@ -1167,6 +1389,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-20 58deb348d703e6cf04cac211857bb9808ce18c58
 M 100644 inline value-20/run
 data 238
 mkdir "$WORK/tmp"
@@ -1177,6 +1400,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-21 d971de0fee645926811726692f4d8d1c1d4319c2
 M 100644 inline value-21/run
 data 245
 mkdir "$WORK/tmp"
@@ -1187,6 +1411,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-22 a603814c8181137f7a4a0fe39f56bd3c6ab953a4
 M 100644 inline value-22/run
 data 243
 mkdir "$WORK/tmp"
@@ -1197,6 +1422,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-23 72e76ef1222b41985bb9c862d0ba1b5188c33241
 M 100644 inline value-23/run
 data 246
 mkdir "$WORK/tmp"
@@ -1207,6 +1433,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-24 436d9e3759d8e8c92b9130fbfdb7ed8a65e5c57c
 M 100644 inline value-24/run
 data 246
 mkdir "$WORK/tmp"
@@ -1217,6 +1444,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-25 a2dc30d143ce0596fe669367176c6d6e5df3f7f3
 M 100644 inline value-25/run
 data 243
 mkdir "$WORK/tmp"
@@ -1227,6 +1455,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-26 4563377fc0cbdbfd43be202eb56a44f44793b198
 M 100644 inline value-26/run
 data 233
 mkdir "$WORK/tmp"
@@ -1237,6 +1466,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-27 895b2d26b8b24c122b440066b5c6e9367e649ac8
 M 100644 inline value-27/run
 data 246
 mkdir "$WORK/tmp"
@@ -1247,6 +1477,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-28 cb5d37fdd69a5eea88570233eb50d7557aa10c30
 M 100644 inline value-28/run
 data 239
 mkdir "$WORK/tmp"
@@ -1257,6 +1488,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-3 1a3a48bebe2b9edaf96f436fde6dd02a0bd2fb3a
 M 100644 inline value-3/run
 data 235
 mkdir "$WORK/tmp"
@@ -1267,6 +1499,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-4 4d82faf90eeb12ae1bd47ba17093b6d1e6600e61
 M 100644 inline value-4/run
 data 237
 mkdir "$WORK/tmp"
@@ -1277,6 +1510,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-5 7158165d707ee247ac7d7f479d4ae55ada9f5ed7
 M 100644 inline value-5/run
 data 236
 mkdir "$WORK/tmp"
@@ -1287,6 +1521,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-6 f312f351d8835bd28f4afe950703fa9b416f5c1e
 M 100644 inline value-6/run
 data 237
 mkdir "$WORK/tmp"
@@ -1297,6 +1532,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-7 f165cccca711e0597540280455d3d3d45c7f80de
 M 100644 inline value-7/run
 data 237
 mkdir "$WORK/tmp"
@@ -1307,6 +1543,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-8 9bb597622da0ee6c51b7e7e2ce0d25d90e82c5a7
 M 100644 inline value-8/run
 data 238
 mkdir "$WORK/tmp"
@@ -1317,6 +1554,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case value-9 e5cfcd2517dcc9a3fc92de060c5d135bbb884b7c
 M 100644 inline value-9/run
 data 245
 mkdir "$WORK/tmp"
@@ -1331,6 +1569,7 @@ commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case abbreviated 8363d6d914da50c6a43e10ed725cb6108fb6ed80
 M 100644 inline abbreviated/exit
 data 2
 2
@@ -1345,18 +1584,17 @@ M 100644 inline abbreviated/unseen
 data 11
 d work/tmp
 
+# case attached-empty 8ee692a1eceb04540105a45370804a4db513dc57
+M 100644 2fc8cc3c6ad57e1c4ef31ce4e9f9e5edcc905383 attached-empty/stderr
 M 100644 inline attached-empty/exit
 data 2
 1
-
-M 100644 inline attached-empty/stderr
-data 71
-enum2c: error: symbol '' is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
 
 M 100644 inline attached-empty/unseen
 data 11
 d work/tmp
 
+# case attached-equals e1b68e884473bbc9ba2a1970d1050ef9c3124d65
 M 100644 inline attached-equals/exit
 data 2
 1
@@ -1369,6 +1607,7 @@ M 100644 inline attached-equals/unseen
 data 11
 d work/tmp
 
+# case both-twice e168f1f0a1f17b8178d92fd425d326548f19d154
 M 100644 inline both-twice/exit
 data 2
 1
@@ -1381,6 +1620,7 @@ M 100644 inline both-twice/unseen
 data 11
 d work/tmp
 
+# case build-0 32a9af1464f6ab67199fce7f4b835cb99393e413
 M 100644 inline build-0/exit
 data 2
 1
@@ -1393,6 +1633,7 @@ M 100644 inline build-0/unseen
 data 11
 d work/tmp
 
+# case build-1 bfc9bfc940566bd94a937cff439a4c2c264bee71
 M 100644 inline build-1/exit
 data 2
 1
@@ -1405,6 +1646,7 @@ M 100644 inline build-1/unseen
 data 11
 d work/tmp
 
+# case build-10 becef51e258735e6caf1b232c295be2b3944fb92
 M 100644 inline build-10/exit
 data 2
 1
@@ -1417,18 +1659,17 @@ M 100644 inline build-10/unseen
 data 11
 d work/tmp
 
+# case build-11 25c7d760fda45c4c43e920a78d7c672ae7b6b906
+M 100644 2fc8cc3c6ad57e1c4ef31ce4e9f9e5edcc905383 build-11/stderr
 M 100644 inline build-11/exit
 data 2
 1
-
-M 100644 inline build-11/stderr
-data 71
-enum2c: error: symbol '' is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
 
 M 100644 inline build-11/unseen
 data 11
 d work/tmp
 
+# case build-12 ab68408b030225209ed80031943c36c076a7eebf
 M 100644 inline build-12/exit
 data 2
 1
@@ -1441,6 +1682,7 @@ M 100644 inline build-12/unseen
 data 11
 d work/tmp
 
+# case build-13 00e22d1e5ee5c977304231a2b889918bc576e825
 M 100644 inline build-13/exit
 data 2
 1
@@ -1453,6 +1695,7 @@ M 100644 inline build-13/unseen
 data 11
 d work/tmp
 
+# case build-14 b851ab030f206751a853224a68c5e0a2befbe577
 M 100644 inline build-14/exit
 data 2
 1
@@ -1465,6 +1708,7 @@ M 100644 inline build-14/unseen
 data 11
 d work/tmp
 
+# case build-15 774b73e8bc6524609ed2af3ca76d3717606ba369
 M 100644 inline build-15/exit
 data 2
 1
@@ -1477,6 +1721,7 @@ M 100644 inline build-15/unseen
 data 11
 d work/tmp
 
+# case build-16 502dcf635dffd4a95a174ab8a88b928a9dfc61c9
 M 100644 inline build-16/exit
 data 2
 1
@@ -1489,6 +1734,7 @@ M 100644 inline build-16/unseen
 data 11
 d work/tmp
 
+# case build-17 1de7123e7fb240a1777c135658a67e2558866f4b
 M 100644 inline build-17/exit
 data 2
 1
@@ -1501,18 +1747,17 @@ M 100644 inline build-17/unseen
 data 11
 d work/tmp
 
+# case build-18 b6146815e68af60039bf93be0bab65c306f22df1
+M 100644 93f150daa6d2b73565a54a8c7bd96e133ac999bc build-18/stderr
 M 100644 inline build-18/exit
 data 2
 1
-
-M 100644 inline build-18/stderr
-data 79
-enum2c: error: symbol 'xxxxxxxxxxxxxxxxxxxxxxxxx' is longer than 24 characters
 
 M 100644 inline build-18/unseen
 data 11
 d work/tmp
 
+# case build-19 1fd6b2b35bf2881ed0488e6e7f916bac1f33ac87
 M 100644 inline build-19/exit
 data 2
 1
@@ -1525,6 +1770,7 @@ M 100644 inline build-19/unseen
 data 11
 d work/tmp
 
+# case build-2 79a64df04d83c089dbb8e91f5b7d857393ad37fc
 M 100644 inline build-2/exit
 data 2
 1
@@ -1537,30 +1783,27 @@ M 100644 inline build-2/unseen
 data 11
 d work/tmp
 
+# case build-20 f3690c1454a062857136bc7573199640e2ca4699
+M 100644 632f552a9588f06309977227b78b6cda4801d21f build-20/stderr
 M 100644 inline build-20/exit
 data 2
 1
-
-M 100644 inline build-20/stderr
-data 62
-enum2c: error: 'A' is not NAME=VALUE with NAME a C identifier
 
 M 100644 inline build-20/unseen
 data 11
 d work/tmp
 
+# case build-21 3afe9cd333d14e6a8be0d7c0b8b22f83c96ff050
+M 100644 fe632d53a819c804a880ce9ebca4d6f6f85128e7 build-21/stderr
 M 100644 inline build-21/exit
 data 2
 1
-
-M 100644 inline build-21/stderr
-data 63
-enum2c: error: '=1' is not NAME=VALUE with NAME a C identifier
 
 M 100644 inline build-21/unseen
 data 11
 d work/tmp
 
+# case build-22 f36d370bb70b6be78a385ddd315151e1776f8994
 M 100644 inline build-22/exit
 data 2
 1
@@ -1573,30 +1816,27 @@ M 100644 inline build-22/unseen
 data 11
 d work/tmp
 
+# case build-23 2a9583332242156fc80a92b138f97006cf510b39
+M 100644 59a7f3eb6f8d6ebf0399d2ef4a5eba784f1e72d9 build-23/stderr
 M 100644 inline build-23/exit
 data 2
 1
-
-M 100644 inline build-23/stderr
-data 75
-enum2c: error: A: value '-1' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline build-23/unseen
 data 11
 d work/tmp
 
+# case build-24 cc9ead246170ec247ef811f1916cc2221ccecf48
+M 100644 e4cf29503678da5a809d35c9f83af84820c0148a build-24/stderr
 M 100644 inline build-24/exit
 data 2
 1
-
-M 100644 inline build-24/stderr
-data 75
-enum2c: error: A: value '01' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline build-24/unseen
 data 11
 d work/tmp
 
+# case build-25 76ebebb395dd1684961f58d2026dff684f9b3211
 M 100644 inline build-25/exit
 data 2
 1
@@ -1609,30 +1849,27 @@ M 100644 inline build-25/unseen
 data 11
 d work/tmp
 
+# case build-26 55a7f43179343a24b2c3bc6b2406e7c5f5c474b9
+M 100644 2fa5798ddfd4f6ebaec024f59975804c807931d7 build-26/stderr
 M 100644 inline build-26/exit
 data 2
 1
-
-M 100644 inline build-26/stderr
-data 83
-enum2c: error: A: value '2147483648' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline build-26/unseen
 data 11
 d work/tmp
 
+# case build-27 f089b1e2d05f3c5e8bf8ad648f4e1c85d0c8e1e9
+M 100644 97e0b6d9568ff5c798cf6f6aece0117ee40a838b build-27/stderr
 M 100644 inline build-27/exit
 data 2
 1
-
-M 100644 inline build-27/stderr
-data 73
-enum2c: error: A: value '' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline build-27/unseen
 data 11
 d work/tmp
 
+# case build-28 cfa2bbfeb6db2c9371b62249a9e9094b3d6e261f
 M 100644 inline build-28/exit
 data 2
 1
@@ -1645,6 +1882,7 @@ M 100644 inline build-28/unseen
 data 11
 d work/tmp
 
+# case build-29 f664c9275795c3f19c676b0ab36dde9e51ff18c8
 M 100644 inline build-29/exit
 data 2
 1
@@ -1657,18 +1895,17 @@ M 100644 inline build-29/unseen
 data 11
 d work/tmp
 
+# case build-3 81d439778f679d9cdc45cfaac14e64e12e725475
+M 100644 b14cec0395d84c5f3c995709eb3fba5c0c0921b3 build-3/stderr
 M 100644 inline build-3/exit
 data 2
 1
-
-M 100644 inline build-3/stderr
-data 84
-enum2c: error: symbol 'memo': the decoder memo_decode is a reserved name (C17 7.31)
 
 M 100644 inline build-3/unseen
 data 11
 d work/tmp
 
+# case build-30 33bceb600a00fc81d41261ba37038c8fe50b088d
 M 100644 inline build-30/exit
 data 2
 1
@@ -1681,42 +1918,37 @@ M 100644 inline build-30/unseen
 data 11
 d work/tmp
 
+# case build-31 753d9911ad74d86cffea06cfb69af2fe83be3c32
+M 100644 a08a4f23f450750186d684a8f64bb0142abfee62 build-31/stderr
 M 100644 inline build-31/exit
 data 2
 1
-
-M 100644 inline build-31/stderr
-data 68
-enum2c: error: name 'raw' is a C keyword or a name the decoder uses
 
 M 100644 inline build-31/unseen
 data 11
 d work/tmp
 
+# case build-32 f2a03f32c602d864c7f6d1f5b7e2f971b169908e
+M 100644 2d11b932b56d8a4f934dc728ff5735905d5dfbd8 build-32/stderr
 M 100644 inline build-32/exit
 data 2
 1
-
-M 100644 inline build-32/stderr
-data 64
-enum2c: error: name cmd is the enum's own symbol or its decoder
 
 M 100644 inline build-32/unseen
 data 11
 d work/tmp
 
+# case build-33 342b841da051b9e6f1b658d27b4790eee480f45b
+M 100644 6886cd3c66e20c5266f22562e07832edd185437c build-33/stderr
 M 100644 inline build-33/exit
 data 2
 1
-
-M 100644 inline build-33/stderr
-data 71
-enum2c: error: name cmd_decode is the enum's own symbol or its decoder
 
 M 100644 inline build-33/unseen
 data 11
 d work/tmp
 
+# case build-34 e7fae5ab36a25ee3abd55305983e8af49c7bfd77
 M 100644 inline build-34/exit
 data 2
 1
@@ -1729,6 +1961,7 @@ M 100644 inline build-34/unseen
 data 11
 d work/tmp
 
+# case build-35 b35c9fa7c48edb0c4876dc6f85151681e2bff879
 M 100644 inline build-35/case/o.c
 data 405
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -1781,6 +2014,7 @@ M 100644 inline build-35/unseen
 data 11
 d work/tmp
 
+# case build-36 3ed81f4b039ac03eb5fbd3b08e2b79ea4ff9e44c
 M 100644 inline build-36/case/o.c
 data 287
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -1825,6 +2059,7 @@ M 100644 inline build-36/unseen
 data 11
 d work/tmp
 
+# case build-37 eb5a1632a087e563f4716c6382127c524fb5c6b8
 M 100644 inline build-37/case/o.c
 data 392
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -1877,6 +2112,7 @@ M 100644 inline build-37/unseen
 data 11
 d work/tmp
 
+# case build-4 1184528693be916975da1c6c4ba93f9cf3508fe7
 M 100644 inline build-4/exit
 data 2
 1
@@ -1889,6 +2125,7 @@ M 100644 inline build-4/unseen
 data 11
 d work/tmp
 
+# case build-43 80ff4dbb04ae2c739392bcd5090dc71abdef3081
 M 100644 inline build-43/case/o.c
 data 405
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -1941,6 +2178,7 @@ M 100644 inline build-43/unseen
 data 11
 d work/tmp
 
+# case build-5 d280c15b2966440f923c6d073b241eab53fb283a
 M 100644 inline build-5/exit
 data 2
 1
@@ -1953,6 +2191,7 @@ M 100644 inline build-5/unseen
 data 11
 d work/tmp
 
+# case build-6 a1872cf9245f6ef460f2e58724c3d4f7b3a7bddf
 M 100644 inline build-6/exit
 data 2
 1
@@ -1965,6 +2204,7 @@ M 100644 inline build-6/unseen
 data 11
 d work/tmp
 
+# case build-7 b8a2d31069e8bbcf3195bdd14f79a37615cdf38e
 M 100644 inline build-7/exit
 data 2
 1
@@ -1977,6 +2217,7 @@ M 100644 inline build-7/unseen
 data 11
 d work/tmp
 
+# case build-8 737b9e46079fa3f29fc4ff088c53fdfaa3b04740
 M 100644 inline build-8/exit
 data 2
 1
@@ -1989,6 +2230,7 @@ M 100644 inline build-8/unseen
 data 11
 d work/tmp
 
+# case build-9 5dd43f0865e4b326a44a27d799fc090f3c6be6f3
 M 100644 inline build-9/exit
 data 2
 1
@@ -2001,6 +2243,7 @@ M 100644 inline build-9/unseen
 data 11
 d work/tmp
 
+# case dash-as-value f3b851d861cc67a9fc126449b289b019dec42890
 M 100644 inline dash-as-value/exit
 data 2
 1
@@ -2013,6 +2256,7 @@ M 100644 inline dash-as-value/unseen
 data 11
 d work/tmp
 
+# case fraction-as-value d2803b930a92b3c72da6653f7c2647a356471d1e
 M 100644 inline fraction-as-value/exit
 data 2
 1
@@ -2025,6 +2269,7 @@ M 100644 inline fraction-as-value/unseen
 data 11
 d work/tmp
 
+# case header-absolute 5970ca3d52a3c5f67d24b8126d30b7bca46f41ba
 M 100644 inline header-absolute/exit
 data 2
 1
@@ -2037,6 +2282,7 @@ M 100644 inline header-absolute/unseen
 data 11
 d work/tmp
 
+# case header-long 222c787e4e5b509ec9fba165908232df2b10b3e3
 M 100644 inline header-long/case/o.c
 data 1123
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -2085,6 +2331,7 @@ M 100644 inline header-long/unseen
 data 11
 d work/tmp
 
+# case header-parent 06b313425c50103d0579ef92750d8e389ad19f49
 M 100644 inline header-parent/exit
 data 2
 1
@@ -2097,20 +2344,17 @@ M 100644 inline header-parent/unseen
 data 11
 d work/tmp
 
+# case help-with-value 4705943b12ef9a3ad001d6806d1f4babb1d09007
+M 100644 e4e96045319fb82310ab51da49d63537e53df9c0 help-with-value/stderr
 M 100644 inline help-with-value/exit
 data 2
 2
-
-M 100644 inline help-with-value/stderr
-data 174
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument -h/--help: ignored explicit argument 'x'
 
 M 100644 inline help-with-value/unseen
 data 11
 d work/tmp
 
+# case invalid-utf-8 bd4151e0e59252b3c6371a517ed3ca71a603671e
 M 100644 inline invalid-utf-8/exit
 data 2
 1
@@ -2123,6 +2367,7 @@ M 100644 inline invalid-utf-8/unseen
 data 11
 d work/tmp
 
+# case last-one-wins 82298e6cd01e78eec9d60e68c2fb215668c62bd4
 M 100644 inline last-one-wins/case/o.c
 data 335
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -2171,6 +2416,7 @@ M 100644 inline last-one-wins/unseen
 data 11
 d work/tmp
 
+# case most-values 8387aded8a217389417730c58dbee5b8e06fbc4e
 M 100644 inline most-values/case/o.c
 data 241171
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -18595,6 +18841,7 @@ M 100644 inline most-values/unseen
 data 11
 d work/tmp
 
+# case name-twice d7b14404053c3cfc71fde57f868084aa5494cfe8
 M 100644 inline name-twice/exit
 data 2
 1
@@ -18607,6 +18854,7 @@ M 100644 inline name-twice/unseen
 data 11
 d work/tmp
 
+# case no-arguments 9c7b5a597f3917d2d74d3d106f38191303ca3f9c
 M 100644 inline no-arguments/exit
 data 2
 2
@@ -18621,6 +18869,7 @@ M 100644 inline no-arguments/unseen
 data 11
 d work/tmp
 
+# case no-value-at-all 3797ca8e623718ebed053d38194ab3f84d56e5fc
 M 100644 inline no-value-at-all/exit
 data 2
 1
@@ -18633,34 +18882,27 @@ M 100644 inline no-value-at-all/unseen
 data 11
 d work/tmp
 
+# case no-value d1765e24d01b3a7d76613ff5fb56d9cd93d1f992
+M 100644 6136306dcdf9d18b5f1221011674db1a5a70e3ff no-value/stderr
 M 100644 inline no-value/exit
 data 2
 2
-
-M 100644 inline no-value/stderr
-data 165
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument --symbol: expected one argument
 
 M 100644 inline no-value/unseen
 data 11
 d work/tmp
 
+# case not-a-number-as-value 2adf64cfe19b9e6b79204b60850f3ede3126073b
+M 100644 6136306dcdf9d18b5f1221011674db1a5a70e3ff not-a-number-as-value/stderr
 M 100644 inline not-a-number-as-value/exit
 data 2
 2
-
-M 100644 inline not-a-number-as-value/stderr
-data 165
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument --symbol: expected one argument
 
 M 100644 inline not-a-number-as-value/unseen
 data 11
 d work/tmp
 
+# case number-as-value 685573e8083bcc9bc01846d4fdc57b637d632bb5
 M 100644 inline number-as-value/exit
 data 2
 1
@@ -18673,6 +18915,7 @@ M 100644 inline number-as-value/unseen
 data 11
 d work/tmp
 
+# case number-twice f9b95433cc8866409e0d4a9d311423c80c6b101c
 M 100644 inline number-twice/exit
 data 2
 1
@@ -18685,6 +18928,7 @@ M 100644 inline number-twice/unseen
 data 11
 d work/tmp
 
+# case one-missing 7744fad5597dd54569018bd86b08f60c6a075374
 M 100644 inline one-missing/exit
 data 2
 2
@@ -18699,20 +18943,17 @@ M 100644 inline one-missing/unseen
 data 11
 d work/tmp
 
+# case option-as-value 1207bcbf09a7e4e142b5aa9b55276a15245cf5e0
+M 100644 6136306dcdf9d18b5f1221011674db1a5a70e3ff option-as-value/stderr
 M 100644 inline option-as-value/exit
 data 2
 2
-
-M 100644 inline option-as-value/stderr
-data 165
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument --symbol: expected one argument
 
 M 100644 inline option-as-value/unseen
 data 11
 d work/tmp
 
+# case other-digits-as-value 0264885945e724f7a6bd70774d894b922bd7338f
 M 100644 inline other-digits-as-value/exit
 data 2
 1
@@ -18725,6 +18966,7 @@ M 100644 inline other-digits-as-value/unseen
 data 11
 d work/tmp
 
+# case out-directory-missing 8feaaf0d25e09d1d08d5f5394038fd0ce0e943df
 M 100644 inline out-directory-missing/case/o.h
 data 362
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -18756,6 +18998,7 @@ M 100644 inline out-directory-missing/unseen
 data 11
 d work/tmp
 
+# case out-is-a-directory 9f77dd42c4ab1cceac0addfc25bfc94ea38fd36f
 M 100644 inline out-is-a-directory/exit
 data 2
 1
@@ -18769,6 +19012,7 @@ data 22
 d case/dir
 d work/tmp
 
+# case quotes e8dad8c0970ae698c97f5684c4d4bea11f88b2f2
 M 100644 inline quotes/exit
 data 2
 1
@@ -18781,50 +19025,9 @@ M 100644 inline quotes/unseen
 data 11
 d work/tmp
 
-M 100644 inline real-enum2c-4cb1bb62/case/buck-out/v2/art/product/2026cf511efebfd3/cmd/__cmd__gen__/cmd.c
-data 403
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#include "cmd/cmd.h"
-
-#include <stdbool.h>
-#include <stdint.h>
-
-bool cmd_decode(uint32_t raw, enum cmd *out) {
-    switch (raw) {
-    case 1U:
-        *out = CMD_PING;
-        return true;
-    case 2U:
-        *out = CMD_PONG;
-        return true;
-    case 7U:
-        *out = CMD_RESET;
-        return true;
-    default:
-        return false;
-    }
-}
-
-M 100644 inline real-enum2c-4cb1bb62/case/buck-out/v2/art/product/2026cf511efebfd3/cmd/__cmd__gen__/cmd.h
-data 395
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#ifndef C_ENUM_CMD_FAC2CB7911A2B8DC_H
-#define C_ENUM_CMD_FAC2CB7911A2B8DC_H
-
-#include <stdbool.h>
-#include <stdint.h>
-
-enum cmd {
-    CMD_PING = 1,
-    CMD_PONG = 2,
-    CMD_RESET = 7,
-};
-
-/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */
-bool cmd_decode(uint32_t raw, enum cmd *out);
-
-#endif
-
+# case real-enum2c-4cb1bb62 c94d37d62cb8bd90d53b745659dc279ac7129cd3
+M 100644 ea5fef879252165a2cba5f8d334b27c5f506ee6c real-enum2c-4cb1bb62/case/buck-out/v2/art/product/2026cf511efebfd3/cmd/__cmd__gen__/cmd.c
+M 100644 4bfda9876483c40839ceec966a52f38e6c6a5ad0 real-enum2c-4cb1bb62/case/buck-out/v2/art/product/2026cf511efebfd3/cmd/__cmd__gen__/cmd.h
 M 100644 inline real-enum2c-4cb1bb62/exit
 data 2
 0
@@ -18833,50 +19036,9 @@ M 100644 inline real-enum2c-4cb1bb62/unseen
 data 11
 d work/tmp
 
-M 100644 inline real-enum2c-84f8ad6c/case/buck-out/v2/art/product/fdbff84394219c0a/cmd/__cmd__gen__/cmd.c
-data 403
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#include "cmd/cmd.h"
-
-#include <stdbool.h>
-#include <stdint.h>
-
-bool cmd_decode(uint32_t raw, enum cmd *out) {
-    switch (raw) {
-    case 1U:
-        *out = CMD_PING;
-        return true;
-    case 2U:
-        *out = CMD_PONG;
-        return true;
-    case 7U:
-        *out = CMD_RESET;
-        return true;
-    default:
-        return false;
-    }
-}
-
-M 100644 inline real-enum2c-84f8ad6c/case/buck-out/v2/art/product/fdbff84394219c0a/cmd/__cmd__gen__/cmd.h
-data 395
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#ifndef C_ENUM_CMD_FAC2CB7911A2B8DC_H
-#define C_ENUM_CMD_FAC2CB7911A2B8DC_H
-
-#include <stdbool.h>
-#include <stdint.h>
-
-enum cmd {
-    CMD_PING = 1,
-    CMD_PONG = 2,
-    CMD_RESET = 7,
-};
-
-/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */
-bool cmd_decode(uint32_t raw, enum cmd *out);
-
-#endif
-
+# case real-enum2c-84f8ad6c e2a012ef353a8663757b2683d9f155bc89d262ce
+M 100644 ea5fef879252165a2cba5f8d334b27c5f506ee6c real-enum2c-84f8ad6c/case/buck-out/v2/art/product/fdbff84394219c0a/cmd/__cmd__gen__/cmd.c
+M 100644 4bfda9876483c40839ceec966a52f38e6c6a5ad0 real-enum2c-84f8ad6c/case/buck-out/v2/art/product/fdbff84394219c0a/cmd/__cmd__gen__/cmd.h
 M 100644 inline real-enum2c-84f8ad6c/exit
 data 2
 0
@@ -18885,50 +19047,9 @@ M 100644 inline real-enum2c-84f8ad6c/unseen
 data 11
 d work/tmp
 
-M 100644 inline real-enum2c-ab07a8a5/case/buck-out/v2/art/product/e2375fbe4e23c7fb/cmd/__cmd__gen__/cmd.c
-data 403
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#include "cmd/cmd.h"
-
-#include <stdbool.h>
-#include <stdint.h>
-
-bool cmd_decode(uint32_t raw, enum cmd *out) {
-    switch (raw) {
-    case 1U:
-        *out = CMD_PING;
-        return true;
-    case 2U:
-        *out = CMD_PONG;
-        return true;
-    case 7U:
-        *out = CMD_RESET;
-        return true;
-    default:
-        return false;
-    }
-}
-
-M 100644 inline real-enum2c-ab07a8a5/case/buck-out/v2/art/product/e2375fbe4e23c7fb/cmd/__cmd__gen__/cmd.h
-data 395
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#ifndef C_ENUM_CMD_FAC2CB7911A2B8DC_H
-#define C_ENUM_CMD_FAC2CB7911A2B8DC_H
-
-#include <stdbool.h>
-#include <stdint.h>
-
-enum cmd {
-    CMD_PING = 1,
-    CMD_PONG = 2,
-    CMD_RESET = 7,
-};
-
-/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */
-bool cmd_decode(uint32_t raw, enum cmd *out);
-
-#endif
-
+# case real-enum2c-ab07a8a5 52125267bbff5757efbf57dff7943a24a1a0cd62
+M 100644 ea5fef879252165a2cba5f8d334b27c5f506ee6c real-enum2c-ab07a8a5/case/buck-out/v2/art/product/e2375fbe4e23c7fb/cmd/__cmd__gen__/cmd.c
+M 100644 4bfda9876483c40839ceec966a52f38e6c6a5ad0 real-enum2c-ab07a8a5/case/buck-out/v2/art/product/e2375fbe4e23c7fb/cmd/__cmd__gen__/cmd.h
 M 100644 inline real-enum2c-ab07a8a5/exit
 data 2
 0
@@ -18937,50 +19058,9 @@ M 100644 inline real-enum2c-ab07a8a5/unseen
 data 11
 d work/tmp
 
-M 100644 inline real-enum2c-bc7be34d/case/buck-out/v2/art/product/fd21e9c1438ff605/cmd/__cmd__gen__/cmd.c
-data 403
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#include "cmd/cmd.h"
-
-#include <stdbool.h>
-#include <stdint.h>
-
-bool cmd_decode(uint32_t raw, enum cmd *out) {
-    switch (raw) {
-    case 1U:
-        *out = CMD_PING;
-        return true;
-    case 2U:
-        *out = CMD_PONG;
-        return true;
-    case 7U:
-        *out = CMD_RESET;
-        return true;
-    default:
-        return false;
-    }
-}
-
-M 100644 inline real-enum2c-bc7be34d/case/buck-out/v2/art/product/fd21e9c1438ff605/cmd/__cmd__gen__/cmd.h
-data 395
-/* Generated by enum2c.py (c_enum). Do not edit. */
-#ifndef C_ENUM_CMD_FAC2CB7911A2B8DC_H
-#define C_ENUM_CMD_FAC2CB7911A2B8DC_H
-
-#include <stdbool.h>
-#include <stdint.h>
-
-enum cmd {
-    CMD_PING = 1,
-    CMD_PONG = 2,
-    CMD_RESET = 7,
-};
-
-/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */
-bool cmd_decode(uint32_t raw, enum cmd *out);
-
-#endif
-
+# case real-enum2c-bc7be34d 2a3a72c0d171d5c429a3ce86c054768c2171e95f
+M 100644 ea5fef879252165a2cba5f8d334b27c5f506ee6c real-enum2c-bc7be34d/case/buck-out/v2/art/product/fd21e9c1438ff605/cmd/__cmd__gen__/cmd.c
+M 100644 4bfda9876483c40839ceec966a52f38e6c6a5ad0 real-enum2c-bc7be34d/case/buck-out/v2/art/product/fd21e9c1438ff605/cmd/__cmd__gen__/cmd.h
 M 100644 inline real-enum2c-bc7be34d/exit
 data 2
 0
@@ -18989,6 +19069,7 @@ M 100644 inline real-enum2c-bc7be34d/unseen
 data 11
 d work/tmp
 
+# case separator-alone 317d593d60b317c1ff29126720ebea3b22fd9d68
 M 100644 inline separator-alone/exit
 data 2
 2
@@ -19003,20 +19084,17 @@ M 100644 inline separator-alone/unseen
 data 11
 d work/tmp
 
+# case separator-as-value 88c85d75bfba82b9525ca8006ac92fba9ced8a7e
+M 100644 6136306dcdf9d18b5f1221011674db1a5a70e3ff separator-as-value/stderr
 M 100644 inline separator-as-value/exit
 data 2
 2
-
-M 100644 inline separator-as-value/stderr
-data 165
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument --symbol: expected one argument
 
 M 100644 inline separator-as-value/unseen
 data 11
 d work/tmp
 
+# case separator-then-words ba5864ea58426a60d0d4384386b69d4d3fe228dc
 M 100644 inline separator-then-words/exit
 data 2
 2
@@ -19031,6 +19109,7 @@ M 100644 inline separator-then-words/unseen
 data 11
 d work/tmp
 
+# case short-help-twice-with-dash e64fa7ed99ef8c05e17b2d2ac65b5462cbac5bc4
 M 100644 inline short-help-twice-with-dash/exit
 data 2
 2
@@ -19045,34 +19124,27 @@ M 100644 inline short-help-twice-with-dash/unseen
 data 11
 d work/tmp
 
+# case short-help-twice-with-value ae75a810b6f075883134f240c2bf4e88829d6c88
+M 100644 e4e96045319fb82310ab51da49d63537e53df9c0 short-help-twice-with-value/stderr
 M 100644 inline short-help-twice-with-value/exit
 data 2
 2
-
-M 100644 inline short-help-twice-with-value/stderr
-data 174
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument -h/--help: ignored explicit argument 'x'
 
 M 100644 inline short-help-twice-with-value/unseen
 data 11
 d work/tmp
 
+# case short-help-with-value 353baed95b26dee36dadaff7e27a0ed41f67b8ff
+M 100644 e4e96045319fb82310ab51da49d63537e53df9c0 short-help-with-value/stderr
 M 100644 inline short-help-with-value/exit
 data 2
 2
-
-M 100644 inline short-help-with-value/stderr
-data 174
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument -h/--help: ignored explicit argument 'x'
 
 M 100644 inline short-help-with-value/unseen
 data 11
 d work/tmp
 
+# case space-in-value e85025881949c02cf4274579284efe6083bcf00e
 M 100644 inline space-in-value/exit
 data 2
 1
@@ -19085,20 +19157,17 @@ M 100644 inline space-in-value/unseen
 data 11
 d work/tmp
 
+# case superscript-as-value 630f0f56d4bbeccd5341a22cb34428e17c703a89
+M 100644 6136306dcdf9d18b5f1221011674db1a5a70e3ff superscript-as-value/stderr
 M 100644 inline superscript-as-value/exit
 data 2
 2
-
-M 100644 inline superscript-as-value/stderr
-data 165
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument --symbol: expected one argument
 
 M 100644 inline superscript-as-value/unseen
 data 11
 d work/tmp
 
+# case symbol-E 94e1eb2372165dad87b5f7e54b0bfaa0ccf10985
 M 100644 inline symbol-E/case/o.c
 data 327
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19147,6 +19216,7 @@ M 100644 inline symbol-E/unseen
 data 11
 d work/tmp
 
+# case symbol-E1 311610c7c81af6b0ddc0c5afa791d628986aa953
 M 100644 inline symbol-E1/exit
 data 2
 1
@@ -19159,6 +19229,7 @@ M 100644 inline symbol-E1/unseen
 data 11
 d work/tmp
 
+# case symbol-EA 0e529401cc259137933ff8f8df2f1ce7dc2e7700
 M 100644 inline symbol-EA/exit
 data 2
 1
@@ -19171,6 +19242,7 @@ M 100644 inline symbol-EA/unseen
 data 11
 d work/tmp
 
+# case symbol-E_ 4afaa296c3a6dadfb2acd276637b56d9b2c6b989
 M 100644 inline symbol-E_/case/o.c
 data 329
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19219,6 +19291,7 @@ M 100644 inline symbol-E_/unseen
 data 11
 d work/tmp
 
+# case symbol-Ea 2ed147a881d2ef5893fdde124dbf4b24c9614e31
 M 100644 inline symbol-Ea/case/o.c
 data 329
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19267,6 +19340,7 @@ M 100644 inline symbol-Ea/unseen
 data 11
 d work/tmp
 
+# case symbol-NULL 155d76e5ca0c03490bc4972db57c73cdd928dd1b
 M 100644 inline symbol-NULL/exit
 data 2
 1
@@ -19279,6 +19353,7 @@ M 100644 inline symbol-NULL/unseen
 data 11
 d work/tmp
 
+# case symbol-_Generic a61afab3b4f5643f9bce5c8fa85aeae0ab4bd9a6
 M 100644 inline symbol-_Generic/exit
 data 2
 1
@@ -19291,6 +19366,7 @@ M 100644 inline symbol-_Generic/unseen
 data 11
 d work/tmp
 
+# case symbol-is b1c1b8f3bbb4243eb238a6cf909aa5e934981283
 M 100644 inline symbol-is/case/o.c
 data 329
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19339,6 +19415,7 @@ M 100644 inline symbol-is/unseen
 data 11
 d work/tmp
 
+# case symbol-isA 7b4cff9b92dfb165b96df18e4903c5c04a7f400b
 M 100644 inline symbol-isA/case/o.c
 data 331
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19387,6 +19464,7 @@ M 100644 inline symbol-isA/unseen
 data 11
 d work/tmp
 
+# case symbol-isa 57853ece36a16998a90afb372e7be27498b21929
 M 100644 inline symbol-isa/exit
 data 2
 1
@@ -19399,6 +19477,7 @@ M 100644 inline symbol-isa/unseen
 data 11
 d work/tmp
 
+# case symbol-mem 975597a9a22006a4616301d68cd019e083069111
 M 100644 inline symbol-mem/case/o.c
 data 331
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19447,18 +19526,17 @@ M 100644 inline symbol-mem/unseen
 data 11
 d work/tmp
 
+# case symbol-memo e04dcd337860487836f45fa5599430fd3456d654
+M 100644 b14cec0395d84c5f3c995709eb3fba5c0c0921b3 symbol-memo/stderr
 M 100644 inline symbol-memo/exit
 data 2
 1
-
-M 100644 inline symbol-memo/stderr
-data 84
-enum2c: error: symbol 'memo': the decoder memo_decode is a reserved name (C17 7.31)
 
 M 100644 inline symbol-memo/unseen
 data 11
 d work/tmp
 
+# case symbol-out 6caa4a15c38aa80d496dce018257df85c4504e0b
 M 100644 inline symbol-out/exit
 data 2
 1
@@ -19471,6 +19549,7 @@ M 100644 inline symbol-out/unseen
 data 11
 d work/tmp
 
+# case symbol-raw 6c7e15e1ecf079964acdcf2f41db8916c7f7359b
 M 100644 inline symbol-raw/exit
 data 2
 1
@@ -19483,6 +19562,7 @@ M 100644 inline symbol-raw/unseen
 data 11
 d work/tmp
 
+# case symbol-str 3302e8657133d4358f3fdf95d8b32eacd86f8dd9
 M 100644 inline symbol-str/case/o.c
 data 331
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19531,6 +19611,7 @@ M 100644 inline symbol-str/unseen
 data 11
 d work/tmp
 
+# case symbol-strX cce6dda9cedb6a7620fdc5e188b2c454e8317dac
 M 100644 inline symbol-strX/case/o.c
 data 333
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19579,6 +19660,7 @@ M 100644 inline symbol-strX/unseen
 data 11
 d work/tmp
 
+# case symbol-str_x 7ebca37fb56a0f78a2fe891ec898e2469684026c
 M 100644 inline symbol-str_x/case/o.c
 data 335
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19627,6 +19709,7 @@ M 100644 inline symbol-str_x/unseen
 data 11
 d work/tmp
 
+# case symbol-strx 2cc5a34181c3a9eb50f8afc96ad6fc0a4050c875
 M 100644 inline symbol-strx/exit
 data 2
 1
@@ -19639,6 +19722,7 @@ M 100644 inline symbol-strx/unseen
 data 11
 d work/tmp
 
+# case symbol-to e151c24244fc451692d89b9d33b54f3ed7b8e017
 M 100644 inline symbol-to/case/o.c
 data 329
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19687,6 +19771,7 @@ M 100644 inline symbol-to/unseen
 data 11
 d work/tmp
 
+# case symbol-tok c86a6faec0a26d0289480ca58af313c1c8d6f3d7
 M 100644 inline symbol-tok/exit
 data 2
 1
@@ -19699,6 +19784,7 @@ M 100644 inline symbol-tok/unseen
 data 11
 d work/tmp
 
+# case symbol-xxxxxxxxxxxxxxxxxxxxxxxx ce4aa90de7793a6e5c611bd0de9b53b055ebf51a
 M 100644 inline symbol-xxxxxxxxxxxxxxxxxxxxxxxx/case/o.c
 data 373
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -19747,18 +19833,17 @@ M 100644 inline symbol-xxxxxxxxxxxxxxxxxxxxxxxx/unseen
 data 11
 d work/tmp
 
+# case symbol-xxxxxxxxxxxxxxxxxxxxxxxxx 3b22bd1b65470bd7eb91c2cc096763203ab02e70
+M 100644 93f150daa6d2b73565a54a8c7bd96e133ac999bc symbol-xxxxxxxxxxxxxxxxxxxxxxxxx/stderr
 M 100644 inline symbol-xxxxxxxxxxxxxxxxxxxxxxxxx/exit
 data 2
 1
-
-M 100644 inline symbol-xxxxxxxxxxxxxxxxxxxxxxxxx/stderr
-data 79
-enum2c: error: symbol 'xxxxxxxxxxxxxxxxxxxxxxxxx' is longer than 24 characters
 
 M 100644 inline symbol-xxxxxxxxxxxxxxxxxxxxxxxxx/unseen
 data 11
 d work/tmp
 
+# case too-many-values 74e540b19384884cdbbaece2c42793676437c5cb
 M 100644 inline too-many-values/exit
 data 2
 1
@@ -19771,20 +19856,17 @@ M 100644 inline too-many-values/unseen
 data 11
 d work/tmp
 
+# case unknown-option-as-value f596959f61ddc4152f13ca84813f7c4a6218ebf8
+M 100644 6136306dcdf9d18b5f1221011674db1a5a70e3ff unknown-option-as-value/stderr
 M 100644 inline unknown-option-as-value/exit
 data 2
 2
-
-M 100644 inline unknown-option-as-value/stderr
-data 165
-usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
-              OUT_H --out-c OUT_C
-enum2c: error: argument --symbol: expected one argument
 
 M 100644 inline unknown-option-as-value/unseen
 data 11
 d work/tmp
 
+# case unknown-option fe7abda940331cec09dc9754590c053994ffa5c8
 M 100644 inline unknown-option/exit
 data 2
 2
@@ -19799,6 +19881,7 @@ M 100644 inline unknown-option/unseen
 data 11
 d work/tmp
 
+# case unknown-words 3e04c9b0e0847052c75b5b0d3b301af731031935
 M 100644 inline unknown-words/exit
 data 2
 2
@@ -19813,18 +19896,17 @@ M 100644 inline unknown-words/unseen
 data 11
 d work/tmp
 
+# case value-0 744df306bf42843530d885332bc3956a80bff8ab
+M 100644 632f552a9588f06309977227b78b6cda4801d21f value-0/stderr
 M 100644 inline value-0/exit
 data 2
 1
-
-M 100644 inline value-0/stderr
-data 62
-enum2c: error: 'A' is not NAME=VALUE with NAME a C identifier
 
 M 100644 inline value-0/unseen
 data 11
 d work/tmp
 
+# case value-1 3075f6f4f41de32de5c55b544a6034bf07d9f142
 M 100644 inline value-1/exit
 data 2
 1
@@ -19837,18 +19919,17 @@ M 100644 inline value-1/unseen
 data 11
 d work/tmp
 
+# case value-10 7367a509b275160255af4fda9bfd6eff445e476b
+M 100644 2fa5798ddfd4f6ebaec024f59975804c807931d7 value-10/stderr
 M 100644 inline value-10/exit
 data 2
 1
-
-M 100644 inline value-10/stderr
-data 83
-enum2c: error: A: value '2147483648' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline value-10/unseen
 data 11
 d work/tmp
 
+# case value-11 b1c702f721450c6b5d0a1cbd297f8d25233c9498
 M 100644 inline value-11/exit
 data 2
 1
@@ -19861,6 +19942,7 @@ M 100644 inline value-11/unseen
 data 11
 d work/tmp
 
+# case value-12 e6d86fce484cf334732c9b53bc610079ca4e5a93
 M 100644 inline value-12/exit
 data 2
 1
@@ -19873,6 +19955,7 @@ M 100644 inline value-12/unseen
 data 11
 d work/tmp
 
+# case value-13 faca999d4bd74d8f6d531e2f37e1f4ff13d6dbfb
 M 100644 inline value-13/exit
 data 2
 1
@@ -19885,6 +19968,7 @@ M 100644 inline value-13/unseen
 data 11
 d work/tmp
 
+# case value-14 09d8404a51936b06e83762791026ca6df848e402
 M 100644 inline value-14/exit
 data 2
 1
@@ -19897,6 +19981,7 @@ M 100644 inline value-14/unseen
 data 11
 d work/tmp
 
+# case value-15 56531d110f02abe09fcdd94e7f117422b52fafc2
 M 100644 inline value-15/exit
 data 2
 1
@@ -19909,6 +19994,7 @@ M 100644 inline value-15/unseen
 data 11
 d work/tmp
 
+# case value-16 c2c50b5a890accc6ce331caec1b4aeeaa6d89965
 M 100644 inline value-16/exit
 data 2
 1
@@ -19921,18 +20007,17 @@ M 100644 inline value-16/unseen
 data 11
 d work/tmp
 
+# case value-17 21e9a70f90ba4ba587fd45ece3d5a6be1d5b0052
+M 100644 a08a4f23f450750186d684a8f64bb0142abfee62 value-17/stderr
 M 100644 inline value-17/exit
 data 2
 1
-
-M 100644 inline value-17/stderr
-data 68
-enum2c: error: name 'raw' is a C keyword or a name the decoder uses
 
 M 100644 inline value-17/unseen
 data 11
 d work/tmp
 
+# case value-18 37ac3c05f4e1b81a3eec490a392df6d4f44d5901
 M 100644 inline value-18/exit
 data 2
 1
@@ -19945,6 +20030,7 @@ M 100644 inline value-18/unseen
 data 11
 d work/tmp
 
+# case value-19 10762696d5949d71502cc4e9ca85a01e1e8d3d6a
 M 100644 inline value-19/exit
 data 2
 1
@@ -19957,42 +20043,37 @@ M 100644 inline value-19/unseen
 data 11
 d work/tmp
 
+# case value-2 e3adaf156acab409f50a157c80abde77d6a4a42f
+M 100644 97e0b6d9568ff5c798cf6f6aece0117ee40a838b value-2/stderr
 M 100644 inline value-2/exit
 data 2
 1
-
-M 100644 inline value-2/stderr
-data 73
-enum2c: error: A: value '' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline value-2/unseen
 data 11
 d work/tmp
 
+# case value-20 76d60f3aad512a034f18db2dc1e6c195484ebccb
+M 100644 2d11b932b56d8a4f934dc728ff5735905d5dfbd8 value-20/stderr
 M 100644 inline value-20/exit
 data 2
 1
-
-M 100644 inline value-20/stderr
-data 64
-enum2c: error: name cmd is the enum's own symbol or its decoder
 
 M 100644 inline value-20/unseen
 data 11
 d work/tmp
 
+# case value-21 9b916fe841ae128056a0a4bf328f0876e3601f12
+M 100644 6886cd3c66e20c5266f22562e07832edd185437c value-21/stderr
 M 100644 inline value-21/exit
 data 2
 1
-
-M 100644 inline value-21/stderr
-data 71
-enum2c: error: name cmd_decode is the enum's own symbol or its decoder
 
 M 100644 inline value-21/unseen
 data 11
 d work/tmp
 
+# case value-22 2d7287d4c70715aa2f5f4d9f03e55f366cf30305
 M 100644 inline value-22/exit
 data 2
 1
@@ -20005,6 +20086,7 @@ M 100644 inline value-22/unseen
 data 11
 d work/tmp
 
+# case value-23 3937d8f4627277aad0e18a64179d3aa9bb9d0332
 M 100644 inline value-23/exit
 data 2
 1
@@ -20017,6 +20099,7 @@ M 100644 inline value-23/unseen
 data 11
 d work/tmp
 
+# case value-24 80c009b414ccbab3a0cec5c268ea34b5029e3b99
 M 100644 inline value-24/exit
 data 2
 1
@@ -20029,6 +20112,7 @@ M 100644 inline value-24/unseen
 data 11
 d work/tmp
 
+# case value-25 45a06a2534ff90b0173eca3a27e82b3acc301875
 M 100644 inline value-25/exit
 data 2
 1
@@ -20041,6 +20125,7 @@ M 100644 inline value-25/unseen
 data 11
 d work/tmp
 
+# case value-26 90650498dc80df61c9971b5598ba9237870e6996
 M 100644 inline value-26/exit
 data 2
 1
@@ -20053,6 +20138,7 @@ M 100644 inline value-26/unseen
 data 11
 d work/tmp
 
+# case value-27 240d906c58c6bcd9010923ec0f88c30cfd779bd4
 M 100644 inline value-27/case/o.c
 data 289
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -20097,6 +20183,7 @@ M 100644 inline value-27/unseen
 data 11
 d work/tmp
 
+# case value-28 0dd500acb0791ad3c3654775d42448a47cf43bee
 M 100644 inline value-28/case/o.c
 data 282
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -20141,30 +20228,27 @@ M 100644 inline value-28/unseen
 data 11
 d work/tmp
 
+# case value-3 2d943a16a4176b913e986331ddee1cce93ec6697
+M 100644 fe632d53a819c804a880ce9ebca4d6f6f85128e7 value-3/stderr
 M 100644 inline value-3/exit
 data 2
 1
-
-M 100644 inline value-3/stderr
-data 63
-enum2c: error: '=1' is not NAME=VALUE with NAME a C identifier
 
 M 100644 inline value-3/unseen
 data 11
 d work/tmp
 
+# case value-4 7e4180faa6f9d4a85e03f6f3bb242b73d79fbded
+M 100644 e4cf29503678da5a809d35c9f83af84820c0148a value-4/stderr
 M 100644 inline value-4/exit
 data 2
 1
-
-M 100644 inline value-4/stderr
-data 75
-enum2c: error: A: value '01' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline value-4/unseen
 data 11
 d work/tmp
 
+# case value-5 065770ef7b3227c6d455ffa3b2460c999732a70d
 M 100644 inline value-5/case/o.c
 data 279
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -20209,18 +20293,17 @@ M 100644 inline value-5/unseen
 data 11
 d work/tmp
 
+# case value-6 7eb4e7fbac5f6ae2324d2e1f90721da6896b8f74
+M 100644 59a7f3eb6f8d6ebf0399d2ef4a5eba784f1e72d9 value-6/stderr
 M 100644 inline value-6/exit
 data 2
 1
-
-M 100644 inline value-6/stderr
-data 75
-enum2c: error: A: value '-1' is not a decimal integer from 0 to 2147483647
 
 M 100644 inline value-6/unseen
 data 11
 d work/tmp
 
+# case value-7 307f8659f03d56b6972ebc773bc4f6cb1470573b
 M 100644 inline value-7/exit
 data 2
 1
@@ -20233,6 +20316,7 @@ M 100644 inline value-7/unseen
 data 11
 d work/tmp
 
+# case value-8 fdccff3ed82811ac4d818b3455ae5ada4a2362e9
 M 100644 inline value-8/exit
 data 2
 1
@@ -20245,6 +20329,7 @@ M 100644 inline value-8/unseen
 data 11
 d work/tmp
 
+# case value-9 7d5ae0d57963f2b56f7975765d864f42093a7ff5
 M 100644 inline value-9/case/o.c
 data 288
 /* Generated by enum2c.py (c_enum). Do not edit. */
@@ -20290,3 +20375,4 @@ data 11
 d work/tmp
 
 done
+# end tool/enum2c.cases

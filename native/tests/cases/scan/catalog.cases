@@ -1,68 +1,82 @@
 feature done
+# cases scan/catalog.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 83
+The gate at 64b6e93 had no catalog_lock. What is right here is in docs/catalog.md.
+
+blob
+data 108
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 "$BIN/rigor-scan" catalog_lock --scan scan.json --out catalog.lock
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case catalog-lock-clean 8bad9d100b1a467ed257e0f7678e81e7f7bdf1d7
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-clean/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-clean/run
 M 100644 inline catalog-lock-clean/case/scan.json
 data 547
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","schema":3,"scope":2}
 
-M 100644 inline catalog-lock-clean/note
-data 83
-The gate at 64b6e93 had no catalog_lock. What is right here is in docs/catalog.md.
-
-M 100644 inline catalog-lock-clean/run
-data 108
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 "$BIN/rigor-scan" catalog_lock --scan scan.json --out catalog.lock
-
+# case catalog-lock-entry-no-index 5616b762f799d95cce829bf44863212e79409336
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-entry-no-index/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-entry-no-index/run
 M 100644 inline catalog-lock-entry-no-index/case/scan.json
 data 537
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","schema":3,"scope":2}
 
+# case catalog-lock-findings 795824e92d0f3f377e44c04422c5d2f858b92bd5
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-findings/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-findings/run
 M 100644 inline catalog-lock-findings/case/scan.json
 data 644
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":null,"hash":null,"index":2,"name":"people.odd","ranges":[]}],"findings":[{"detail":"missing","entry":"people.odd","field":null,"index":2,"rule":"layout-not-found"}],"head":null,"length":3,"name":"demo.people","schema":3,"scope":2}
 
+# case catalog-lock-head-not-chain a47b22db49962aee391910135aaad9519316a8a3
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-head-not-chain/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-head-not-chain/run
 M 100644 inline catalog-lock-head-not-chain/case/scan.json
 data 547
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf2370000","length":2,"name":"demo.people","schema":3,"scope":2}
 
+# case catalog-lock-no-scan f78791eafaaf67031dd5d0825bdba543618d4c64
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-no-scan/note
 M 100644 inline catalog-lock-no-scan/run
 data 91
 env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 "$BIN/rigor-scan" catalog_lock --out catalog.lock
 
+# case catalog-lock-no-schema 86b81de94c5921cd781fc91a8e9c129c077b244e
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-no-schema/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-no-schema/run
 M 100644 inline catalog-lock-no-schema/case/scan.json
 data 536
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","scope":2}
 
+# case catalog-lock-not-a-scan 899cf07956f7c56f2bf641ae28babbfd922a6e71
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-not-a-scan/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-not-a-scan/run
 M 100644 inline catalog-lock-not-a-scan/case/scan.json
 data 126
 {"entries":[{"hash":"00","index":0,"name":"a b"}],"findings":[],"head":"00","length":null,"name":"demo","schema":3,"scope":2}
 
+# case catalog-lock-not-json fe3c36486899357581c565c8fc002764515a9478
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-not-json/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-not-json/run
 M 100644 inline catalog-lock-not-json/case/scan.json
 data 12
 {"schema": 3
+# case catalog-lock-ranges 23bbc7405fd3c82d5bbcf4046f1c91a095ca6ab6
+M 100644 a924b25d329dd38a7233361b26894039e7133649 catalog-lock-ranges/note
+M 100644 c25b65a3f99a58e9502c20d99a2c85bc5eb382db catalog-lock-ranges/run
 M 100644 inline catalog-lock-ranges/case/scan.json
 data 724
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[{"field":"person","high":"9223372036854775807","low":"-5","part":"field"}]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[{"field":"when","high":"7","low":"0","part":"field"},{"field":"lap","high":"2","low":"1","part":"record"}]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","schema":3,"scope":2}
-C "catalog-lock-clean/note" catalog-lock-entry-no-index/note
-C "catalog-lock-clean/run" catalog-lock-entry-no-index/run
-C "catalog-lock-clean/note" catalog-lock-findings/note
-C "catalog-lock-clean/run" catalog-lock-findings/run
-C "catalog-lock-clean/note" catalog-lock-head-not-chain/note
-C "catalog-lock-clean/run" catalog-lock-head-not-chain/run
-C "catalog-lock-clean/note" catalog-lock-no-scan/note
-C "catalog-lock-clean/note" catalog-lock-no-schema/note
-C "catalog-lock-clean/run" catalog-lock-no-schema/run
-C "catalog-lock-clean/note" catalog-lock-not-a-scan/note
-C "catalog-lock-clean/run" catalog-lock-not-a-scan/run
-C "catalog-lock-clean/note" catalog-lock-not-json/note
-C "catalog-lock-clean/run" catalog-lock-not-json/run
-C "catalog-lock-clean/note" catalog-lock-ranges/note
-C "catalog-lock-clean/run" catalog-lock-ranges/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case catalog-lock-clean aeec71c18ee73879cd06765c8e0cf3312e200cd5
 M 100644 inline catalog-lock-clean/case/catalog.lock
 data 255
 lock 1 demo.people 2
@@ -74,6 +88,7 @@ M 100644 inline catalog-lock-clean/exit
 data 2
 0
 
+# case catalog-lock-entry-no-index 5f23e32cc8d11f31472464eed3cd550e7a76851a
 M 100644 inline catalog-lock-entry-no-index/exit
 data 2
 1
@@ -82,6 +97,7 @@ M 100644 inline catalog-lock-entry-no-index/stderr
 data 44
 ScanError: catalog_lock: not a catalog scan
 
+# case catalog-lock-findings 7b08ab7c8fcbcc83a98b0665fdbe366fcf6ae4ee
 M 100644 inline catalog-lock-findings/exit
 data 2
 1
@@ -90,6 +106,7 @@ M 100644 inline catalog-lock-findings/stderr
 data 84
 ScanError: catalog_lock: the scan has findings: a catalog with findings has no lock
 
+# case catalog-lock-head-not-chain 408ada01a7d59bbbe4fc3e35f4d8e7aae6127e18
 M 100644 inline catalog-lock-head-not-chain/exit
 data 2
 1
@@ -98,6 +115,7 @@ M 100644 inline catalog-lock-head-not-chain/stderr
 data 44
 ScanError: catalog_lock: not a catalog scan
 
+# case catalog-lock-no-scan 52c958ff53b15711a903856abb078f6231f66e3c
 M 100644 inline catalog-lock-no-scan/exit
 data 2
 2
@@ -106,6 +124,7 @@ M 100644 inline catalog-lock-no-scan/stderr
 data 66
 catalog_lock: error: the following arguments are required: --scan
 
+# case catalog-lock-no-schema 763ecadecac8fc605045053a73366960fefc9b02
 M 100644 inline catalog-lock-no-schema/exit
 data 2
 1
@@ -114,6 +133,7 @@ M 100644 inline catalog-lock-no-schema/stderr
 data 44
 ScanError: catalog_lock: not a catalog scan
 
+# case catalog-lock-not-a-scan 521b73d3052a08ed9d5ca600a3a42bcd3203acbe
 M 100644 inline catalog-lock-not-a-scan/exit
 data 2
 1
@@ -122,6 +142,7 @@ M 100644 inline catalog-lock-not-a-scan/stderr
 data 44
 ScanError: catalog_lock: not a catalog scan
 
+# case catalog-lock-not-json 24ba0ae7a8019e601e214e14e8aee44c1ebab0f9
 M 100644 inline catalog-lock-not-json/exit
 data 2
 1
@@ -130,6 +151,7 @@ M 100644 inline catalog-lock-not-json/stderr
 data 69
 JSONDecodeError: Expecting ',' delimiter: line 1 column 13 (char 12)
 
+# case catalog-lock-ranges efc51a296d6f7a5785d206fcfab1bce3fd93b94f
 M 100644 inline catalog-lock-ranges/case/catalog.lock
 data 339
 lock 1 demo.people 2
@@ -145,3 +167,4 @@ data 2
 0
 
 done
+# end scan/catalog.cases

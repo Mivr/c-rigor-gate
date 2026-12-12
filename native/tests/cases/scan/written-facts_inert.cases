@@ -1,16 +1,20 @@
 feature done
-commit refs/heads/before
-committer cases <cases@localhost> 0 +0000
-data 0
-M 100644 inline None-then-called-none/case/a.i
-data 75
-# 1 "None"
-#define sinf mine
-# 1 "sys/a.h" 1 3
-int mine(int);
-# 3 "None" 2
+# cases scan/written-facts_inert.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 361
+./cc
+# the last line of a linked test names its link
+-c
+p/a.c
+-E
+-ivfsoverlay
+@SCRATCH@/overlay.yaml
+{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/sys/a.h", "external-contents": @SCRATCH@/0.h"}]}d58c8a0833fec06c3f290c456756e406b252c1b94b45398c23cab0b0f5649113  -
+-o
+buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 
-M 100755 inline None-then-called-none/case/cc
+blob
 data 1757
 #!/bin/sh
 # A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
@@ -48,15 +52,41 @@ fi
 exit "$(cat "$answer/exit")"
 # the last line of a linked test names its link
 
-M 100644 inline None-then-called-none/case/sys/a.h
-data 15
-int sinf(int);
+blob
+data 375
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --product-cell root --product-root . --system-root sys --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i -- ./cc -c None
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
 
-M 100644 inline None-then-called-none/programs/531c643af917ef34/exit
-data 2
-0
+blob
+data 107
+facts_inert: the second run preprocessed None, the first run p/a.c: the compile command is not this unit's
 
-M 100644 inline None-then-called-none/programs/531c643af917ef34/question
+blob
+data 376
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --product-cell root --product-root . --system-root sys --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i -- ./cc -c p/a.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 75
+# 1 "None"
+#define sinf mine
+# 1 "sys/a.h" 1 3
+int mine(int);
+# 3 "None" 2
+
+blob
+data 106
+facts_inert: the second run preprocessed None, the first run None: the compile command is not this unit's
+
+blob
 data 360
 ./cc
 # the last line of a linked test names its link
@@ -69,18 +99,42 @@ None
 -o
 buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 
+blob
+data 77
+# 1 "p/a.c"
+#define sinf mine
+# 1 "sys/a.h" 1 3
+int mine(int);
+# 3 "p/a.c" 2
+
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+# case None-then-called-none 7edf6492c7f872fc1a67b3b4dbeb13e1be59e871
+M 100644 7512c21a6d2b9e6915f7ef4285546efcc79de0bf None-then-called-none/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c None-then-called-none/case/cc
+M 100644 b2e36588b8676fe3219e0a38fe8f4faadc71f5dd None-then-called-none/programs/531c643af917ef34/question
+M 100644 34b37036827853dc971b6a890b54c60960f8bb59 None-then-called-none/run
+M 100644 inline None-then-called-none/case/sys/a.h
+data 15
+int sinf(int);
+
+M 100644 inline None-then-called-none/programs/531c643af917ef34/exit
+data 2
+0
+
 M 100644 inline None-then-called-none/programs/531c643af917ef34/wrote
 data 11
 # 1 "None"
 
-M 100644 inline None-then-called-none/run
-data 375
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --product-cell root --product-root . --system-root sys --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i -- ./cc -c None
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
+# case None-then-empty 0be589fb4edebdc9e96b07bf25d4e82ebec29e19
+M 100644 7512c21a6d2b9e6915f7ef4285546efcc79de0bf None-then-empty/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c None-then-empty/case/cc
+M 100644 b2e36588b8676fe3219e0a38fe8f4faadc71f5dd None-then-empty/programs/531c643af917ef34/question
+M 100644 34b37036827853dc971b6a890b54c60960f8bb59 None-then-empty/run
+M 100644 inline None-then-empty/case/sys/a.h
+data 15
+int sinf(int);
 
 M 100644 inline None-then-empty/programs/531c643af917ef34/exit
 data 2
@@ -88,6 +142,15 @@ data 2
 
 M 100644 inline None-then-empty/programs/531c643af917ef34/wrote
 data 0
+
+# case None-then-no-name 73305f61a7cf45f9666ff18cfb3a5f45d32a4987
+M 100644 7512c21a6d2b9e6915f7ef4285546efcc79de0bf None-then-no-name/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c None-then-no-name/case/cc
+M 100644 b2e36588b8676fe3219e0a38fe8f4faadc71f5dd None-then-no-name/programs/531c643af917ef34/question
+M 100644 34b37036827853dc971b6a890b54c60960f8bb59 None-then-no-name/run
+M 100644 inline None-then-no-name/case/sys/a.h
+data 15
+int sinf(int);
 
 M 100644 inline None-then-no-name/programs/531c643af917ef34/exit
 data 2
@@ -97,6 +160,15 @@ M 100644 inline None-then-no-name/programs/531c643af917ef34/wrote
 data 7
 # 1 ""
 
+# case None-then-none 0e4e325e32a0e8634e7fc434b1729421bd745c32
+M 100644 7512c21a6d2b9e6915f7ef4285546efcc79de0bf None-then-none/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c None-then-none/case/cc
+M 100644 b2e36588b8676fe3219e0a38fe8f4faadc71f5dd None-then-none/programs/531c643af917ef34/question
+M 100644 34b37036827853dc971b6a890b54c60960f8bb59 None-then-none/run
+M 100644 inline None-then-none/case/sys/a.h
+data 15
+int sinf(int);
+
 M 100644 inline None-then-none/programs/531c643af917ef34/exit
 data 2
 0
@@ -104,6 +176,15 @@ data 2
 M 100644 inline None-then-none/programs/531c643af917ef34/wrote
 data 7
 int x;
+
+# case None-then-other d327e91c3b445571294319253b8f2ed4b59328a6
+M 100644 7512c21a6d2b9e6915f7ef4285546efcc79de0bf None-then-other/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c None-then-other/case/cc
+M 100644 b2e36588b8676fe3219e0a38fe8f4faadc71f5dd None-then-other/programs/531c643af917ef34/question
+M 100644 34b37036827853dc971b6a890b54c60960f8bb59 None-then-other/run
+M 100644 inline None-then-other/case/sys/a.h
+data 15
+int sinf(int);
 
 M 100644 inline None-then-other/programs/531c643af917ef34/exit
 data 2
@@ -114,43 +195,48 @@ data 13
 
 # 1 "p/b.c"
 
-M 100644 inline p-a.c-then-called-none/case/a.i
-data 77
-# 1 "p/a.c"
-#define sinf mine
-# 1 "sys/a.h" 1 3
-int mine(int);
-# 3 "p/a.c" 2
+# case None-then-same 7edf6492c7f872fc1a67b3b4dbeb13e1be59e871
+M 100644 7512c21a6d2b9e6915f7ef4285546efcc79de0bf None-then-same/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c None-then-same/case/cc
+M 100644 b2e36588b8676fe3219e0a38fe8f4faadc71f5dd None-then-same/programs/531c643af917ef34/question
+M 100644 34b37036827853dc971b6a890b54c60960f8bb59 None-then-same/run
+M 100644 inline None-then-same/case/sys/a.h
+data 15
+int sinf(int);
+
+M 100644 inline None-then-same/programs/531c643af917ef34/exit
+data 2
+0
+
+M 100644 inline None-then-same/programs/531c643af917ef34/wrote
+data 11
+# 1 "None"
+
+# case p-a.c-then-called-none 32785fb8895493c639fb97d3b38cdf14a87b931e
+M 100644 f423b2f2bc49296e5a03781efb5aed9100755643 p-a.c-then-called-none/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c p-a.c-then-called-none/case/cc
+M 100644 00914ff13437a1d581c0c7c859fb138786e30508 p-a.c-then-called-none/programs/28e29a9b4e9086b9/question
+M 100644 68fbb9b5165fd883f83309bdeebc2c1584af498f p-a.c-then-called-none/run
+M 100644 inline p-a.c-then-called-none/case/sys/a.h
+data 15
+int sinf(int);
 
 M 100644 inline p-a.c-then-called-none/programs/28e29a9b4e9086b9/exit
 data 2
 0
 
-M 100644 inline p-a.c-then-called-none/programs/28e29a9b4e9086b9/question
-data 361
-./cc
-# the last line of a linked test names its link
--c
-p/a.c
--E
--ivfsoverlay
-@SCRATCH@/overlay.yaml
-{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/sys/a.h", "external-contents": @SCRATCH@/0.h"}]}d58c8a0833fec06c3f290c456756e406b252c1b94b45398c23cab0b0f5649113  -
--o
-buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
-
 M 100644 inline p-a.c-then-called-none/programs/28e29a9b4e9086b9/wrote
 data 11
 # 1 "None"
 
-M 100644 inline p-a.c-then-called-none/run
-data 376
-mkdir "$WORK/tmp"
-mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --product-cell root --product-root . --system-root sys --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i -- ./cc -c p/a.c
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
+# case p-a.c-then-empty e49ab899dd67d0e1c73644a536fdc7e38eaa2d80
+M 100644 f423b2f2bc49296e5a03781efb5aed9100755643 p-a.c-then-empty/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c p-a.c-then-empty/case/cc
+M 100644 00914ff13437a1d581c0c7c859fb138786e30508 p-a.c-then-empty/programs/28e29a9b4e9086b9/question
+M 100644 68fbb9b5165fd883f83309bdeebc2c1584af498f p-a.c-then-empty/run
+M 100644 inline p-a.c-then-empty/case/sys/a.h
+data 15
+int sinf(int);
 
 M 100644 inline p-a.c-then-empty/programs/28e29a9b4e9086b9/exit
 data 2
@@ -158,6 +244,15 @@ data 2
 
 M 100644 inline p-a.c-then-empty/programs/28e29a9b4e9086b9/wrote
 data 0
+
+# case p-a.c-then-no-name 84f797afd2131f5491937e2f5baa020c4c9c1e8c
+M 100644 f423b2f2bc49296e5a03781efb5aed9100755643 p-a.c-then-no-name/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c p-a.c-then-no-name/case/cc
+M 100644 00914ff13437a1d581c0c7c859fb138786e30508 p-a.c-then-no-name/programs/28e29a9b4e9086b9/question
+M 100644 68fbb9b5165fd883f83309bdeebc2c1584af498f p-a.c-then-no-name/run
+M 100644 inline p-a.c-then-no-name/case/sys/a.h
+data 15
+int sinf(int);
 
 M 100644 inline p-a.c-then-no-name/programs/28e29a9b4e9086b9/exit
 data 2
@@ -167,6 +262,15 @@ M 100644 inline p-a.c-then-no-name/programs/28e29a9b4e9086b9/wrote
 data 7
 # 1 ""
 
+# case p-a.c-then-none 80670b36c4ef4fed771c823233cd68d0eac36630
+M 100644 f423b2f2bc49296e5a03781efb5aed9100755643 p-a.c-then-none/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c p-a.c-then-none/case/cc
+M 100644 00914ff13437a1d581c0c7c859fb138786e30508 p-a.c-then-none/programs/28e29a9b4e9086b9/question
+M 100644 68fbb9b5165fd883f83309bdeebc2c1584af498f p-a.c-then-none/run
+M 100644 inline p-a.c-then-none/case/sys/a.h
+data 15
+int sinf(int);
+
 M 100644 inline p-a.c-then-none/programs/28e29a9b4e9086b9/exit
 data 2
 0
@@ -174,6 +278,15 @@ data 2
 M 100644 inline p-a.c-then-none/programs/28e29a9b4e9086b9/wrote
 data 7
 int x;
+
+# case p-a.c-then-other c5cf92ff6dc882725144daebb3871631b94d4e04
+M 100644 f423b2f2bc49296e5a03781efb5aed9100755643 p-a.c-then-other/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c p-a.c-then-other/case/cc
+M 100644 00914ff13437a1d581c0c7c859fb138786e30508 p-a.c-then-other/programs/28e29a9b4e9086b9/question
+M 100644 68fbb9b5165fd883f83309bdeebc2c1584af498f p-a.c-then-other/run
+M 100644 inline p-a.c-then-other/case/sys/a.h
+data 15
+int sinf(int);
 
 M 100644 inline p-a.c-then-other/programs/28e29a9b4e9086b9/exit
 data 2
@@ -184,6 +297,15 @@ data 13
 
 # 1 "p/b.c"
 
+# case p-a.c-then-same f567e269cfb775f79a3ad808c7fc81aade51d9e3
+M 100644 f423b2f2bc49296e5a03781efb5aed9100755643 p-a.c-then-same/case/a.i
+M 100755 2d2780b3dd2f122d8558d190cc9d811281ed425c p-a.c-then-same/case/cc
+M 100644 00914ff13437a1d581c0c7c859fb138786e30508 p-a.c-then-same/programs/28e29a9b4e9086b9/question
+M 100644 68fbb9b5165fd883f83309bdeebc2c1584af498f p-a.c-then-same/run
+M 100644 inline p-a.c-then-same/case/sys/a.h
+data 15
+int sinf(int);
+
 M 100644 inline p-a.c-then-same/programs/28e29a9b4e9086b9/exit
 data 2
 0
@@ -192,40 +314,11 @@ M 100644 inline p-a.c-then-same/programs/28e29a9b4e9086b9/wrote
 data 12
 # 1 "p/a.c"
 
-C "None-then-called-none/case" None-then-empty/case
-C "None-then-called-none/programs/531c643af917ef34/question" None-then-empty/programs/531c643af917ef34/question
-C "None-then-called-none/run" None-then-empty/run
-C "None-then-called-none/case" None-then-no-name/case
-C "None-then-called-none/programs/531c643af917ef34/question" None-then-no-name/programs/531c643af917ef34/question
-C "None-then-called-none/run" None-then-no-name/run
-C "None-then-called-none/case" None-then-none/case
-C "None-then-called-none/programs/531c643af917ef34/question" None-then-none/programs/531c643af917ef34/question
-C "None-then-called-none/run" None-then-none/run
-C "None-then-called-none/case" None-then-other/case
-C "None-then-called-none/programs/531c643af917ef34/question" None-then-other/programs/531c643af917ef34/question
-C "None-then-called-none/run" None-then-other/run
-C "None-then-called-none" None-then-same
-C "None-then-called-none/case/cc" p-a.c-then-called-none/case/cc
-C "None-then-called-none/case/sys" p-a.c-then-called-none/case/sys
-C "p-a.c-then-called-none/case" p-a.c-then-empty/case
-C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-empty/programs/28e29a9b4e9086b9/question
-C "p-a.c-then-called-none/run" p-a.c-then-empty/run
-C "p-a.c-then-called-none/case" p-a.c-then-no-name/case
-C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-no-name/programs/28e29a9b4e9086b9/question
-C "p-a.c-then-called-none/run" p-a.c-then-no-name/run
-C "p-a.c-then-called-none/case" p-a.c-then-none/case
-C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-none/programs/28e29a9b4e9086b9/question
-C "p-a.c-then-called-none/run" p-a.c-then-none/run
-C "p-a.c-then-called-none/case" p-a.c-then-other/case
-C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-other/programs/28e29a9b4e9086b9/question
-C "p-a.c-then-called-none/run" p-a.c-then-other/run
-C "p-a.c-then-called-none/case" p-a.c-then-same/case
-C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-same/programs/28e29a9b4e9086b9/question
-C "p-a.c-then-called-none/run" p-a.c-then-same/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case None-then-called-none e3593a6cd57411503626284c9e54408dd3faaffe
 M 100644 inline None-then-called-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 11
 # 1 "None"
@@ -238,6 +331,8 @@ M 100644 inline None-then-called-none/unseen
 data 11
 d work/tmp
 
+# case None-then-empty d7386fd2886580fe8681e25c1cab525157ecc955
+M 100644 78cd72a1e5e85c7fca41338bce0f58641a4daad3 None-then-empty/stderr
 M 100644 inline None-then-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 0
 
@@ -245,14 +340,11 @@ M 100644 inline None-then-empty/exit
 data 2
 1
 
-M 100644 inline None-then-empty/stderr
-data 106
-facts_inert: the second run preprocessed None, the first run None: the compile command is not this unit's
-
 M 100644 inline None-then-empty/unseen
 data 11
 d work/tmp
 
+# case None-then-no-name 95f992d8e402665feaed8b6542011da3ef97e335
 M 100644 inline None-then-no-name/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 7
 # 1 ""
@@ -269,6 +361,8 @@ M 100644 inline None-then-no-name/unseen
 data 11
 d work/tmp
 
+# case None-then-none b575b398f25e09213c6c45d930a363544074c255
+M 100644 78cd72a1e5e85c7fca41338bce0f58641a4daad3 None-then-none/stderr
 M 100644 inline None-then-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 7
 int x;
@@ -277,14 +371,11 @@ M 100644 inline None-then-none/exit
 data 2
 1
 
-M 100644 inline None-then-none/stderr
-data 106
-facts_inert: the second run preprocessed None, the first run None: the compile command is not this unit's
-
 M 100644 inline None-then-none/unseen
 data 11
 d work/tmp
 
+# case None-then-other f3f8526140bc05ff1e1afd5d89b9569eb4638b27
 M 100644 inline None-then-other/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 13
 
@@ -302,6 +393,7 @@ M 100644 inline None-then-other/unseen
 data 11
 d work/tmp
 
+# case None-then-same e3593a6cd57411503626284c9e54408dd3faaffe
 M 100644 inline None-then-same/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 11
 # 1 "None"
@@ -314,6 +406,8 @@ M 100644 inline None-then-same/unseen
 data 11
 d work/tmp
 
+# case p-a.c-then-called-none ef7cb2b3d3492b21b481a24ada20fb1c36cb2177
+M 100644 3fd602842a7d20cd79fd3f902aab614e447ddd77 p-a.c-then-called-none/stderr
 M 100644 inline p-a.c-then-called-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 11
 # 1 "None"
@@ -322,14 +416,12 @@ M 100644 inline p-a.c-then-called-none/exit
 data 2
 1
 
-M 100644 inline p-a.c-then-called-none/stderr
-data 107
-facts_inert: the second run preprocessed None, the first run p/a.c: the compile command is not this unit's
-
 M 100644 inline p-a.c-then-called-none/unseen
 data 11
 d work/tmp
 
+# case p-a.c-then-empty d35ad1ae629faebcd1a117c3b4f8cf01051b1c89
+M 100644 3fd602842a7d20cd79fd3f902aab614e447ddd77 p-a.c-then-empty/stderr
 M 100644 inline p-a.c-then-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 0
 
@@ -337,14 +429,11 @@ M 100644 inline p-a.c-then-empty/exit
 data 2
 1
 
-M 100644 inline p-a.c-then-empty/stderr
-data 107
-facts_inert: the second run preprocessed None, the first run p/a.c: the compile command is not this unit's
-
 M 100644 inline p-a.c-then-empty/unseen
 data 11
 d work/tmp
 
+# case p-a.c-then-no-name 7b45ba5b16f22db497ea3e2e35382bbe64b2c452
 M 100644 inline p-a.c-then-no-name/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 7
 # 1 ""
@@ -361,6 +450,8 @@ M 100644 inline p-a.c-then-no-name/unseen
 data 11
 d work/tmp
 
+# case p-a.c-then-none 859c5b5a03f996fdb3df5e555162b1e23bc2ba34
+M 100644 3fd602842a7d20cd79fd3f902aab614e447ddd77 p-a.c-then-none/stderr
 M 100644 inline p-a.c-then-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 7
 int x;
@@ -369,14 +460,11 @@ M 100644 inline p-a.c-then-none/exit
 data 2
 1
 
-M 100644 inline p-a.c-then-none/stderr
-data 107
-facts_inert: the second run preprocessed None, the first run p/a.c: the compile command is not this unit's
-
 M 100644 inline p-a.c-then-none/unseen
 data 11
 d work/tmp
 
+# case p-a.c-then-other 94179e4a485ffa895a5b8bde6e74facc5a6d6338
 M 100644 inline p-a.c-then-other/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 13
 
@@ -394,6 +482,7 @@ M 100644 inline p-a.c-then-other/unseen
 data 11
 d work/tmp
 
+# case p-a.c-then-same 13aa2ae90b4af22f63d08333aee261abab043f38
 M 100644 inline p-a.c-then-same/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
 data 12
 # 1 "p/a.c"
@@ -407,3 +496,4 @@ data 11
 d work/tmp
 
 done
+# end scan/written-facts_inert.cases

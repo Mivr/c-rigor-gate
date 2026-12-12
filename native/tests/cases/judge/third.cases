@@ -1,20 +1,23 @@
 feature done
-commit refs/heads/before
-committer cases <cases@localhost> 0 +0000
-data 0
-M 100644 inline third-party-bad-label/case/facts/000.json
-data 305
-{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline third-party-bad-label/case/facts/001.json
+# cases judge/third.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
 data 346
 {"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline third-party-bad-label/case/facts/002.json
-data 318
-{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline third-party-bad-label/case/manifest.json
+blob
+data 110
+"$BIN/rigor" judge semantic-suppressions --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+blob
 data 138
 {"gate": "semantic-suppressions", "inputs": {"facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
-M 100644 inline third-party-bad-label/case/policy/policy.toml
+blob
+data 305
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+blob
+data 318
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+blob
 data 182
 [global]
 deny = ["kill", "setjmp", "longjmp"]
@@ -25,6 +28,16 @@ exports = ["core_add"]
 [module."//core:core_test"]
 allow = []
 
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+# case third-party-bad-label 5095aeaa1dbf901e925f71622586f4a888503ba5
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-bad-label/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-bad-label/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-bad-label/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-bad-label/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-bad-label/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-bad-label/run
 M 100644 inline third-party-bad-label/case/third_party/ALLOWED_LABELS
 data 24
 gate//third_party/LV:lv
@@ -50,13 +63,16 @@ M 100644 inline third-party-bad-label/case/third_party/lvgl/REGISTRATION_CALLS
 data 20
 lv_obj_add_event_cb
 
-M 100644 inline third-party-bad-label/run
-data 110
-"$BIN/rigor" judge semantic-suppressions --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
-
 M 100644 inline third-party-bad-label/work/out.json
 data 5
 stale
+# case third-party-bad-prefix 7a5f8cdf811bdb27f26dc8b3ea5b987a018d5a50
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-bad-prefix/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-bad-prefix/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-bad-prefix/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-bad-prefix/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-bad-prefix/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-bad-prefix/run
 M 100644 inline third-party-bad-prefix/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -69,6 +85,28 @@ M 100644 inline third-party-bad-prefix/case/third_party/RESERVED_PREFIXES
 data 3
 lv
 
+M 100644 inline third-party-bad-prefix/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-bad-prefix/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-bad-prefix/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-bad-prefix/work/out.json
+data 5
+stale
+# case third-party-blank-line 153d3c98e3c2b62ea5c2db87481a6439209bc559
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-blank-line/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-blank-line/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-blank-line/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-blank-line/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-blank-line/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-blank-line/run
 M 100644 inline third-party-blank-line/case/third_party/ALLOWED_LABELS
 data 1
 
@@ -82,6 +120,28 @@ data 8
 lv_
 LV_
 
+M 100644 inline third-party-blank-line/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-blank-line/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-blank-line/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-blank-line/work/out.json
+data 5
+stale
+# case third-party-duplicate d1630df542f63c8a7055ededf258241671ec8aa7
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-duplicate/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-duplicate/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-duplicate/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-duplicate/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-duplicate/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-duplicate/run
 M 100644 inline third-party-duplicate/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -95,6 +155,28 @@ data 8
 lv_
 lv_
 
+M 100644 inline third-party-duplicate/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-duplicate/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-duplicate/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-duplicate/work/out.json
+data 5
+stale
+# case third-party-empty 4957c270484a56f44d7a68fdf0b09d355b2862fd
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-empty/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-empty/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-empty/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-empty/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-empty/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-empty/run
 M 100644 inline third-party-empty/case/third_party/ALLOWED_LABELS
 data 0
 
@@ -107,6 +189,28 @@ data 8
 lv_
 LV_
 
+M 100644 inline third-party-empty/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-empty/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-empty/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-empty/work/out.json
+data 5
+stale
+# case third-party-lifetime-bad b678ab69c6e8780940624606da50a6e98d1ec71f
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-lifetime-bad/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-lifetime-bad/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-lifetime-bad/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-lifetime-bad/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-lifetime-bad/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-lifetime-bad/run
 M 100644 inline third-party-lifetime-bad/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -132,6 +236,16 @@ M 100644 inline third-party-lifetime-bad/case/third_party/lvgl/REGISTRATION_CALL
 data 20
 lv_obj_add_event_cb
 
+M 100644 inline third-party-lifetime-bad/work/out.json
+data 5
+stale
+# case third-party-lifetime-empty 2045ea8b61c77e892be30dc448329e0a89923068
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-lifetime-empty/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-lifetime-empty/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-lifetime-empty/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-lifetime-empty/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-lifetime-empty/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-lifetime-empty/run
 M 100644 inline third-party-lifetime-empty/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -156,6 +270,16 @@ M 100644 inline third-party-lifetime-empty/case/third_party/lvgl/REGISTRATION_CA
 data 20
 lv_obj_add_event_cb
 
+M 100644 inline third-party-lifetime-empty/work/out.json
+data 5
+stale
+# case third-party-lifetime-half dbf66e6eebfcdc0f26f4ebc65f0f1f23b618df75
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-lifetime-half/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-lifetime-half/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-lifetime-half/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-lifetime-half/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-lifetime-half/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-lifetime-half/run
 M 100644 inline third-party-lifetime-half/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -177,6 +301,15 @@ M 100644 inline third-party-lifetime-half/case/third_party/lvgl/REGISTRATION_CAL
 data 20
 lv_obj_add_event_cb
 
+M 100644 inline third-party-lifetime-half/work/out.json
+data 5
+stale
+# case third-party-missing aa4bac355d52fb5bf1d02d2ae76d2a14f5399763
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-missing/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-missing/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-missing/case/facts/002.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-missing/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-missing/run
 M 100644 inline third-party-missing/case/manifest.json
 data 134
 {"gate": "semantic-suppressions", "inputs": {"facts": "facts", "policy": "policy/policy.toml", "third_party": "nowhere"}, "schema": 1}
@@ -193,6 +326,28 @@ data 8
 lv_
 LV_
 
+M 100644 inline third-party-missing/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-missing/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-missing/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-missing/work/out.json
+data 5
+stale
+# case third-party-no-allowed 0d59be10c734f0f584ccc463bdc4ffcb8b08323b
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-no-allowed/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-no-allowed/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-no-allowed/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-no-allowed/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-no-allowed/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-no-allowed/run
 M 100644 inline third-party-no-allowed/case/third_party/ALLOWED_TEST_LABELS
 data 28
 gate//third_party/peer:peer
@@ -202,6 +357,28 @@ data 8
 lv_
 LV_
 
+M 100644 inline third-party-no-allowed/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-no-allowed/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-no-allowed/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-no-allowed/work/out.json
+data 5
+stale
+# case third-party-no-newline f8ed919ac46c7eeb21e717660fb3891615d2ab29
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-no-newline/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-no-newline/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-no-newline/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-no-newline/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-no-newline/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-no-newline/run
 M 100644 inline third-party-no-newline/case/third_party/ALLOWED_LABELS
 data 27
 gate//third_party/lvgl:lvgl
@@ -214,6 +391,28 @@ data 8
 lv_
 LV_
 
+M 100644 inline third-party-no-newline/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-no-newline/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-no-newline/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-no-newline/work/out.json
+data 5
+stale
+# case third-party-not-utf8 fab6bb5d2dd8a158ff0bd5b0ef1276dffb13a56b
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-not-utf8/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-not-utf8/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-not-utf8/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-not-utf8/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-not-utf8/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-not-utf8/run
 M 100644 inline third-party-not-utf8/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -226,6 +425,28 @@ M 100644 inline third-party-not-utf8/case/third_party/RESERVED_PREFIXES
 data 2
 ÿ
 
+M 100644 inline third-party-not-utf8/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-not-utf8/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-not-utf8/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-not-utf8/work/out.json
+data 5
+stale
+# case third-party-prefixes-directory 75bc8bc29a83cb245a2421412bf735c0c53dbeab
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-prefixes-directory/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-prefixes-directory/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-prefixes-directory/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-prefixes-directory/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-prefixes-directory/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-prefixes-directory/run
 M 100644 inline third-party-prefixes-directory/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -237,6 +458,28 @@ gate//third_party/peer:peer
 M 100644 inline third-party-prefixes-directory/case/third_party/RESERVED_PREFIXES/x
 data 0
 
+M 100644 inline third-party-prefixes-directory/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-prefixes-directory/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-prefixes-directory/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-prefixes-directory/work/out.json
+data 5
+stale
+# case third-party-registration-empty 871b6e589ad3176b6dafec203b4c7b55c6e252d5
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-registration-empty/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-registration-empty/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-registration-empty/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-registration-empty/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-registration-empty/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-registration-empty/run
 M 100644 inline third-party-registration-empty/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -261,6 +504,16 @@ lv_obj_t
 M 100644 inline third-party-registration-empty/case/third_party/lvgl/REGISTRATION_CALLS
 data 0
 
+M 100644 inline third-party-registration-empty/work/out.json
+data 5
+stale
+# case third-party-shared 42dd785b093a102d562b4e9da4b0589e57d74ec5
+M 100644 7fe9c5a5b580a0d52770ce70c39327d70b2996ab third-party-shared/case/facts/000.json
+M 100644 4c5cf4730b981000f53ea1ca4f0320838584d9e6 third-party-shared/case/facts/001.json
+M 100644 841ed01c865523f6261727c5ec3a6658c145f4de third-party-shared/case/facts/002.json
+M 100644 635fa6a540587718240df0a048ed23538827d460 third-party-shared/case/manifest.json
+M 100644 e20d372f9c5dcdd4d4b7a709421ac38041954f76 third-party-shared/case/policy/policy.toml
+M 100644 5ea714aa46ba2766e180a2ebbd8e1687af64ec28 third-party-shared/run
 M 100644 inline third-party-shared/case/third_party/ALLOWED_LABELS
 data 28
 gate//third_party/lvgl:lvgl
@@ -274,89 +527,26 @@ data 8
 lv_
 LV_
 
-C "third-party-bad-label/case/facts" third-party-bad-prefix/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-bad-prefix/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-bad-prefix/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-bad-prefix/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-bad-prefix/run
-C "third-party-bad-label/work" third-party-bad-prefix/work
-C "third-party-bad-label/case/facts" third-party-blank-line/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-blank-line/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-blank-line/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-blank-line/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-blank-line/run
-C "third-party-bad-label/work" third-party-blank-line/work
-C "third-party-bad-label/case/facts" third-party-duplicate/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-duplicate/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-duplicate/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-duplicate/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-duplicate/run
-C "third-party-bad-label/work" third-party-duplicate/work
-C "third-party-bad-label/case/facts" third-party-empty/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-empty/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-empty/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-empty/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-empty/run
-C "third-party-bad-label/work" third-party-empty/work
-C "third-party-bad-label/case/facts" third-party-lifetime-bad/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-lifetime-bad/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-lifetime-bad/case/policy
-C "third-party-bad-label/run" third-party-lifetime-bad/run
-C "third-party-bad-label/work" third-party-lifetime-bad/work
-C "third-party-bad-label/case/facts" third-party-lifetime-empty/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-lifetime-empty/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-lifetime-empty/case/policy
-C "third-party-bad-label/run" third-party-lifetime-empty/run
-C "third-party-bad-label/work" third-party-lifetime-empty/work
-C "third-party-bad-label/case/facts" third-party-lifetime-half/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-lifetime-half/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-lifetime-half/case/policy
-C "third-party-bad-label/run" third-party-lifetime-half/run
-C "third-party-bad-label/work" third-party-lifetime-half/work
-C "third-party-bad-label/case/facts" third-party-missing/case/facts
-C "third-party-bad-label/case/policy" third-party-missing/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-missing/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-missing/run
-C "third-party-bad-label/work" third-party-missing/work
-C "third-party-bad-label/case/facts" third-party-no-allowed/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-no-allowed/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-no-allowed/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-no-allowed/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-no-allowed/run
-C "third-party-bad-label/work" third-party-no-allowed/work
-C "third-party-bad-label/case/facts" third-party-no-newline/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-no-newline/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-no-newline/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-no-newline/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-no-newline/run
-C "third-party-bad-label/work" third-party-no-newline/work
-C "third-party-bad-label/case/facts" third-party-not-utf8/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-not-utf8/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-not-utf8/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-not-utf8/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-not-utf8/run
-C "third-party-bad-label/work" third-party-not-utf8/work
-C "third-party-bad-label/case/facts" third-party-prefixes-directory/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-prefixes-directory/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-prefixes-directory/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-prefixes-directory/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-prefixes-directory/run
-C "third-party-bad-label/work" third-party-prefixes-directory/work
-C "third-party-bad-label/case/facts" third-party-registration-empty/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-registration-empty/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-registration-empty/case/policy
-C "third-party-bad-label/run" third-party-registration-empty/run
-C "third-party-bad-label/work" third-party-registration-empty/work
-C "third-party-bad-label/case/facts" third-party-shared/case/facts
-C "third-party-bad-label/case/manifest.json" third-party-shared/case/manifest.json
-C "third-party-bad-label/case/policy" third-party-shared/case/policy
-C "third-party-bad-label/case/third_party/lvgl" third-party-shared/case/third_party/lvgl
-C "third-party-bad-label/run" third-party-shared/run
-C "third-party-bad-label/work" third-party-shared/work
+M 100644 inline third-party-shared/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline third-party-shared/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline third-party-shared/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline third-party-shared/work/out.json
+data 5
+stale
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case third-party-bad-label b9fc61b51811e3761bacd0783464889a4aa477bc
 M 100644 inline third-party-bad-label/exit
 data 2
 2
@@ -369,6 +559,7 @@ M 100644 inline third-party-bad-label/work/out.json
 data 225
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/ALLOWED_LABELS: not a valid label: 'gate//third_party/LV:lv'"},"status":"FAIL"}
 
+# case third-party-bad-prefix a544d5583fc4282ab118a23f9c66ca6b703a3276
 M 100644 inline third-party-bad-prefix/exit
 data 2
 2
@@ -381,6 +572,7 @@ M 100644 inline third-party-bad-prefix/work/out.json
 data 208
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/RESERVED_PREFIXES: not a valid prefix: 'lv'"},"status":"FAIL"}
 
+# case third-party-blank-line 145a8288265371d42fdad05209d83458b4289100
 M 100644 inline third-party-blank-line/exit
 data 2
 2
@@ -393,6 +585,7 @@ M 100644 inline third-party-blank-line/work/out.json
 data 202
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/ALLOWED_LABELS: not a valid label: ''"},"status":"FAIL"}
 
+# case third-party-duplicate 629661744d2112c8a77e15f523db7bdd865e17fb
 M 100644 inline third-party-duplicate/exit
 data 2
 2
@@ -405,6 +598,7 @@ M 100644 inline third-party-duplicate/work/out.json
 data 199
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/RESERVED_PREFIXES: duplicate entry"},"status":"FAIL"}
 
+# case third-party-empty 52207ddf2c4c5f4543bd4bb353def5f7d3ce92f0
 M 100644 inline third-party-empty/exit
 data 2
 0
@@ -417,6 +611,7 @@ M 100644 inline third-party-empty/work/out.json
 data 98
 {"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
 
+# case third-party-lifetime-bad 95427b8075041ef14344d78eb20eb60386b00473
 M 100644 inline third-party-lifetime-bad/exit
 data 2
 2
@@ -429,6 +624,7 @@ M 100644 inline third-party-lifetime-bad/work/out.json
 data 221
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/lvgl/LIFETIME_EXPORTS: not a valid function name: 'lv-x'"},"status":"FAIL"}
 
+# case third-party-lifetime-empty a0a1cb0331807ba07cac748854a50061d96b5f52
 M 100644 inline third-party-lifetime-empty/exit
 data 2
 2
@@ -441,6 +637,7 @@ M 100644 inline third-party-lifetime-empty/work/out.json
 data 203
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/lvgl: a lifetime list may not be empty"},"status":"FAIL"}
 
+# case third-party-lifetime-half 23f251b421a8a2a206aef357e3d5e2d55e6a44f2
 M 100644 inline third-party-lifetime-half/exit
 data 2
 2
@@ -453,6 +650,7 @@ M 100644 inline third-party-lifetime-half/work/out.json
 data 218
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/lvgl: LIFETIME_EXPORTS and LIFETIME_TYPES go together"},"status":"FAIL"}
 
+# case third-party-missing 1f2af9d9387d50c9854bae902b7e60feec3438fd
 M 100644 inline third-party-missing/exit
 data 2
 2
@@ -465,6 +663,7 @@ M 100644 inline third-party-missing/work/out.json
 data 193
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: third-party directory not found: @CASE@/nowhere"},"status":"FAIL"}
 
+# case third-party-no-allowed 4d344f704b762baa230e1f217bf14efad167509b
 M 100644 inline third-party-no-allowed/exit
 data 2
 2
@@ -477,6 +676,7 @@ M 100644 inline third-party-no-allowed/work/out.json
 data 199
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/ALLOWED_LABELS: not a regular file"},"status":"FAIL"}
 
+# case third-party-no-newline dfc73a4df5c5e7b44b1d2634c403793589ec279b
 M 100644 inline third-party-no-newline/exit
 data 2
 2
@@ -489,6 +689,7 @@ M 100644 inline third-party-no-newline/work/out.json
 data 202
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/ALLOWED_LABELS: missing final newline"},"status":"FAIL"}
 
+# case third-party-not-utf8 91ebdc7214c7731ec38d393aec8f766b5fd56c72
 M 100644 inline third-party-not-utf8/exit
 data 2
 2
@@ -501,6 +702,7 @@ M 100644 inline third-party-not-utf8/work/out.json
 data 193
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/RESERVED_PREFIXES: not UTF-8"},"status":"FAIL"}
 
+# case third-party-prefixes-directory 245cc1126a1ea89f7bfe8a0ab05a5e1d7230cd15
 M 100644 inline third-party-prefixes-directory/exit
 data 2
 2
@@ -513,6 +715,7 @@ M 100644 inline third-party-prefixes-directory/work/out.json
 data 202
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/RESERVED_PREFIXES: not a regular file"},"status":"FAIL"}
 
+# case third-party-registration-empty 405d2fe1d05de0be1588cb18eab883e4abba0c3f
 M 100644 inline third-party-registration-empty/exit
 data 2
 2
@@ -525,6 +728,7 @@ M 100644 inline third-party-registration-empty/work/out.json
 data 226
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/third_party/lvgl/REGISTRATION_CALLS: a registration list may not be empty"},"status":"FAIL"}
 
+# case third-party-shared 04163714174dc45f23de1f81394df1feaffc62d2
 M 100644 inline third-party-shared/exit
 data 2
 2
@@ -538,3 +742,4 @@ data 232
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: ALLOWED_LABELS and ALLOWED_TEST_LABELS share an entry: ['gate//third_party/lvgl:lvgl']"},"status":"FAIL"}
 
 done
+# end judge/third.cases

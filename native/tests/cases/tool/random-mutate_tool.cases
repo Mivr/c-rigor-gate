@@ -1,18 +1,168 @@
 feature done
+# cases tool/random-mutate_tool.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 109
+UnicodeEncodeError: 'latin-1' codec can't encode character '\u0436' in position 3: ordinal not in range(256)
+
+blob
+data 127
+#!/bin/sh
+if grep -q BAD "$2"; then printf '\033[1m%s:1:\033[0m error: bad\n' "$2" >&2; cat noise >&2; exit 2; fi
+cp "$2" "$4"
+
+blob
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'm1'
+
+blob
+data 274
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json --strict -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 146
+{"runs":{"x":{"rc":-1,"results":"","timed_out":false},"y":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
+
+blob
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
+
+blob
+data 275
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json --lenient -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 268
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out ./m//f.c --obj f.o --info f.json -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 337
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
+blob
+data 212
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" collect --manifest manifest --out o.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 171
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "compile": 1, "line": 4}]}
+blob
+data 277
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out ./m//f.c --obj f.o --info f.json --strict -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 204
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun --out o.json -- ./ld bin
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 127
+#!/bin/sh
+if grep -q BAD "$2"; then printf '\033[1m%s:1:\033[0m error: bad\n' "$2" >&2; cat noise >&2; exit 1; fi
+cp "$2" "$4"
+
+blob
+data 156
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "compile": 1, "line": 4}]}
+blob
+data 263
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 76
+#!/bin/sh
+for a in "$@"; do last=$a; done
+cp "$1" "$last"; chmod +x "$last"
+
+blob
+data 273
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json --lenient -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 265
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 272
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json --strict -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case 1014 cef6ae6b103007716b3b70ea9c6e40457ec7757d
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1014/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1014/run
 M 100755 inline 1014/case/bin
 data 33
 #!/bin/sh
 cp results "$4"
 exit 1
-
-M 100755 inline 1014/case/ld
-data 76
-#!/bin/sh
-for a in "$@"; do last=$a; done
-cp "$1" "$last"; chmod +x "$last"
 
 M 100644 inline 1014/case/m
 data 0
@@ -26,22 +176,9 @@ data 87
 {"asserts":5}
 {"i":"a","ass0x1ts":99999999999999ÿ9999999,"reason":"9"}
 NaN
-M 100644 inline 1014/run
-data 204
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun --out o.json -- ./ld bin
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
-M 100755 inline 1029/case/cc
-data 127
-#!/bin/sh
-if grep -q BAD "$2"; then printf '\033[1m%s:1:\033[0m error: bad\n' "$2" >&2; cat noise >&2; exit 2; fi
-cp "$2" "$4"
-
+# case 1029 96209d47b7aa56f9ed274f24f3f13ff7beb0eef4
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 1029/case/cc
+M 100644 f4763a3acd786ce110b5df96672e3866cd69af75 1029/run
 M 100644 inline 1029/case/f.c
 data 39
  (   ;{;}b{}{;é +} +b+)a{aa}(a(é
@@ -99,17 +236,8 @@ méc:0[c0;/
 M 100644 inline 1029/case/spec.json
 data 66
 {"begin": 8, "end": 13, "original": "}b{}{", "replacement": "BAD"}
-M 100644 inline 1029/run
-data 265
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 1057 ecdf47756865dd5c48652bfddee13a719a285009
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1057/case/ld
 M 100755 inline 1057/case/bin
 data 33
 #!/bin/sh
@@ -135,15 +263,15 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1072 6c11392e6ef78b010a3d5dd65f8ddd02db145a69
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 1072/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 1072/run
 M 100644 inline 1072/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
 M 100644 inline 1072/case/g1.json
 data 26
 {"runs": {"t": {"rc": 2}}}
-M 100644 inline 1072/case/gen.json
-data 171
-{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "compile": 1, "line": 4}]}
 M 100644 inline 1072/case/info.json
 data 29
 {"status": "ok", "hash": "h"}
@@ -156,16 +284,9 @@ data 185
 M 100644 inline 1072/case/run.json
 data 9
 {"rc": 0}
-M 100644 inline 1072/run
-data 212
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" collect --manifest manifest --out o.json
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 1126 1043559d87b681c5a12265980c620e65e9d34403
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 1126/case/cc
+M 100644 f4763a3acd786ce110b5df96672e3866cd69af75 1126/run
 M 100644 inline 1126/case/f.c
 data 4
 )a{{
@@ -219,6 +340,9 @@ fm:c fm:f.ÿém
 M 100644 inline 1126/case/spec.json
 data 60
 {"begin": 4, "end": 0, "original": "", "replacement": "BAD"}
+# case 1165 5d7793071763f3436b20b7e9f22b9a385ecc9def
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1165/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1165/run
 M 100755 inline 1165/case/bin
 data 34
 #!/bin/sh
@@ -234,6 +358,9 @@ data 211
 M 100644 inline 1165/case/results
 data 68
 1eÃ999{"a":1,"a":2}{"Ã©":"â€¨"}{"id":"a","9serts":true,"reason":"1"}
+# case 1175 242b4ca53c51b9087af0d4ffc181fd46eeee8de0
+M 100644 a078c6cfc3e1b8a737ddc100bc2f968454649411 1175/case/manifest
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 1175/run
 M 100644 inline 1175/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -249,12 +376,11 @@ data 29
 M 100644 inline 1175/case/low.json
 data 49
 {"status": "unviable", "hash": "", "detail": "d"}
-M 100644 inline 1175/case/manifest
-data 337
-{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
 M 100644 inline 1175/case/run.json
 data 9
 {"rc": 0}
+# case 1207 cd51d2d068ff642d73c0fee7514875a3ed3fe33a
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1207/case/ld
 M 100755 inline 1207/case/bin
 data 33
 #!/bin/sh
@@ -280,6 +406,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1210 a8b4c2d69054db9330e3d4b9ea213ed3076314a3
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1210/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1210/run
 M 100755 inline 1210/case/bin
 data 34
 #!/bin/sh
@@ -299,12 +428,9 @@ data 78
 1e9
 
  
-M 100755 inline 1317/case/cc
-data 127
-#!/bin/sh
-if grep -q BAD "$2"; then printf '\033[1m%s:1:\033[0m error: bad\n' "$2" >&2; cat noise >&2; exit 1; fi
-cp "$2" "$4"
-
+# case 1317 d1c150d4175eab0db86cf8027c51a43f132b5912
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 1317/case/cc
+M 100644 f4cc18aa149a2269b7b8b6a9f9f537a71d9bf952 1317/run
 M 100644 inline 1317/case/f.c
 data 20
 b(
@@ -358,17 +484,9 @@ f
 M 100644 inline 1317/case/spec.json
 data 60
 {"begin": 4, "end": 4, "original": "", "replacement": "BAD"}
-M 100644 inline 1317/run
-data 272
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json --strict -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 1467 01847f6954d1ebe84d80ba7f5ac65e35e956c985
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 1467/case/cc
+M 100644 f4763a3acd786ce110b5df96672e3866cd69af75 1467/run
 M 100644 inline 1467/case/f.c
 data 23
 aaa}}}a}bé)b(é)a+}a+)b(
@@ -381,6 +499,9 @@ data 50
 M 100644 inline 1467/case/spec.json
 data 63
 {"begin": true, "end": 15, "original": ")", "replacement": "x"}
+# case 149 bcee8f3f70dd55823c8a27c3fa086bc57bb7fa48
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 149/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 149/run
 M 100755 inline 149/case/bin
 data 33
 #!/bin/sh
@@ -396,6 +517,9 @@ data 160
 M 100644 inline 149/case/results
 data 2
 ":
+# case 1497 1464f011b3c3613b8f38ee14b91f75f14359e07a
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1497/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1497/run
 M 100755 inline 1497/case/bin
 data 33
 #!/bin/sh
@@ -411,6 +535,8 @@ data 258
 M 100644 inline 1497/case/results
 data 9
 ï»\u00e9}
+# case 1521 2eaf677539361d58364569b17158b5e2c06fb9a2
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1521/case/ld
 M 100755 inline 1521/case/bin
 data 33
 #!/bin/sh
@@ -437,6 +563,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1529 de8686d1e96fd3fa609b97a314f8d0a0baa0b037
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 1529/case/cc
+M 100644 f198fbf1b256527cbab99888d746084729826051 1529/run
 M 100644 inline 1529/case/f.c
 data 7
  (}+;{é
@@ -495,17 +624,9 @@ mé[m[:c;.éf:/01[m[f:
 M 100644 inline 1529/case/spec.json
 data 60
 {"begin": 8, "end": 0, "original": "", "replacement": "BAD"}
-M 100644 inline 1529/run
-data 273
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json --lenient -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 158 dd8ea9a1d30afacd20539c72d0589e8923b0f751
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 158/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 158/run
 M 100755 inline 158/case/bin
 data 33
 #!/bin/sh
@@ -522,6 +643,8 @@ M 100644 inline 158/case/results
 data 8
 n
 thin9g
+# case 1647 c4650416a5a0c6448bf348b94762a5e32b3d68d9
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 1647/run
 M 100644 inline 1647/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -543,6 +666,8 @@ data 319
 M 100644 inline 1647/case/run.json
 data 9
 {"rc": 0}
+# case 1676 814f59b1dc4701404d2dd0e251c700eab217ebac
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1676/case/ld
 M 100755 inline 1676/case/bin
 data 33
 #!/bin/sh
@@ -568,6 +693,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1702 9e046dfb59f5a0c5bc54fad0ac3a1569b71d042c
+M 100644 a078c6cfc3e1b8a737ddc100bc2f968454649411 1702/case/manifest
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 1702/run
 M 100644 inline 1702/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -586,6 +714,8 @@ data 49
 M 100644 inline 1702/case/run.json
 data 9
 {"rc": 0}
+# case 1703 46162531acb59747669ffc00629cf46f59323131
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 1703/run
 M 100644 inline 1703/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -607,6 +737,9 @@ data 317
 M 100644 inline 1703/case/run.json
 data 9
 {"rc": 0}
+# case 171 01d802411828e7bba3b0c0936372bda8f556bcd5
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 171/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 171/run
 M 100644 inline 171/case/g0.json
 data 2
 {}
@@ -625,6 +758,9 @@ data 216
 M 100644 inline 171/case/run.json
 data 9
 {"rc": 0}
+# case 1751 b69a5459ffc2c5c18fab89718167c31589949e0f
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1751/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1751/run
 M 100755 inline 1751/case/bin
 data 33
 #!/bin/sh
@@ -642,6 +778,8 @@ data 71
 1
 nothing
 {"id":"a","asserts":1,"reason":"\u066:\ud800 \ud83d\ude00 3"}
+# case 180 6306b43541255670add574418a138746855dc0f0
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 180/case/ld
 M 100755 inline 180/case/bin
 data 33
 #!/bin/sh
@@ -670,6 +808,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1805 8b9847d239f0b1cdfae4b192743a3330efe79390
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 1805/case/cc
+M 100644 1c2998e3326b88d21aa001eb9ca5cb475df6a463 1805/run
 M 100644 inline 1805/case/f.c
 data 36
 )
@@ -721,17 +862,9 @@ f.mé/
 M 100644 inline 1805/case/spec.json
 data 60
 {"begin": 6, "end": 6, "original": "", "replacement": "BAD"}
-M 100644 inline 1805/run
-data 274
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json --strict -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 1837 f480c1edfd42259a3519fa3565544cfbc59eb15d
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1837/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1837/run
 M 100755 inline 1837/case/bin
 data 33
 #!/bin/sh
@@ -748,6 +881,9 @@ M 100644 inline 1837/case/results
 data 40
 {"id":null,"asserts":
 5,ÿ"reason":5}[1,2
+# case 184 73eef93e6bef392dc03bbb5eabef565802f10e29
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 184/case/cc
+M 100644 d89a3287b6a7154201f19f88e37e01e964555e2e 184/run
 M 100644 inline 184/case/f.c
 data 0
 
@@ -757,17 +893,9 @@ data 5
 M 100644 inline 184/case/spec.json
 data 66
 {"begin": 0, "end": 5, "original": "", "replacement": "BAD\u0436"}
-M 100644 inline 184/run
-data 263
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 1921 96630c6403ba27887c32352a0f3425089036b603
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1921/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1921/run
 M 100755 inline 1921/case/bin
 data 33
 #!/bin/sh
@@ -787,6 +915,9 @@ data 152
 {"id":"a","asserts":1,"reason":"1 of 2 checks failed; first:x"}
 {"id":nullÃ,"asserts":5,"reason":5}
 {"a":1,"a":2}
+# case 1955 606965cdb9253c4ce529a5c58de21631e996c348
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1955/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1955/run
 M 100755 inline 1955/case/bin
 data 33
 #!/bin/sh
@@ -802,6 +933,9 @@ data 119
 M 100644 inline 1955/case/results
 data 82
 [1,2{"asserts":5}ï»¿{}{"id"9"a","asserts":1,"reason":"\u0661 \ud89 \ud83}ude00 3"}
+# case 1958 49ddf919b68367f50e7adcf281c8f88f04da63bd
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 1958/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 1958/run
 M 100755 inline 1958/case/bin
 data 33
 #!/bin/sh
@@ -820,6 +954,9 @@ nothing
 -
 finity
 {"Ã©":"â€¨"}
+# case 1993 0b5917b1fd0227e64659a4721aef57d3390ca80b
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 1993/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 1993/run
 M 100644 inline 1993/case/g0.json
 data 26
 {"runs": {"u": {"rc": 1}}}
@@ -838,6 +975,9 @@ data 335
 M 100644 inline 1993/case/run.json
 data 9
 {"rc": 0}
+# case 2010 7e7a9c6cd8141f418b474bdfca3164be5e403133
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2010/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2010/run
 M 100755 inline 2010/case/bin
 data 33
 #!/bin/sh
@@ -854,6 +994,9 @@ M 100644 inline 2010/case/results
 data 6
 1e
 999
+# case 2025 bd082b598f0cb373795d7a26c40f0008d967f8a6
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2025/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2025/run
 M 100755 inline 2025/case/bin
 data 33
 #!/bin/sh
@@ -872,6 +1015,9 @@ data 95
 {"b":1.0,"a":1e-7,"c":0.1}
 {"id":"a","asserts":-99999999999999999999999,"reason":"9"}
 [1,2
+# case 2051 f9910b23f1d392b0f76ab35b1b2f563b99021e7b
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2051/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2051/run
 M 100755 inline 2051/case/bin
 data 33
 #!/bin/sh
@@ -887,6 +1033,9 @@ data 119
 M 100644 inline 2051/case/results
 data 13
 ï"¿,{\u00e9\1
+# case 2157 6540e39aae80f9ad3321c8aca38d9f99dc7dd868
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 2157/case/cc
+M 100644 1c2998e3326b88d21aa001eb9ca5cb475df6a463 2157/run
 M 100644 inline 2157/case/f.c
 data 24
 éé{ b 
@@ -945,6 +1094,9 @@ m[;[fm
 M 100644 inline 2157/case/spec.json
 data 63
 {"begin": 21, "end": 22, "original": "+", "replacement": "BAD"}
+# case 2165 b9b56ec421fb0aa73c93c57cd0db4a4935810643
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 2165/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 2165/run
 M 100644 inline 2165/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -963,6 +1115,8 @@ data 322
 M 100644 inline 2165/case/run.json
 data 9
 {"rc": 0}
+# case 2186 cad7c68caffc992090f7f742f91f79fa43bfb015
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2186/case/ld
 M 100755 inline 2186/case/bin
 data 33
 #!/bin/sh
@@ -988,6 +1142,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2235 fa26f2448211acf63bb34ff32dff694825af498d
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 2235/case/cc
+M 100644 4d36870d169c49287af08356e1d03771e6292ccb 2235/run
 M 100644 inline 2235/case/f.c
 data 19
 (){b(a}é(a{é({  ); 
@@ -1003,17 +1160,9 @@ ffÿ0.ÿ:/
 M 100644 inline 2235/case/spec.json
 data 66
 {"begin": 7, "end": 8, "original": "\u00e9", "replacement": "BAD"}
-M 100644 inline 2235/run
-data 275
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json --lenient -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 227 67567e31fa650be28680a948d44661efd952becd
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 227/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 227/run
 M 100644 inline 227/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -1032,6 +1181,9 @@ data 315
 M 100644 inline 227/case/run.json
 data 9
 {"rc": 0}
+# case 2288 e8e6bbc6856a69ec34959533387e74d15adb59eb
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 2288/case/cc
+M 100644 f198fbf1b256527cbab99888d746084729826051 2288/run
 M 100644 inline 2288/case/f.c
 data 4
 ({é+
@@ -1041,6 +1193,9 @@ data 5
 M 100644 inline 2288/case/spec.json
 data 60
 {"begin": 2, "end": 2, "original": "", "replacement": "BAD"}
+# case 2293 48c5f30e9afbcdf936a6d1d5fb697ccc04e917f2
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 2293/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 2293/run
 M 100644 inline 2293/case/g0.json
 data 2
 {}
@@ -1059,6 +1214,9 @@ data 318
 M 100644 inline 2293/case/run.json
 data 9
 {"rc": 0}
+# case 2365 16d0460970590c8da33c373669cad3b06a245751
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2365/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2365/run
 M 100755 inline 2365/case/bin
 data 33
 #!/bin/sh
@@ -1079,6 +1237,9 @@ id":"a","asserts":7,"status":"pass","reason":""}
  
 1e99
 {"id":"a","asserts":1,"reason":" 1 of 2 checks failed; first: "}
+# case 2371 b0815b05109a8c4c313cd27f8d0625b3a6474e9b
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2371/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2371/run
 M 100755 inline 2371/case/bin
 data 34
 #!/bin/sh
@@ -1094,6 +1255,8 @@ data 110
 M 100644 inline 2371/case/results
 data 4
 [:,2
+# case 2379 a647a813976baa37a279b3c7df820642dc84873b
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2379/case/ld
 M 100755 inline 2379/case/bin
 data 33
 #!/bin/sh
@@ -1122,6 +1285,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2386 deafd8c99766230ab36a35c15a4fc7ed16be799c
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 2386/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 2386/run
 M 100644 inline 2386/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -1140,6 +1306,9 @@ data 318
 M 100644 inline 2386/case/run.json
 data 9
 {"rc": 0}
+# case 2395 087cef3ba7f4f5aeb34a17d19355b38751c85848
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 2395/case/cc
+M 100644 f4763a3acd786ce110b5df96672e3866cd69af75 2395/run
 M 100644 inline 2395/case/f.c
 data 21
 }b{){a
@@ -1186,6 +1355,9 @@ c///ÿ:c1.0ÿ[
 M 100644 inline 2395/case/spec.json
 data 60
 {"begin": 5, "end": 5, "original": "", "replacement": "BAD"}
+# case 2437 8107fb5fbecc99dd3e4a4c49086ede7c40eeb854
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 2437/case/cc
+M 100644 1c2998e3326b88d21aa001eb9ca5cb475df6a463 2437/run
 M 100644 inline 2437/case/f.c
 data 30
 }{{{b}}{bé{aab;b+é
@@ -1233,6 +1405,8 @@ m.c.
 M 100644 inline 2437/case/spec.json
 data 60
 {"begin": 6, "end": 0, "original": "", "replacement": "BAD"}
+# case 246 a0cf7c56fec7fa761516dc931ef565d4688174f4
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 246/case/ld
 M 100755 inline 246/case/bin
 data 34
 #!/bin/sh
@@ -1259,6 +1433,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2478 93e79a49b6dddccf98679d09f0302165caf9599c
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2478/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2478/run
 M 100755 inline 2478/case/bin
 data 33
 #!/bin/sh
@@ -1274,6 +1451,9 @@ data 204
 M 100644 inline 2478/case/results
 data 1
 Ã
+# case 2516 5721a7ba5418d038d7f6fa9ab445128e3ac0f135
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 2516/case/cc
+M 100644 f4cc18aa149a2269b7b8b6a9f9f537a71d9bf952 2516/run
 M 100644 inline 2516/case/f.c
 data 17
 
@@ -1321,6 +1501,9 @@ fm [;m.;fÿ1
 M 100644 inline 2516/case/spec.json
 data 61
 {"begin": 15, "end": 0, "original": "", "replacement": "BAD"}
+# case 2630 a3f9e954ab1e377db728b7d3eb7b2dc4791c0f8c
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2630/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2630/run
 M 100755 inline 2630/case/bin
 data 33
 #!/bin/sh
@@ -1336,6 +1519,9 @@ data 115
 M 100644 inline 2630/case/results
 data 57
 {"id":"a","asserts":-99999999999999999999999,"reaon":"9"}
+# case 2672 0727e55ee575ec5fa3ed7b8fc723aa4893750ee4
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 2672/case/cc
+M 100644 d89a3287b6a7154201f19f88e37e01e964555e2e 2672/run
 M 100644 inline 2672/case/f.c
 data 26
 ){}
@@ -1394,6 +1580,8 @@ mf
 M 100644 inline 2672/case/spec.json
 data 68
 {"begin": 17, "end": 22, "original": "a\nba;", "replacement": "BAD"}
+# case 2709 4fede0cffea312855cfd7869417f725ee16dad1b
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2709/case/ld
 M 100755 inline 2709/case/bin
 data 34
 #!/bin/sh
@@ -1423,6 +1611,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2734 fd9f6092b5e0fc06e5059774a3de4e3433d281aa
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2734/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 2734/run
 M 100755 inline 2734/case/bin
 data 33
 #!/bin/sh
@@ -1440,6 +1631,8 @@ data 77
 -Infinity
 {"id":"a","asserts":1,"reason":"\u0661 \ud800 \udÃ83d\ude00 3"}
 "x"
+# case 2762 08f79b6bd2942a44fe4d8ac322bc3786b2a93d1f
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2762/case/ld
 M 100755 inline 2762/case/bin
 data 33
 #!/bin/sh
@@ -1465,6 +1658,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2812 2333b27ace8b33c589ad3ed84864b437420ecdca
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 2812/case/ld
 M 100755 inline 2812/case/bin
 data 33
 #!/bin/sh
@@ -1490,6 +1685,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2859 c4dfb54e8dfbc6142d7d630b659e8c527be713b2
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 2859/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 2859/run
 M 100644 inline 2859/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -1508,6 +1706,8 @@ data 335
 M 100644 inline 2859/case/run.json
 data 9
 {"rc": 0}
+# case 3096 b13fd96027e9592ac3b7aed09cd02c9ddc3e1e12
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3096/case/ld
 M 100755 inline 3096/case/bin
 data 33
 #!/bin/sh
@@ -1533,6 +1733,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3142 e658caf2a32f856f591f55578ddf2953e231c264
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 3142/case/cc
+M 100644 d89a3287b6a7154201f19f88e37e01e964555e2e 3142/run
 M 100644 inline 3142/case/f.c
 data 26
 +bab+)}a}) ){
@@ -1585,6 +1788,8 @@ f.
 M 100644 inline 3142/case/spec.json
 data 65
 {"begin": 0, "end": 5, "original": "+bab+", "replacement": "BAD"}
+# case 3242 8c2b598e68c77d94228e5c6cace9ebc986223cba
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3242/case/ld
 M 100755 inline 3242/case/bin
 data 33
 #!/bin/sh
@@ -1611,6 +1816,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3326 0674a0c6f64f6f8e11adb2e3e88784a6dc374b78
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 3326/case/cc
+M 100644 bbaa69d59341124bd6a3de0d179f4b1675b7ea24 3326/run
 M 100644 inline 3326/case/f.c
 data 27
 a}}é{}aa;{)(+éaé{
@@ -1652,17 +1860,9 @@ f c0f;f;c
 M 100644 inline 3326/case/spec.json
 data 62
 {"begin": 19, "end": 19, "original": "", "replacement": "BAD"}
-M 100644 inline 3326/run
-data 277
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out ./m//f.c --obj f.o --info f.json --strict -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 3372 aa27788da6e052257f1bdd8fb77355aa25998863
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3372/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 3372/run
 M 100755 inline 3372/case/bin
 data 34
 #!/bin/sh
@@ -1681,6 +1881,8 @@ data 25
 {"a":1,"a":2}
 1
 "x"
+# case 3396 cf1cbb8d9cec53435f9669e85d4bf4dc374bb3bd
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 3396/run
 M 100644 inline 3396/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -1702,6 +1904,9 @@ data 211
 M 100644 inline 3396/case/run.json
 data 9
 {"rc": 0}
+# case 3532 4b8bd1c46a3864eec525a1cb34c0d7e937cc9da3
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 3532/case/cc
+M 100644 6baf4d8e24fa301d3d66056b0b59db0c26f2a98b 3532/run
 M 100644 inline 3532/case/f.c
 data 38
 b(;
@@ -1756,17 +1961,8 @@ f.[ÿ0
 M 100644 inline 3532/case/spec.json
 data 108
 {"begin": 7, "end": null, "original": "ab+a;\u00e9+(}{;)\nabba\n\n}+ aa(}bb }}", "replacement": "BAD\u0436"}
-M 100644 inline 3532/run
-data 268
-mkdir "$WORK/tmp"
-mkdir -p m
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out ./m//f.c --obj f.o --info f.json -- ./cc
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 3601 241f8411e55b6ea1de3d35f114c86039795175ac
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3601/case/ld
 M 100755 inline 3601/case/bin
 data 34
 #!/bin/sh
@@ -1795,6 +1991,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3664 bf7c54f08455ac15d387a75eef30c4452a4184fe
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3664/case/ld
 M 100755 inline 3664/case/bin
 data 33
 #!/bin/sh
@@ -1821,6 +2019,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3671 2d9331137d6f2f3713dedaa37f58a0712b5ecd5c
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3671/case/ld
 M 100755 inline 3671/case/bin
 data 34
 #!/bin/sh
@@ -1846,6 +2046,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3733 c64fcaf04539a1b3f791adaf34343760c14d4858
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3733/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 3733/run
 M 100755 inline 3733/case/bin
 data 33
 #!/bin/sh
@@ -1865,6 +2068,9 @@ data 91
 ï»¿{}
 \]
 "x\u0}9
+# case 3746 4de8c1f18972946a88301f67931de50361b6403d
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3746/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 3746/run
 M 100755 inline 3746/case/bin
 data 33
 #!/bin/sh
@@ -1882,6 +2088,9 @@ data 32
  
 Ã©
 {"b":1.0,"a":1Ã7,"c":0.1}
+# case 3769 760ff34157abb4e4739d8b71cdf2114704f210e6
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 3769/case/cc
+M 100644 4d36870d169c49287af08356e1d03771e6292ccb 3769/run
 M 100644 inline 3769/case/f.c
 data 25
 {ab)a
@@ -1947,6 +2156,9 @@ m:[11;.:ÿm.m./ [:f1é0m/
 M 100644 inline 3769/case/spec.json
 data 61
 {"begin": 11, "end": 0, "original": "", "replacement": "BAD"}
+# case 377 e6e53b1f6b6924209df38c5fd79bafc4668b38c5
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 377/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 377/run
 M 100755 inline 377/case/bin
 data 34
 #!/bin/sh
@@ -1967,6 +2179,9 @@ data 71
 [1,2
 Ã©
 [1,2
+# case 3798 14d47969860b26473548e0f29185efbd1da41f21
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 3798/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 3798/run
 M 100755 inline 3798/case/bin
 data 33
 #!/bin/sh
@@ -1983,6 +2198,9 @@ M 100644 inline 3798/case/results
 data 17
 {"a{
 ,"a"\u00e,2}
+# case 3859 e24717fffc5052d87873e8b759f901b72a29fd56
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 3859/case/cc
+M 100644 6baf4d8e24fa301d3d66056b0b59db0c26f2a98b 3859/run
 M 100644 inline 3859/case/f.c
 data 0
 
@@ -1992,6 +2210,9 @@ f[fmf
 M 100644 inline 3859/case/spec.json
 data 53
 {"begin": 0, "original": "", "replacement": "\u00e9"}
+# case 3867 b519d9d0aab862e1dd08b446da9264f5c735368e
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 3867/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 3867/run
 M 100644 inline 3867/case/g0.json
 data 44
 {"runs": {"t": {"rc": 1.0}, "u": {"rc": 1}}}
@@ -2010,15 +2231,16 @@ data 194
 M 100644 inline 3867/case/run.json
 data 9
 {"rc": 0}
+# case 398 577055689a546164366dc07a60b3752e07db1198
+M 100644 ce7d82d15a2dc8d93389356e15672d05d98b5bfc 398/case/gen.json
+M 100644 a078c6cfc3e1b8a737ddc100bc2f968454649411 398/case/manifest
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 398/run
 M 100644 inline 398/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
 M 100644 inline 398/case/g1.json
 data 2
 {}
-M 100644 inline 398/case/gen.json
-data 156
-{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "compile": 1, "line": 4}]}
 M 100644 inline 398/case/info.json
 data 29
 {"status": "ok", "hash": "h"}
@@ -2028,6 +2250,9 @@ data 49
 M 100644 inline 398/case/run.json
 data 9
 {"rc": 0}
+# case 496 78573df13de2ca6531c57dc1a7f67e6c111d9ca3
+M 100644 a9d7c5d22d61396feefa2e6899e745db261222d5 496/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 496/run
 M 100644 inline 496/case/g0.json
 data 35
 {"runs": {"t": {"rc": 0}, "u": {}}}
@@ -2046,6 +2271,9 @@ data 317
 M 100644 inline 496/case/run.json
 data 9
 {"rc": 0}
+# case 559 1d6e19ef03b46c5baff8f73dafba0c060aa0f4b7
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 559/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 559/run
 M 100755 inline 559/case/bin
 data 34
 #!/bin/sh
@@ -2064,6 +2292,9 @@ data 34
 ï»¿{}
 {"b":1.0,"a":1e-7,"c":0.
 }
+# case 611 0a3642217714ee677d82e5d93bc2b34f4c656d09
+M 100755 ccef0e167a1d096f8e2bf7002dfacacdc61085df 611/case/cc
+M 100644 f4763a3acd786ce110b5df96672e3866cd69af75 611/run
 M 100644 inline 611/case/f.c
 data 8
 é} a
@@ -2074,6 +2305,8 @@ data 5
 M 100644 inline 611/case/spec.json
 data 67
 {"begin": 8, "end": false, "original": "", "replacement": "\u0436"}
+# case 623 5ff29ce5814a47236f27e9128b8cf8fcb6bfb33e
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 623/case/ld
 M 100755 inline 623/case/bin
 data 33
 #!/bin/sh
@@ -2103,6 +2336,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 676 f2dc46592f985f73a41d1770cf2de6162e39b76c
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 676/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 676/run
 M 100755 inline 676/case/bin
 data 34
 #!/bin/sh
@@ -2119,6 +2355,9 @@ M 100644 inline 676/case/results
 data 69
 1
 {"id":"a","asserts":1,"reason":"\u06\u00e91 \ud800 \ud83d\ude00 3"}
+# case 869 defce4b5bcfb5151dbe5fdf0f462cbca602bb4e4
+M 100644 ce7d82d15a2dc8d93389356e15672d05d98b5bfc 869/case/gen.json
+M 100644 a9a5560671fefe49239208d109192e32a2b7ecf7 869/run
 M 100644 inline 869/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -2137,6 +2376,8 @@ data 227
 M 100644 inline 869/case/run.json
 data 9
 {"rc": 0}
+# case 87 7c5826dcc6a7e89f64c7ed98c5510cb5582dac90
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 87/case/ld
 M 100755 inline 87/case/bin
 data 33
 #!/bin/sh
@@ -2162,6 +2403,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 878 6ed7c836df3fcf18c47e9f6ccc51f5b5317c049c
+M 100755 10a5a11a8eb3431e3a361ea3501d1f203fe3361a 878/case/cc
+M 100644 bbaa69d59341124bd6a3de0d179f4b1675b7ea24 878/run
 M 100644 inline 878/case/f.c
 data 21
 ;;b ()
@@ -2219,6 +2463,9 @@ f
 M 100644 inline 878/case/spec.json
 data 61
 {"begin": 17, "end": 0, "original": "", "replacement": "BAD"}
+# case 880 4c327da2f78157af4410b7ab56c00bc795f9d75b
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 880/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 880/run
 M 100755 inline 880/case/bin
 data 33
 #!/bin/sh
@@ -2235,6 +2482,8 @@ M 100644 inline 880/case/results
 data 129
 {"id":"a","asserts":1,"reason":"1 of }checks failed; first: x"}
 {"id":"a","asserts":1,"reason":"1 of 2 checks failed; first:ÿx"}
+# case 882 dee87c02eb4ec094add73e7ebe13405a6ee64c79
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 882/case/ld
 M 100755 inline 882/case/bin
 data 33
 #!/bin/sh
@@ -2260,6 +2509,9 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 900 3e540ccda952811f1fac6fd22e5a264afd7173ad
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 900/case/ld
+M 100644 c88a031dbf38c02ac32d3bcd334a323c29c74976 900/run
 M 100755 inline 900/case/bin
 data 33
 #!/bin/sh
@@ -2278,6 +2530,8 @@ data 193
 {"id":"a","asserts":1,"reason":" 1 of 2 checks failed; first: "}
 {"id":"a","asserts":1,"reason":"\
 0661 \ud800 \ud83d\ude00 3"}
+# case 91 377636a13272db0a552f03cc62641caa0de271a3
+M 100755 e48a732a363f8fb950f20a3a1ff20d57cdfaa562 91/case/ld
 M 100755 inline 91/case/bin
 data 34
 #!/bin/sh
@@ -2307,144 +2561,11 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
-C "1014/case/ld" 1057/case/ld
-C "1029/case/cc" 1126/case/cc
-C "1029/run" 1126/run
-C "1014/case/ld" 1165/case/ld
-C "1014/run" 1165/run
-C "1072/run" 1175/run
-C "1014/case/ld" 1207/case/ld
-C "1014/case/ld" 1210/case/ld
-C "1014/run" 1210/run
-C "1029/case/cc" 1467/case/cc
-C "1029/run" 1467/run
-C "1014/case/ld" 149/case/ld
-C "1014/run" 149/run
-C "1014/case/ld" 1497/case/ld
-C "1014/run" 1497/run
-C "1014/case/ld" 1521/case/ld
-C "1029/case/cc" 1529/case/cc
-C "1014/case/ld" 158/case/ld
-C "1014/run" 158/run
-C "1072/run" 1647/run
-C "1014/case/ld" 1676/case/ld
-C "1175/case/manifest" 1702/case/manifest
-C "1072/run" 1702/run
-C "1072/run" 1703/run
-C "1072/case/gen.json" 171/case/gen.json
-C "1072/run" 171/run
-C "1014/case/ld" 1751/case/ld
-C "1014/run" 1751/run
-C "1014/case/ld" 180/case/ld
-C "1029/case/cc" 1805/case/cc
-C "1014/case/ld" 1837/case/ld
-C "1014/run" 1837/run
-C "1317/case/cc" 184/case/cc
-C "1014/case/ld" 1921/case/ld
-C "1014/run" 1921/run
-C "1014/case/ld" 1955/case/ld
-C "1014/run" 1955/run
-C "1014/case/ld" 1958/case/ld
-C "1014/run" 1958/run
-C "1072/case/gen.json" 1993/case/gen.json
-C "1072/run" 1993/run
-C "1014/case/ld" 2010/case/ld
-C "1014/run" 2010/run
-C "1014/case/ld" 2025/case/ld
-C "1014/run" 2025/run
-C "1014/case/ld" 2051/case/ld
-C "1014/run" 2051/run
-C "1317/case/cc" 2157/case/cc
-C "1805/run" 2157/run
-C "1072/case/gen.json" 2165/case/gen.json
-C "1072/run" 2165/run
-C "1014/case/ld" 2186/case/ld
-C "1029/case/cc" 2235/case/cc
-C "1072/case/gen.json" 227/case/gen.json
-C "1072/run" 227/run
-C "1317/case/cc" 2288/case/cc
-C "1529/run" 2288/run
-C "1072/case/gen.json" 2293/case/gen.json
-C "1072/run" 2293/run
-C "1014/case/ld" 2365/case/ld
-C "1014/run" 2365/run
-C "1014/case/ld" 2371/case/ld
-C "1014/run" 2371/run
-C "1014/case/ld" 2379/case/ld
-C "1072/case/gen.json" 2386/case/gen.json
-C "1072/run" 2386/run
-C "1029/case/cc" 2395/case/cc
-C "1029/run" 2395/run
-C "1317/case/cc" 2437/case/cc
-C "1805/run" 2437/run
-C "1014/case/ld" 246/case/ld
-C "1014/case/ld" 2478/case/ld
-C "1014/run" 2478/run
-C "1317/case/cc" 2516/case/cc
-C "1317/run" 2516/run
-C "1014/case/ld" 2630/case/ld
-C "1014/run" 2630/run
-C "1029/case/cc" 2672/case/cc
-C "184/run" 2672/run
-C "1014/case/ld" 2709/case/ld
-C "1014/case/ld" 2734/case/ld
-C "1014/run" 2734/run
-C "1014/case/ld" 2762/case/ld
-C "1014/case/ld" 2812/case/ld
-C "1072/case/gen.json" 2859/case/gen.json
-C "1072/run" 2859/run
-C "1014/case/ld" 3096/case/ld
-C "1029/case/cc" 3142/case/cc
-C "184/run" 3142/run
-C "1014/case/ld" 3242/case/ld
-C "1029/case/cc" 3326/case/cc
-C "1014/case/ld" 3372/case/ld
-C "1014/run" 3372/run
-C "1072/run" 3396/run
-C "1317/case/cc" 3532/case/cc
-C "1014/case/ld" 3601/case/ld
-C "1014/case/ld" 3664/case/ld
-C "1014/case/ld" 3671/case/ld
-C "1014/case/ld" 3733/case/ld
-C "1014/run" 3733/run
-C "1014/case/ld" 3746/case/ld
-C "1014/run" 3746/run
-C "1029/case/cc" 3769/case/cc
-C "2235/run" 3769/run
-C "1014/case/ld" 377/case/ld
-C "1014/run" 377/run
-C "1014/case/ld" 3798/case/ld
-C "1014/run" 3798/run
-C "1029/case/cc" 3859/case/cc
-C "3532/run" 3859/run
-C "1072/case/gen.json" 3867/case/gen.json
-C "1072/run" 3867/run
-C "1175/case/manifest" 398/case/manifest
-C "1072/run" 398/run
-C "1072/case/gen.json" 496/case/gen.json
-C "1072/run" 496/run
-C "1014/case/ld" 559/case/ld
-C "1014/run" 559/run
-C "1317/case/cc" 611/case/cc
-C "1029/run" 611/run
-C "1014/case/ld" 623/case/ld
-C "1014/case/ld" 676/case/ld
-C "1014/run" 676/run
-C "398/case/gen.json" 869/case/gen.json
-C "1072/run" 869/run
-C "1014/case/ld" 87/case/ld
-C "1029/case/cc" 878/case/cc
-C "3326/run" 878/run
-C "1014/case/ld" 880/case/ld
-C "1014/run" 880/run
-C "1014/case/ld" 882/case/ld
-C "1014/case/ld" 900/case/ld
-C "1014/run" 900/run
-C "1014/case/ld" 91/case/ld
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case 1014 df8c59aff94d7bd608bb56d8962c8397cd506f88
 M 100644 inline 1014/case/o.json
 data 68
 {"rc":1,"results":"!\n{\"asserts\":5}\n!\nNaN\n","timed_out":false}
@@ -2457,6 +2578,7 @@ M 100644 inline 1014/unseen
 data 11
 d work/tmp
 
+# case 1029 fdd23b671418de74dbe4ca3b09bd1c40623fe0d9
 M 100644 inline 1029/case/m/f.c
 data 37
  (   ;{;BAD;é +} +b+)a{aa}(a(é
@@ -2521,10 +2643,8 @@ M 100644 inline 1029/unseen
 data 11
 d work/tmp
 
-M 100644 inline 1057/case/0.json
-data 146
-{"runs":{"x":{"rc":-1,"results":"","timed_out":false},"y":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
-
+# case 1057 7200b53acc6ed8848e60a3ae7a1ff964a037dabd
+M 100644 29d72f0e872a0c3cea42bb126ac9ccfb39ec4e47 1057/case/0.json
 M 100644 inline 1057/exit
 data 2
 0
@@ -2533,6 +2653,7 @@ M 100644 inline 1057/unseen
 data 11
 d work/tmp
 
+# case 1072 e87e54b8c384a0656ae545aebc7fdecfab9a68df
 M 100644 inline 1072/exit
 data 2
 1
@@ -2545,6 +2666,7 @@ M 100644 inline 1072/unseen
 data 11
 d work/tmp
 
+# case 1126 03088bb0110baae598a61c34d1f23328c552876e
 M 100644 inline 1126/case/m/f.c
 data 11
 )a{{BAD)a{{
@@ -2605,6 +2727,7 @@ M 100644 inline 1126/unseen
 data 11
 d work/tmp
 
+# case 1165 c4ecc4d2d7f012096d22ce08a6749e0bd66b0607
 M 100644 inline 1165/case/o.json
 data 44
 {"rc":-1,"results":"!\n","timed_out":false}
@@ -2617,6 +2740,7 @@ M 100644 inline 1165/unseen
 data 11
 d work/tmp
 
+# case 1175 68dd6c69f9ef48daf90eb45df82a36a4b228b263
 M 100644 inline 1175/exit
 data 2
 1
@@ -2629,6 +2753,7 @@ M 100644 inline 1175/unseen
 data 11
 d work/tmp
 
+# case 1207 18a9bbe0c84611198d0d04824015c1cbe1112b67
 M 100644 inline 1207/exit
 data 2
 1
@@ -2641,6 +2766,7 @@ M 100644 inline 1207/unseen
 data 11
 d work/tmp
 
+# case 1210 d7756ce1c5bb71f7cad2a0f63f75529d1ba82a87
 M 100644 inline 1210/case/o.json
 data 68
 {"rc":-1,"results":"!\n{}\n1000000000.0\n!\n!\n","timed_out":false}
@@ -2653,6 +2779,7 @@ M 100644 inline 1210/unseen
 data 11
 d work/tmp
 
+# case 1317 59462b2d3f9f2aee1ae68ab2408fda6f9660f5ad
 M 100644 inline 1317/case/g.c
 data 23
 b(
@@ -2714,6 +2841,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 1467 4febebedc87b5778d2d6b005c99cc45a9f99c225
 M 100644 inline 1467/exit
 data 2
 1
@@ -2727,6 +2855,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 149 3ff74007223555bbd270827debf877bea2b5287b
 M 100644 inline 149/case/o.json
 data 43
 {"rc":0,"results":"!\n","timed_out":false}
@@ -2739,6 +2868,7 @@ M 100644 inline 149/unseen
 data 11
 d work/tmp
 
+# case 1497 a207de197c74a4a8356669d88b682fc21467633b
 M 100644 inline 1497/case/o.json
 data 43
 {"rc":0,"results":"!\n","timed_out":false}
@@ -2751,6 +2881,7 @@ M 100644 inline 1497/unseen
 data 11
 d work/tmp
 
+# case 1521 e81254144b1da92e8091b4d1906690b6dcd7e8cb
 M 100644 inline 1521/case/0.json
 data 111
 {"runs":{"y":{"rc":1,"results":"!\n!\n","timed_out":false},"z":{"rc":1,"results":"!\n!\n","timed_out":false}}}
@@ -2767,6 +2898,7 @@ M 100644 inline 1521/unseen
 data 11
 d work/tmp
 
+# case 1529 3609d4a912f2dca0da7244b3f8f3611e007a0d6f
 M 100644 inline 1529/case/g.c
 data 17
  (}+;{éBAD (}+;{é
@@ -2833,6 +2965,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 158 6f88a8d2ec3fa7f630b3407f8f0969dc6b6d5a22
 M 100644 inline 158/case/o.json
 data 46
 {"rc":0,"results":"!\n!\n","timed_out":false}
@@ -2845,6 +2978,7 @@ M 100644 inline 158/unseen
 data 11
 d work/tmp
 
+# case 1647 2d803cef9402be2192eb0efb61b0a77bd5543b3c
 M 100644 inline 1647/exit
 data 2
 1
@@ -2857,6 +2991,7 @@ M 100644 inline 1647/unseen
 data 11
 d work/tmp
 
+# case 1676 174bcb9b94d8d5226540c400efcf516f1900a076
 M 100644 inline 1676/case/0.json
 data 143
 {"runs":{"x":{"rc":0,"results":"","timed_out":false},"y":{"rc":0,"results":"","timed_out":false},"z":{"rc":0,"results":"","timed_out":false}}}
@@ -2869,6 +3004,7 @@ M 100644 inline 1676/unseen
 data 11
 d work/tmp
 
+# case 1702 cfa3125ae02bd23839b59a6be7649155846d9501
 M 100644 inline 1702/exit
 data 2
 1
@@ -2881,6 +3017,7 @@ M 100644 inline 1702/unseen
 data 11
 d work/tmp
 
+# case 1703 c7c57f4b8c88475d821182f50decfca78318eebb
 M 100644 inline 1703/exit
 data 2
 1
@@ -2893,18 +3030,17 @@ M 100644 inline 1703/unseen
 data 11
 d work/tmp
 
+# case 171 a11a3c710e826413998a8a204666f0635a15ec81
+M 100644 3ccea9d7fa08a2dbf862ed94f72e29b6c20929c7 171/stderr
 M 100644 inline 171/exit
 data 2
 1
-
-M 100644 inline 171/stderr
-data 61
-FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
 
 M 100644 inline 171/unseen
 data 11
 d work/tmp
 
+# case 1751 a5ee2be22edfc468b9952cac62757054dc100c5e
 M 100644 inline 1751/case/o.json
 data 49
 {"rc":1,"results":"1\n!\n!\n","timed_out":false}
@@ -2917,6 +3053,7 @@ M 100644 inline 1751/unseen
 data 11
 d work/tmp
 
+# case 180 b7462fefd3d1ddb34aaba624ccdcca4c1d686cd5
 M 100644 inline 180/case/0.json
 data 179
 {"runs":{"x":{"rc":0,"results":"!\n!\n!\n!\n","timed_out":false},"y":{"rc":0,"results":"!\n!\n!\n!\n","timed_out":false},"z":{"rc":0,"results":"!\n!\n!\n!\n","timed_out":false}}}
@@ -2929,6 +3066,7 @@ M 100644 inline 180/unseen
 data 11
 d work/tmp
 
+# case 1805 bcd8d8aaf116fbaeacd301c7cc2029333d8d0e90
 M 100644 inline 1805/case/m/f.c
 data 39
 )
@@ -2987,6 +3125,7 @@ M 100644 inline 1805/unseen
 data 11
 d work/tmp
 
+# case 1837 ec8a5a9215737c50ff7dffd6d97a0dcefa5fadb9
 M 100644 inline 1837/case/o.json
 data 46
 {"rc":0,"results":"!\n!\n","timed_out":false}
@@ -2999,19 +3138,18 @@ M 100644 inline 1837/unseen
 data 11
 d work/tmp
 
+# case 184 9c74bacc1d00a379cbeb1e5b3b1ba8ceb0078fce
+M 100644 0be055a6f7ef7e2cbd50452d5dbcfe353b5561f1 184/stderr
 M 100644 inline 184/exit
 data 2
 1
-
-M 100644 inline 184/stderr
-data 109
-UnicodeEncodeError: 'latin-1' codec can't encode character '\u0436' in position 3: ordinal not in range(256)
 
 M 100644 inline 184/unseen
 data 20
 d case/m
 d work/tmp
 
+# case 1921 da5983409867d26ecc9560c24a70cd117bd0258b
 M 100644 inline 1921/case/o.json
 data 173
 {"rc":-1,"results":"!\n{\"\":null,\"asserts\":5,\"reason\":5}\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"# of # checks failed; first:x\"}\n!\n{\"a\":2}\n","timed_out":false}
@@ -3024,6 +3162,7 @@ M 100644 inline 1921/unseen
 data 11
 d work/tmp
 
+# case 1955 4d5f49285721733d6695e0666bf4a33b28857ef4
 M 100644 inline 1955/case/o.json
 data 43
 {"rc":1,"results":"!\n","timed_out":false}
@@ -3036,6 +3175,7 @@ M 100644 inline 1955/unseen
 data 11
 d work/tmp
 
+# case 1958 575a03e0c5140cdabdba57a95b6af6510b32883a
 M 100644 inline 1958/case/o.json
 data 76
 {"rc":1,"results":"!\n!\n!\n{\"\\u00e9\":\"\\u2028\"}\n","timed_out":false}
@@ -3048,18 +3188,17 @@ M 100644 inline 1958/unseen
 data 11
 d work/tmp
 
+# case 1993 c3070a9adcee6c38fcac1877d316fe62d3bcd6a8
+M 100644 3ccea9d7fa08a2dbf862ed94f72e29b6c20929c7 1993/stderr
 M 100644 inline 1993/exit
 data 2
 1
-
-M 100644 inline 1993/stderr
-data 61
-FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
 
 M 100644 inline 1993/unseen
 data 11
 d work/tmp
 
+# case 2010 48fbf34dca3aa2b362de4f7d40b11673289a25d6
 M 100644 inline 2010/case/o.json
 data 49
 {"rc":-1,"results":"!\n999\n","timed_out":false}
@@ -3072,6 +3211,7 @@ M 100644 inline 2010/unseen
 data 11
 d work/tmp
 
+# case 2025 f29d769229da0ba2a82026173715becac8ea56eb
 M 100644 inline 2025/case/o.json
 data 152
 {"rc":-1,"results":"!\n{\"a\":1e-07,\"b\":1.0,\"c\":0.1}\n{\"asserts\":-99999999999999999999999,\"id\":\"a\",\"reason\":\"#\"}\n!\n","timed_out":false}
@@ -3084,6 +3224,7 @@ M 100644 inline 2025/unseen
 data 11
 d work/tmp
 
+# case 2051 14b87e7f4a0a578709c388a82bd1c92e91f5b60f
 M 100644 inline 2051/case/o.json
 data 44
 {"rc":-1,"results":"!\n","timed_out":false}
@@ -3096,6 +3237,7 @@ M 100644 inline 2051/unseen
 data 11
 d work/tmp
 
+# case 2157 88803aa1c9f55a121725ab130f32dd479572644e
 M 100644 inline 2157/case/m/f.c
 data 26
 éé{ b 
@@ -3161,18 +3303,17 @@ M 100644 inline 2157/unseen
 data 11
 d work/tmp
 
+# case 2165 47e25e3040d3d5c1de22e9fd5a440ada5a1a230e
+M 100644 3ccea9d7fa08a2dbf862ed94f72e29b6c20929c7 2165/stderr
 M 100644 inline 2165/exit
 data 2
 1
-
-M 100644 inline 2165/stderr
-data 61
-FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
 
 M 100644 inline 2165/unseen
 data 11
 d work/tmp
 
+# case 2186 1967a63a135ef9ad34130ad939e323689a8ba548
 M 100644 inline 2186/case/0.json
 data 105
 {"runs":{"x":{"rc":1,"results":"!\n","timed_out":false},"y":{"rc":1,"results":"!\n","timed_out":false}}}
@@ -3189,6 +3330,7 @@ M 100644 inline 2186/unseen
 data 11
 d work/tmp
 
+# case 2235 dbc3bf4bf262dba849b2460a2fc9fb8d79f20991
 M 100644 inline 2235/case/m/f.c
 data 21
 (){b(a}BAD(a{é({  ); 
@@ -3211,18 +3353,17 @@ M 100644 inline 2235/unseen
 data 11
 d work/tmp
 
+# case 227 95692119342ad64f77257482f1028dd722670dae
+M 100644 178bf6d0f9f8cb57306a813851c9cd3bbedd8210 227/stderr
 M 100644 inline 227/exit
 data 2
 1
-
-M 100644 inline 227/stderr
-data 61
-FileNotFoundError: [Errno 2] No such file or directory: 'm1'
 
 M 100644 inline 227/unseen
 data 11
 d work/tmp
 
+# case 2288 a616ba721f1cd27e32fe9d4bfdd14f7157aded08
 M 100644 inline 2288/case/f.json
 data 73
 {"detail":"g.c:1: error: bad\n0:;\u001b:","hash":"","status":"unviable"}
@@ -3242,18 +3383,17 @@ data 20
 d case/m
 d work/tmp
 
+# case 2293 bad4e924738291cdaa44d5358af3830c12d78227
+M 100644 178bf6d0f9f8cb57306a813851c9cd3bbedd8210 2293/stderr
 M 100644 inline 2293/exit
 data 2
 1
-
-M 100644 inline 2293/stderr
-data 61
-FileNotFoundError: [Errno 2] No such file or directory: 'm1'
 
 M 100644 inline 2293/unseen
 data 11
 d work/tmp
 
+# case 2365 26b1eef78ec691b1685fe7c1d3bd37d4b39e8abd
 M 100644 inline 2365/case/o.json
 data 140
 {"rc":0,"results":"!\n{\"a\":2}\n!\n1e+99\n{\"asserts\":1,\"id\":\"a\",\"reason\":\" # of # checks failed; first: \"}\n","timed_out":false}
@@ -3266,6 +3406,7 @@ M 100644 inline 2365/unseen
 data 11
 d work/tmp
 
+# case 2371 ef571ca69bd366baef805a4f5fdbd350a36d9bd6
 M 100644 inline 2371/case/o.json
 data 44
 {"rc":-1,"results":"!\n","timed_out":false}
@@ -3278,6 +3419,7 @@ M 100644 inline 2371/unseen
 data 11
 d work/tmp
 
+# case 2379 2782029433f976a66a4554f54b3e9453b86bf316
 M 100644 inline 2379/case/0.json
 data 176
 {"runs":{"x":{"rc":1,"results":"{\"asserts\":0,\"id\":\"a\",\"reason\":\"# #x #xg # #ab#\"}\n!\n{\"asserts\":-3,\"id\":\"a\",\"reason\":\"line #\"}\n[]\n","timed_out":false}}}
@@ -3290,6 +3432,7 @@ M 100644 inline 2379/unseen
 data 11
 d work/tmp
 
+# case 2386 982dfb32623dfe2226621d9075fde56a634b7b2a
 M 100644 inline 2386/exit
 data 2
 1
@@ -3302,6 +3445,7 @@ M 100644 inline 2386/unseen
 data 11
 d work/tmp
 
+# case 2395 7039718cc70e6596b6cb45cd478be6b5ea4817f0
 M 100644 inline 2395/case/m/f.c
 data 24
 }b{){BADa
@@ -3355,6 +3499,7 @@ M 100644 inline 2395/unseen
 data 11
 d work/tmp
 
+# case 2437 142ef21219205a963b172c73b25e857065a2788e
 M 100644 inline 2437/case/m/f.c
 data 39
 }{{{b}BAD}{{{b}}{bé{aab;b+é
@@ -3409,6 +3554,7 @@ M 100644 inline 2437/unseen
 data 11
 d work/tmp
 
+# case 246 1ccdca5e7ef8f6d2cd3d6e1f593269565d2461b3
 M 100644 inline 246/case/0.json
 data 62
 {"runs":{"z":{"rc":-1,"results":"!\n!\n","timed_out":false}}}
@@ -3425,6 +3571,7 @@ M 100644 inline 246/unseen
 data 11
 d work/tmp
 
+# case 2478 be5ea7adacfb91afa0e8769b87fabdad2d0d3f6b
 M 100644 inline 2478/case/o.json
 data 43
 {"rc":1,"results":"!\n","timed_out":false}
@@ -3437,6 +3584,7 @@ M 100644 inline 2478/unseen
 data 11
 d work/tmp
 
+# case 2516 a668599fbdab72e4ffe5d90ab1af7eeef2103ea9
 M 100644 inline 2516/case/g.c
 data 35
 
@@ -3494,6 +3642,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 2630 32772cc20b0aef0c61be088997b31ba720dbdf02
 M 100644 inline 2630/case/o.json
 data 110
 {"rc":-1,"results":"{\"asserts\":-99999999999999999999999,\"id\":\"a\",\"reaon\":\"9\"}\n","timed_out":false}
@@ -3506,6 +3655,7 @@ M 100644 inline 2630/unseen
 data 11
 d work/tmp
 
+# case 2672 6858e3d885a8649026d3362ee16c0de68e270b6a
 M 100644 inline 2672/case/g.c
 data 24
 ){}
@@ -3571,6 +3721,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 2709 b298827fd96c68778500490cdc7f25b5645e07ca
 M 100644 inline 2709/case/0.json
 data 151
 {"runs":{"y":{"rc":-1,"results":"NaN\n!\n!\n{\"a\":2}\n1\n","timed_out":false},"z":{"rc":-1,"results":"NaN\n!\n!\n{\"a\":2}\n1\n","timed_out":false}}}
@@ -3587,6 +3738,7 @@ M 100644 inline 2709/unseen
 data 11
 d work/tmp
 
+# case 2734 5c0357905966191fa634aeb4fc5d749b7117d318
 M 100644 inline 2734/case/o.json
 data 61
 {"rc":1,"results":"-Infinity\n!\n\"x\"\n","timed_out":false}
@@ -3599,6 +3751,7 @@ M 100644 inline 2734/unseen
 data 11
 d work/tmp
 
+# case 2762 486d60ce73855f37b93d6dbbf6a8c47fb45d620f
 M 100644 inline 2762/case/0.json
 data 101
 {"runs":{"x":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
@@ -3615,6 +3768,7 @@ M 100644 inline 2762/unseen
 data 11
 d work/tmp
 
+# case 2812 97b86bda45fcea7ae5b8a50c15247211132256ff
 M 100644 inline 2812/exit
 data 2
 1
@@ -3627,22 +3781,18 @@ M 100644 inline 2812/unseen
 data 11
 d work/tmp
 
+# case 2859 2c0144b065b73bf94ff9ee878365e4aba01c800b
+M 100644 3ccea9d7fa08a2dbf862ed94f72e29b6c20929c7 2859/stderr
 M 100644 inline 2859/exit
 data 2
 1
-
-M 100644 inline 2859/stderr
-data 61
-FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
 
 M 100644 inline 2859/unseen
 data 11
 d work/tmp
 
-M 100644 inline 3096/case/0.json
-data 146
-{"runs":{"x":{"rc":-1,"results":"","timed_out":false},"y":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
-
+# case 3096 51f8b5173e91ab50d369951275d0e27d08a5ff03
+M 100644 29d72f0e872a0c3cea42bb126ac9ccfb39ec4e47 3096/case/0.json
 M 100644 inline 3096/exit
 data 2
 0
@@ -3651,6 +3801,7 @@ M 100644 inline 3096/unseen
 data 11
 d work/tmp
 
+# case 3142 ead42ef217a7b6349fc3ab9fed3ff2cc794802fe
 M 100644 inline 3142/case/g.c
 data 24
 BAD)}a}) ){
@@ -3711,6 +3862,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 3242 fb2c49e40cd0f86cca9f1b24585f8175b765a78e
 M 100644 inline 3242/exit
 data 2
 1
@@ -3723,6 +3875,7 @@ M 100644 inline 3242/unseen
 data 11
 d work/tmp
 
+# case 3326 4334f4c7f83ef78124e32f5d31f4705f2a55da9d
 M 100644 inline 3326/case/m/f.c
 data 30
 a}}é{}aa;{)(+éaé{
@@ -3771,6 +3924,7 @@ M 100644 inline 3326/unseen
 data 11
 d work/tmp
 
+# case 3372 9c0f855daf2b024a5dc38e000bf3e6827e416413
 M 100644 inline 3372/case/o.json
 data 72
 {"rc":-1,"results":"Infinity\n{\"a\":2}\n1\n\"x\"\n","timed_out":false}
@@ -3783,6 +3937,7 @@ M 100644 inline 3372/unseen
 data 11
 d work/tmp
 
+# case 3396 eba5b7ef4b1c5e4f6fcbac509fbdb870813fb1d6
 M 100644 inline 3396/exit
 data 2
 1
@@ -3795,19 +3950,18 @@ M 100644 inline 3396/unseen
 data 11
 d work/tmp
 
+# case 3532 9d5fa0b6a8e0f660513bb4f7dcba4c76a8b4a259
+M 100644 0be055a6f7ef7e2cbd50452d5dbcfe353b5561f1 3532/stderr
 M 100644 inline 3532/exit
 data 2
 1
-
-M 100644 inline 3532/stderr
-data 109
-UnicodeEncodeError: 'latin-1' codec can't encode character '\u0436' in position 3: ordinal not in range(256)
 
 M 100644 inline 3532/unseen
 data 20
 d case/m
 d work/tmp
 
+# case 3601 09c9c49bd5e8dab095a37e0462b73e96c3d96515
 M 100644 inline 3601/exit
 data 2
 1
@@ -3822,6 +3976,7 @@ M 100644 inline 3601/unseen
 data 11
 d work/tmp
 
+# case 3664 b5278cc9eee5b8e76b67fae085b34dafd688c451
 M 100644 inline 3664/case/0.json
 data 92
 {"runs":{"z":{"rc":1,"results":"Infinity\n{\"\\u00e9\":\"\\u2028\"}\n","timed_out":false}}}
@@ -3834,6 +3989,7 @@ M 100644 inline 3664/unseen
 data 11
 d work/tmp
 
+# case 3671 f7be48bb5e50309e0ee49f8914ee006bcd3cc54f
 M 100644 inline 3671/exit
 data 2
 1
@@ -3849,6 +4005,7 @@ M 100644 inline 3671/unseen
 data 11
 d work/tmp
 
+# case 3733 5c697b326373bfd087ec1af1017d348315cd64ed
 M 100644 inline 3733/case/o.json
 data 55
 {"rc":0,"results":"!\n!\n!\n!\n!\n","timed_out":false}
@@ -3861,6 +4018,7 @@ M 100644 inline 3733/unseen
 data 11
 d work/tmp
 
+# case 3746 63d3a36704b5b420344fee86ec90c2aca0d2bc52
 M 100644 inline 3746/case/o.json
 data 49
 {"rc":1,"results":"!\n!\n!\n","timed_out":false}
@@ -3873,6 +4031,7 @@ M 100644 inline 3746/unseen
 data 11
 d work/tmp
 
+# case 3769 45af14fdf72845c4621cbbb29334870f0ced456f
 M 100644 inline 3769/case/m/f.c
 data 39
 {ab)a
@@ -3947,6 +4106,7 @@ M 100644 inline 3769/unseen
 data 11
 d work/tmp
 
+# case 377 89d511750b65ceb1abe7310028f9c5c32262f68d
 M 100644 inline 377/case/o.json
 data 59
 {"rc":-1,"results":"!\n!\n!\n!\n!\n!\n","timed_out":false}
@@ -3959,6 +4119,7 @@ M 100644 inline 377/unseen
 data 11
 d work/tmp
 
+# case 3798 a15f50eebb1779fd4c7bb51913c1e15c806311b4
 M 100644 inline 3798/case/o.json
 data 46
 {"rc":1,"results":"!\n!\n","timed_out":false}
@@ -3971,6 +4132,7 @@ M 100644 inline 3798/unseen
 data 11
 d work/tmp
 
+# case 3859 b61d935a0b9bdec87ab41d774b88d9d14c6149b2
 M 100644 inline 3859/exit
 data 2
 1
@@ -3984,6 +4146,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 3867 5b4a77acf6b0b124b05d5eb506080b4b6b9ee608
 M 100644 inline 3867/exit
 data 2
 1
@@ -3996,6 +4159,7 @@ M 100644 inline 3867/unseen
 data 11
 d work/tmp
 
+# case 398 c35873be99a84331635a672a684dc50c616251d4
 M 100644 inline 398/exit
 data 2
 1
@@ -4008,6 +4172,7 @@ M 100644 inline 398/unseen
 data 11
 d work/tmp
 
+# case 496 2bf0e3b727b0b57b3198807f260ede7c877aa099
 M 100644 inline 496/case/o.json
 data 490
 {"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}}],"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t"]}
@@ -4020,6 +4185,7 @@ M 100644 inline 496/unseen
 data 11
 d work/tmp
 
+# case 559 8bdfe6a19756ceeec37cafce06aee99904c11266
 M 100644 inline 559/case/o.json
 data 53
 {"rc":-1,"results":"!\n!\n!\n!\n","timed_out":false}
@@ -4032,6 +4198,7 @@ M 100644 inline 559/unseen
 data 11
 d work/tmp
 
+# case 611 9779854e0931ff99916a4a5a4b2fdb623a8550a9
 M 100644 inline 611/exit
 data 2
 1
@@ -4045,6 +4212,7 @@ data 20
 d case/m
 d work/tmp
 
+# case 623 ddc7028d88392aa7c4320307d12e29b0aaa599dd
 M 100644 inline 623/case/0.json
 data 79
 {"runs":{"y":{"rc":-1,"results":"!\n!\n-Infinity\n!\n!\n","timed_out":false}}}
@@ -4061,6 +4229,7 @@ M 100644 inline 623/unseen
 data 11
 d work/tmp
 
+# case 676 e1976376104a3c17a7d3d9bc61c331bd11615bf7
 M 100644 inline 676/case/o.json
 data 47
 {"rc":-1,"results":"1\n!\n","timed_out":false}
@@ -4073,6 +4242,7 @@ M 100644 inline 676/unseen
 data 11
 d work/tmp
 
+# case 869 1e1420b9b5fcca068e4e00dc0f36556543c139e1
 M 100644 inline 869/exit
 data 2
 1
@@ -4085,6 +4255,7 @@ M 100644 inline 869/unseen
 data 11
 d work/tmp
 
+# case 87 55706a1a45b03592a8d48ff7655f959fead84639
 M 100644 inline 87/case/0.json
 data 55
 {"runs":{"z":{"rc":1,"results":"","timed_out":false}}}
@@ -4097,6 +4268,7 @@ M 100644 inline 87/unseen
 data 11
 d work/tmp
 
+# case 878 e11f463f8d19e11c423f3ea6cf3fcec65c2763a7
 M 100644 inline 878/case/m/f.c
 data 41
 ;;b ()
@@ -4162,6 +4334,7 @@ M 100644 inline 878/unseen
 data 11
 d work/tmp
 
+# case 880 5a62c5a71d450b126630e0d715a9e32cebe966e3
 M 100644 inline 880/case/o.json
 data 197
 {"rc":0,"results":"{\"asserts\":1,\"id\":\"a\",\"reason\":\"# of }checks failed; first: x\"}\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"# of # checks failed; first:\\ufffdx\"}\n","timed_out":false}
@@ -4174,6 +4347,7 @@ M 100644 inline 880/unseen
 data 11
 d work/tmp
 
+# case 882 a7b398a2f1deb29f3542ad6526ff9e5ab860b2d8
 M 100644 inline 882/exit
 data 2
 1
@@ -4188,6 +4362,7 @@ M 100644 inline 882/unseen
 data 11
 d work/tmp
 
+# case 900 cd703d11c5c2ee48180133ffbcceffa1baacc1a7
 M 100644 inline 900/case/o.json
 data 205
 {"rc":1,"results":"{\"asserts\":1,\"id\":\"\\ufffda\",\"reason\":\" # of # checks failed; first: \"}\n{\"asserts\":1,\"id\":\"a\",\"reason\":\" # of # checks failed; first: \"}\n!\n!\n","timed_out":false}
@@ -4200,6 +4375,7 @@ M 100644 inline 900/unseen
 data 11
 d work/tmp
 
+# case 91 3a6116bdc8195aca866d46513b8b8233a8730f53
 M 100644 inline 91/case/0.json
 data 331
 {"runs":{"x":{"rc":-1,"results":"-Infinity\n!\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"0 of 0 checks failed; first: (not stored)\"}\n!\n-Infinity\n","timed_out":false},"z":{"rc":-1,"results":"-Infinity\n!\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"0 of 0 checks failed; first: (not stored)\"}\n!\n-Infinity\n","timed_out":false}}}
@@ -4217,3 +4393,4 @@ data 11
 d work/tmp
 
 done
+# end tool/random-mutate_tool.cases

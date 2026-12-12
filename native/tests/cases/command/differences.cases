@@ -1,7 +1,38 @@
 feature done
+# cases command/differences.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 65
+{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
+
+blob
+data 116
+buckfiles: FAIL (1 findings)
+  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
+
+blob
+data 149
+{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+
+blob
+data 151
+A target named like the structure of a module beside it is refused by rigor-c only (README.md, "Known divergences"); the Python gate has no such rule.
+
+blob
+data 119
+"$BIN/rigor" buckfiles --root view --allowed-labels labels --allowed-test-labels test-labels --out "$WORK/result.json"
+
+blob
+data 136
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "x")
+c_library(name = "x_structure")
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case structure-a-longer-name e00c425b90ca7f27a8e394c66d927506b584a1a8
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-a-longer-name/run
 M 100644 inline structure-a-longer-name/case/labels
 data 0
 
@@ -14,10 +45,9 @@ load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed"
 c_library(name = "x")
 c_library(name = "x_structures")
 
-M 100644 inline structure-a-longer-name/run
-data 119
-"$BIN/rigor" buckfiles --root view --allowed-labels labels --allowed-test-labels test-labels --out "$WORK/result.json"
-
+# case structure-before-its-module 68e3cc568ee30f70a0df0b6055455942cacabf95
+M 100644 69551868704e7c9afe65ade23ccdcf7e037ace3f structure-before-its-module/note
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-before-its-module/run
 M 100644 inline structure-before-its-module/case/labels
 data 0
 
@@ -31,28 +61,28 @@ c_library(name = "a")
 c_library(name = "x_structure")
 c_library(name = "x")
 
-M 100644 inline structure-before-its-module/note
-data 151
-A target named like the structure of a module beside it is refused by rigor-c only (README.md, "Known divergences"); the Python gate has no such rule.
-
+# case structure-beside-its-module 3efd382952b30d763a00ca4c788f4560383220c8
+M 100644 c4fe3841bc8b157e3654e5501a5dd52921908831 structure-beside-its-module/case/view/core/BUCK
+M 100644 69551868704e7c9afe65ade23ccdcf7e037ace3f structure-beside-its-module/note
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-beside-its-module/run
 M 100644 inline structure-beside-its-module/case/labels
 data 0
 
 M 100644 inline structure-beside-its-module/case/test-labels
 data 0
 
-M 100644 inline structure-beside-its-module/case/view/core/BUCK
-data 136
-load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
-c_library(name = "x")
-c_library(name = "x_structure")
-
+# case structure-in-the-root-package dbecfc5300d363d591e5657614f529e333eff5f7
+M 100644 c4fe3841bc8b157e3654e5501a5dd52921908831 structure-in-the-root-package/case/view/BUCK
+M 100644 69551868704e7c9afe65ade23ccdcf7e037ace3f structure-in-the-root-package/note
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-in-the-root-package/run
 M 100644 inline structure-in-the-root-package/case/labels
 data 0
 
 M 100644 inline structure-in-the-root-package/case/test-labels
 data 0
 
+# case structure-module-in-another-package 36c06dc28f5088b2beb1c1318c561a51e304400f
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-module-in-another-package/run
 M 100644 inline structure-module-in-another-package/case/labels
 data 0
 
@@ -69,6 +99,9 @@ data 114
 load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
 c_library(name = "x_structure")
 
+# case structure-of-a-binary-as-a-test e600b97db9bb59dd46e10b178bd9669bce8b77f0
+M 100644 69551868704e7c9afe65ade23ccdcf7e037ace3f structure-of-a-binary-as-a-test/note
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-of-a-binary-as-a-test/run
 M 100644 inline structure-of-a-binary-as-a-test/case/labels
 data 0
 
@@ -81,6 +114,9 @@ load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed"
 c_binary(name = "x")
 c_test(name = "x_structure")
 
+# case structure-of-a-name-that-ends-so cca300d8ddd0ecbf3a35776699926fa61883472e
+M 100644 69551868704e7c9afe65ade23ccdcf7e037ace3f structure-of-a-name-that-ends-so/note
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-of-a-name-that-ends-so/run
 M 100644 inline structure-of-a-name-that-ends-so/case/labels
 data 0
 
@@ -93,6 +129,9 @@ load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed"
 c_library(name = "x_structure")
 c_library(name = "x_structure_structure")
 
+# case structure-of-a-test 03d17360b5c3b3f24087fdfccaf68df0d8f1ffd0
+M 100644 69551868704e7c9afe65ade23ccdcf7e037ace3f structure-of-a-test/note
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-of-a-test/run
 M 100644 inline structure-of-a-test/case/labels
 data 0
 
@@ -105,6 +144,8 @@ load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed"
 c_test(name = "x_test")
 c_embed(name = "x_test_structure")
 
+# case structure-the-bare-suffix 48bba0c1e23c237ef4c9243f8e16c53c125619a3
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-the-bare-suffix/run
 M 100644 inline structure-the-bare-suffix/case/labels
 data 0
 
@@ -117,6 +158,8 @@ load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed"
 c_library(name = "x")
 c_library(name = "_structure")
 
+# case structure-without-that-module ddc2e205c85fc0e215aa5bfbafe7c85ea4d383a9
+M 100644 a10b026d3b7e3428192d6aa4e552c05b56b3eb96 structure-without-that-module/run
 M 100644 inline structure-without-that-module/case/labels
 data 0
 
@@ -129,25 +172,12 @@ load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed"
 c_library(name = "data_structure")
 c_library(name = "x")
 
-C "structure-a-longer-name/run" structure-before-its-module/run
-C "structure-before-its-module/note" structure-beside-its-module/note
-C "structure-a-longer-name/run" structure-beside-its-module/run
-C "structure-beside-its-module/case/view/core" structure-in-the-root-package/case/view
-C "structure-before-its-module/note" structure-in-the-root-package/note
-C "structure-a-longer-name/run" structure-in-the-root-package/run
-C "structure-a-longer-name/run" structure-module-in-another-package/run
-C "structure-before-its-module/note" structure-of-a-binary-as-a-test/note
-C "structure-a-longer-name/run" structure-of-a-binary-as-a-test/run
-C "structure-before-its-module/note" structure-of-a-name-that-ends-so/note
-C "structure-a-longer-name/run" structure-of-a-name-that-ends-so/run
-C "structure-before-its-module/note" structure-of-a-test/note
-C "structure-a-longer-name/run" structure-of-a-test/run
-C "structure-a-longer-name/run" structure-the-bare-suffix/run
-C "structure-a-longer-name/run" structure-without-that-module/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case structure-a-longer-name 5e3cdac06fcc5f754a5a75761d2d620da585b84a
+M 100644 24ace29ac091816ebb81f0c2b7281c67f71232a1 structure-a-longer-name/work/result.json
 M 100644 inline structure-a-longer-name/exit
 data 2
 0
@@ -156,36 +186,21 @@ M 100644 inline structure-a-longer-name/stdout
 data 29
 buckfiles: PASS (0 findings)
 
-M 100644 inline structure-a-longer-name/work/result.json
-data 65
-{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
-
+# case structure-before-its-module 9bc731268044e80957ea3fdcf37be0cd1e4cedc1
+M 100644 30181a89034a586cdfdf66d23de1b0dbdd46ce41 structure-before-its-module/stdout
+M 100644 3e086246b924fc476091104a9c10fe905a41869b structure-before-its-module/work/result.json
 M 100644 inline structure-before-its-module/exit
 data 2
 1
 
-M 100644 inline structure-before-its-module/stdout
-data 116
-buckfiles: FAIL (1 findings)
-  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
-
-M 100644 inline structure-before-its-module/work/result.json
-data 149
-{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
-
+# case structure-beside-its-module 29049bd4e04e66ce0411a665efa81e358fa3ee4f
+M 100644 30181a89034a586cdfdf66d23de1b0dbdd46ce41 structure-beside-its-module/stdout
+M 100644 3e086246b924fc476091104a9c10fe905a41869b structure-beside-its-module/work/result.json
 M 100644 inline structure-beside-its-module/exit
 data 2
 1
 
-M 100644 inline structure-beside-its-module/stdout
-data 116
-buckfiles: FAIL (1 findings)
-  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
-
-M 100644 inline structure-beside-its-module/work/result.json
-data 149
-{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
-
+# case structure-in-the-root-package 0c2ab809eabcc31a96231d9a64c217350c4a7702
 M 100644 inline structure-in-the-root-package/exit
 data 2
 1
@@ -199,6 +214,8 @@ M 100644 inline structure-in-the-root-package/work/result.json
 data 144
 {"findings":[{"line":3,"path":"BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
 
+# case structure-module-in-another-package d0b8325c5fa486078a5e609eb6389e87102d6694
+M 100644 24ace29ac091816ebb81f0c2b7281c67f71232a1 structure-module-in-another-package/work/result.json
 M 100644 inline structure-module-in-another-package/exit
 data 2
 0
@@ -207,49 +224,29 @@ M 100644 inline structure-module-in-another-package/stdout
 data 29
 buckfiles: PASS (0 findings)
 
-M 100644 inline structure-module-in-another-package/work/result.json
-data 65
-{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
-
+# case structure-of-a-binary-as-a-test 3590f12a16c6166210faab71920bfe63ac1bf08d
+M 100644 30181a89034a586cdfdf66d23de1b0dbdd46ce41 structure-of-a-binary-as-a-test/stdout
+M 100644 3e086246b924fc476091104a9c10fe905a41869b structure-of-a-binary-as-a-test/work/result.json
 M 100644 inline structure-of-a-binary-as-a-test/exit
 data 2
 1
 
-M 100644 inline structure-of-a-binary-as-a-test/stdout
-data 116
-buckfiles: FAIL (1 findings)
-  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
-
-M 100644 inline structure-of-a-binary-as-a-test/work/result.json
-data 149
-{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
-
+# case structure-of-a-name-that-ends-so e395752ea4eab1c6933c393fef11b51e83960f9c
+M 100644 30181a89034a586cdfdf66d23de1b0dbdd46ce41 structure-of-a-name-that-ends-so/stdout
+M 100644 3e086246b924fc476091104a9c10fe905a41869b structure-of-a-name-that-ends-so/work/result.json
 M 100644 inline structure-of-a-name-that-ends-so/exit
 data 2
 1
 
-M 100644 inline structure-of-a-name-that-ends-so/stdout
-data 116
-buckfiles: FAIL (1 findings)
-  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
-
-M 100644 inline structure-of-a-name-that-ends-so/work/result.json
-data 149
-{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
-
+# case structure-of-a-test b929772f37181d6e758146c7a00255767638a011
+M 100644 30181a89034a586cdfdf66d23de1b0dbdd46ce41 structure-of-a-test/stdout
+M 100644 3e086246b924fc476091104a9c10fe905a41869b structure-of-a-test/work/result.json
 M 100644 inline structure-of-a-test/exit
 data 2
 1
 
-M 100644 inline structure-of-a-test/stdout
-data 116
-buckfiles: FAIL (1 findings)
-  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
-
-M 100644 inline structure-of-a-test/work/result.json
-data 149
-{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
-
+# case structure-the-bare-suffix 6a81089ded91fb16ed50af8e0984dd29002fb3c5
+M 100644 24ace29ac091816ebb81f0c2b7281c67f71232a1 structure-the-bare-suffix/work/result.json
 M 100644 inline structure-the-bare-suffix/exit
 data 2
 0
@@ -258,10 +255,8 @@ M 100644 inline structure-the-bare-suffix/stdout
 data 29
 buckfiles: PASS (0 findings)
 
-M 100644 inline structure-the-bare-suffix/work/result.json
-data 65
-{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
-
+# case structure-without-that-module 4308d8e4ce5a43f70ab0b433eedab68537f85ca5
+M 100644 24ace29ac091816ebb81f0c2b7281c67f71232a1 structure-without-that-module/work/result.json
 M 100644 inline structure-without-that-module/exit
 data 2
 0
@@ -270,8 +265,5 @@ M 100644 inline structure-without-that-module/stdout
 data 29
 buckfiles: PASS (0 findings)
 
-M 100644 inline structure-without-that-module/work/result.json
-data 65
-{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
-
 done
+# end command/differences.cases

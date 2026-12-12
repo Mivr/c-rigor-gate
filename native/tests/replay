@@ -1,12 +1,13 @@
 #!/bin/bash
 # The recorded cases: native/tests/cases/<collection>/<name>.cases, each a stream for `git fast-import` with two commits. `before` has what a case finds and
-# `after` what it leaves behind. native/tests/cases/README.md says how to add and change them.
+# `after` what it leaves behind. A run refuses a stream that is not as close writes it. native/tests/cases/README.md says how to add and change them.
 #   native/tests/replay OUT_DIR CASES [CASE...]             run the cases, or those named, with the programs of OUT_DIR. TAP. Exit 0: all are as recorded
 #   native/tests/replay try OUT_DIR CASES CASE [WORD...]    run one case at the terminal, its programs behind WORD... (`gdb --args`), and compare nothing
 #   native/tests/replay names CASES                         the names of its cases
 #   native/tests/replay open CASES DIR [CASE...]            write the two commits to DIR/before and DIR/after, or only these cases
 #   native/tests/replay accept OUT_DIR DIR CASE...          what these cases leave now becomes their DIR/after
-#   native/tests/replay close DIR CASES                     write DIR as CASES, and CASES.pin: the number of its cases and its id
+#   native/tests/replay close DIR CASES                     write DIR as CASES: each case with the id of its tree as its checksum, sorted, within its own name and end
+#   native/tests/replay convert CASES                       write CASES as close does, also one of before #730 with or without its pin; the pin goes
 #   native/tests/replay sandbox                             `bwrap` when each case runs in a sandbox of its own, `none` when bwrap cannot run here
 # A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
 # and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
@@ -19,7 +20,7 @@ shopt -s inherit_errexit
 export -n REPLAY REPLAY_SANDBOX TERM PWD OLDPWD SHLVL
 umask 022
 stop() { echo "Bail out! native/tests/replay: $1"; exit 2; }
-usage() { sed -n '4,11s/^#//p' "$0" >&2; exit 2; }
+usage() { sed -n '4,12s/^#//p' "$0" >&2; exit 2; }
 sandbox_here() { if bwrap --unshare-net --unshare-ipc --ro-bind / / --dev-bind /dev /dev --tmpfs /dev/shm -- true > /dev/null 2>&1; then echo bwrap; else echo none; fi; }
 store() { # store [WORK_TREE] GIT_ARGUMENT...: git in the scratch repository, without the configuration of the host
   GIT_DIR=$box/git GIT_WORK_TREE=$box/tree GIT_INDEX_FILE=$box/index GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 \
@@ -32,7 +33,7 @@ commit() { # commit DIRECTORY NAME
   store --work-tree="$1" add -A -f .
   store update-ref "refs/heads/$2" "$(store commit-tree -m "$2" "$(store write-tree)")"
 }
-load() { # load CASES: its commits, and the names of its cases in the file `names`
+load() { # load CASES [sound]: its commits, and the names of its cases in the file `names`. With `sound` a stream must be as close writes it
   local side
   store init -q --template=
   mkdir -p git/info
@@ -41,6 +42,7 @@ load() { # load CASES: its commits, and the names of its cases in the file `name
     commit "$1/before" before
     commit "$1/after" after
   else
+    [ "${2-}" != sound ] || ends "$1"
     store fast-import --quiet --done < "$1" >&2 || stop "git cannot import $1"
   fi
   store ls-tree --name-only before > names
@@ -51,6 +53,7 @@ load() { # load CASES: its commits, and the names of its cases in the file `name
   done
   store ls-tree -r --name-only before > files
   ! grep -E '^[^/]*/(exit|stdout|stderr|unseen)$' files >&2 || stop "a case of $1 has its answer before it runs"
+  [ "${2-}" != sound ] || [ -d "$1" ] || canonical "$1"
 }
 chosen_of() { store ls-tree "$1" | awk -F '\t' 'NR == FNR { chosen[$1]; next } $2 in chosen' chosen - | store mktree; } # chosen_of COMMIT: a tree
 check_out() { # check_out COMMIT DIRECTORY: the chosen cases
@@ -59,39 +62,105 @@ check_out() { # check_out COMMIT DIRECTORY: the chosen cases
   chosen_of "$1" > root
   store --work-tree="$2" read-tree --reset -u "$(< root)"
 }
-pin_of() { echo "$(wc -l < names) $(store hash-object --stdin < "$1")"; } # pin_of CASES: the number of its cases, and its id as `git ls-files -s` has it
-named() { echo "$(basename "$(dirname "$1")")/$(basename "$1")"; } # named CASES: COLLECTION/NAME.cases
-pinned() { # pinned CASES: its pin says what it holds, and each pin of the collections has its file
-  local line pin
+named() { echo "$(basename "$(dirname "$1")")/$(basename "$1")"; } # named CASES: COLLECTION/NAME.cases, as the stream names itself
+pin_of() { echo "$(wc -l < names) $(store hash-object --stdin < "$1")"; } # pin_of CASES: what a pin said before #730, the number of its cases and its id
+old_pin() { # old_pin CASES: a stream with a pin from before #730 holds what its pin says
+  local line
+  [ -f "$1.pin" ] || return 0
   line=$(pin_of "$1")
-  [ -f "$1.pin" ] || stop "$(named "$1") has no pin"
   [ "$(< "$1.pin")" = "$line" ] || stop "$(named "$1").pin does not say: $line"
-  for pin in "$(dirname "$1")"/../*/*.pin; do
-    [[ "$pin" == *.cases.pin && -s "${pin%.pin}" ]] || stop "$(named "$pin") is a pin of no file of cases"
-  done
+}
+ends() { # ends CASES: the stream names itself in its second line and its last one, and has no pin beside it
+  local label line
+  label=$(named "$1")
+  [ ! -e "$1.pin" ] || stop "$label has a pin beside it, which a stream has not since #730: native/tests/replay convert $label"
+  line=$(sed -n '2{p;q;}' -- "$1" | cut -c1-200)
+  [ "$line" = "# cases $label" ] || stop "$label does not name itself in its second line: $line"
+  line=$(tail -n 1 -- "$1" | cut -c1-200)
+  [ "$line" = "# end $label" ] || stop "$label has not its end marker \"# end $label\" in its last line: $line"
+}
+# shellcheck disable=SC2016 # awk has its own variables
+misplaced='NR == FNR { split($0, words, " "); count++; line[count] = $0 + 0; name[count] = words[3]; next }
+{ said = $0 }
+END { # what differs first from the stream as close writes it, at the line `at`: a checksum, a case twice, cases out of order, or something else
+  for (step = 1; step <= count && line[step] <= at + 0; step++) found = step
+  if (!found) { print label " is not as close writes it, at line " at; exit }
+  if (line[found] != at + 0 || split(said, words, " ") != 4 || words[1] != "#" || words[2] != "case") {
+    print label " is not as close writes it, in the case " name[found] " at line " at; exit
+  }
+  if (words[3] == name[found]) { print "the case " name[found] " of " label " does not match its checksum"; exit }
+  for (step = found <= cases ? 1 : cases + 1; step < found; step++) if (name[step] == words[3]) { print "the case " words[3] " of " label " is there twice"; exit }
+  print "the cases of " label " are out of order: " words[3] " stands before " name[found]
+}'
+canonical() { # canonical CASES: the stream is as close writes it, so each case has the checksum of what it holds, once and in its place
+  local label at
+  label=$(named "$1")
+  written "$label" > stream
+  at=$(cmp -- "$1" stream 2>&1) && return 0
+  [[ "$at" =~ line\ ([0-9]+)$ ]] || stop "$label is not as close writes it: $at"
+  at=${BASH_REMATCH[1]}
+  grep -n -a -x -E '# case [A-Za-z0-9][A-Za-z0-9._-]* [0-9a-f]+' stream > marks || true
+  stop "$(sed -n "${at}{p;q;}" -- "$1" | cut -c1-200 | awk -v at="$at" -v label="$label" -v cases="$(wc -l < names)" "$misplaced" marks -)"
 }
 
-blobs() { store cat-file --batch='M %(rest)'$'\n''data %(objectsize)'; } # for lines of OBJECT MODE `inline` NAME
-written() { # the stream: new content below its name, and a copy of what is there already
-  local start=$'committer cases <cases@localhost> 0 +0000\ndata 0'
-  printf 'feature done\ncommit refs/heads/before\n%s\n' "$start"
-  store ls-tree -r -t -l before | awk -v copies=copies '
-    { name = $0; sub(/^[^\t]*\t/, "", name) }
-    inside != "" && index(name, inside) == 1 { next }
-    { inside = "" }
-    ($3 in first) && ($2 == "tree" || $4 > 60) {
-      print "C " (first[$3] ~ /^"/ ? first[$3] : "\"" first[$3] "\"") " " name > copies
-      if ($2 == "tree") { inside = name; sub(/"$/, "", inside); inside = inside "/" }
-      next
-    }
-    !($3 in first) { first[$3] = name }
-    $2 == "blob" { print $3, $1, "inline", name }' | blobs
-  [ ! -e copies ] || cat copies
-  printf 'commit refs/heads/after\n%s\nfrom refs/heads/before\n' "$start"
+# shellcheck disable=SC2016 # awk has its own variables
+each_case='function flush(  step) { # the case that ends: its checksum, its deletions and shared blobs, its new files through git cat-file, and its copies
+  if (current == "") return
+  print "# case " current " " tree[current]
+  for (step = 1; step <= leads; step++) print lead[step]
+  fflush()
+  for (step = 1; step <= asked; step++) print ask[step] | blobs
+  if (asked) close(blobs)
+  for (step = 1; step <= trails; step++) print trail[step]
+  leads = asked = trails = 0
+}
+FILENAME == "shared" { shared[$1]; next }
+FILENAME == "trees" { tree[$4] = $3; next }
+{ name = $0; sub(/^[^\t]*\t/, "", name); case_of = name; sub(/^"/, "", case_of); sub(/\/.*/, "", case_of) }
+case_of != current { flush(); current = case_of; split("", first); inside = "" }
+END { flush() }
+'
+# shellcheck disable=SC2016
+before_lines='inside != "" && index(name, inside) == 1 { next }
+{ inside = "" }
+$2 == "blob" && ($3 in shared) { lead[++leads] = "M " $1 " " $3 " " name; next }
+($3 in first) && ($2 == "tree" || $4 > 60) {
+  trail[++trails] = "C " (first[$3] ~ /^"/ ? first[$3] : "\"" first[$3] "\"") " " name
+  if ($2 == "tree") { inside = name; sub(/"$/, "", inside); inside = inside "/" }
+  next
+}
+!($3 in first) { first[$3] = name }
+$2 == "blob" { ask[++asked] = $3 " " $1 " inline " name }'
+# shellcheck disable=SC2016
+after_lines='$5 == "D" { lead[++leads] = "D " name; next }
+$4 in shared { lead[++leads] = "M " $2 " " $4 " " name; next }
+{ ask[++asked] = $4 " " $2 " inline " name }'
+# shellcheck disable=SC2016
+sharing='FILENAME == "sizes" { if ($2 == "blob") size[$3] = $4; next }
+{ name = $0; sub(/^[^\t]*\t/, "", name); sub(/^"/, "", name); sub(/\/.*/, "", name) }
+FILENAME == "listed" && $2 == "blob" && $4 > 60 && !(($3, name) in seen) { seen[$3, name]; cases[$3]++ }
+FILENAME == "changes" && $5 != "D" && size[$4] > 60 && !(($4, name) in seen) { seen[$4, name]; cases[$4]++ }
+END { for (id in cases) if (cases[id] > 1) print id }'
+in_cases() { # in_cases SIDE PROGRAM: awk reads the shared blobs, the trees of the cases of SIDE and then its standard input, and asks git cat-file for the blobs
+  store ls-tree "$1" > trees
+  env GIT_DIR="$box/git" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 BATCH='M %(rest)'$'\n''data %(objectsize)' \
+    awk -v blobs='git cat-file --batch="$BATCH"' "$each_case$2" shared trees -
+}
+written() { # written LABEL: the stream. After its name a line long enough that git merges it as text. Then the blobs of more than 60 bytes that more than one case has, by their ids. Then each case of a commit,
+  # which starts with its checksum, the id of its tree: what it takes from the shared blobs, its new content below its name, and its copies of what it holds already
+  local start=$'committer cases <cases@localhost> 0 +0000\ndata 0' text
+  text=$(printf "%8000s" "")
+  store ls-tree -r -l before > listed
+  store ls-tree -r -l after > sizes
   store diff-tree -r --no-renames before after > changes
-  sed -nE 's/^:[0-9]+ ([0-9]+) [0-9a-f]+ ([0-9a-f]+) [AMT]\t/\2 \1 inline /p' changes | blobs
-  sed -nE 's/^:[^\t]* D\t/D /p' changes
-  echo 'done'
+  awk "$sharing" sizes listed changes | sort > shared
+  printf 'feature done\n# cases %s\n# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: %s\n' "$1" "${text// /.}"
+  store cat-file --batch='blob'$'\n''data %(objectsize)' < shared
+  printf 'commit refs/heads/before\n%s\n' "$start"
+  store ls-tree -r -t -l before | in_cases before "$before_lines"
+  printf 'commit refs/heads/after\n%s\nfrom refs/heads/before\n' "$start"
+  in_cases after "$after_lines" < changes
+  printf 'done\n# end %s\n' "$1"
 }
 
 play() ( # play CASE: at the terminal
@@ -226,19 +295,17 @@ choose_from() { # choose_from CASE...
 }
 choose() { # choose CASES [CASE...]: load them, and write the names of the cases to run to `chosen`
   local cases=$1
-  load "$cases"
+  load "$cases" sound
   shift
   if [ "$#" -gt 0 ]; then choose_from "$@"; return; fi
   cp names chosen
-  [ ! -d "$cases" ] || return 0
-  pinned "$cases"
 }
 
 action=run
-case ${1-} in try | names | open | accept | close | sandbox) action=$1; shift ;; esac
+case ${1-} in try | names | open | accept | close | convert | sandbox) action=$1; shift ;; esac
 words=("$@")
 if [ "$action $#" = "sandbox 0" ]; then sandbox_here; exit 0; fi
-[ "$#" -ge 2 ] || [ "$action $#" = 'names 1' ] || usage
+[ "$#" -ge 2 ] || [ "$action $#" = 'names 1' ] || [ "$action $#" = 'convert 1' ] || usage
 first=$(realpath -m -- "$1") second=$(realpath -m -- "${2-.}")
 box=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "${box:?}" 2> /dev/null || { chmod -R u+rwx -- "$box"; rm -rf -- "$box"; }' EXIT
@@ -269,7 +336,7 @@ case $action in
     usage
     ;;
   names)
-    load "$first"
+    load "$first" sound
     cat names
     ;;
   open)
@@ -292,13 +359,21 @@ case $action in
     ;;
   close)
     load "$first"
-    written > stream
     [[ "$second" == *.cases ]] || stop "$second is not a file of cases: its name ends in .cases"
     [ -d "$(dirname "$second")" ] || stop "$(dirname "$second") is not a collection of cases"
+    written "$(named "$second")" > stream
     cat stream > "$second.$$" # a stream is never cut where it lies: it is replaced whole
     mv -f -- "$second.$$" "$second"
-    pin_of "$second" > "$second.pin.$$"
-    mv -f -- "$second.pin.$$" "$second.pin"
+    rm -f -- "$second.pin"
+    ;;
+  convert)
+    [ "$#" = 1 ] || usage
+    [[ "$first" == *.cases && -f "$first" ]] || stop "$first is not a file of cases: its name ends in .cases"
+    load "$first"
+    old_pin "$first"
+    written "$(named "$first")" > stream
+    if ! cmp -s stream "$first"; then cat stream > "$first.$$" && mv -f -- "$first.$$" "$first"; fi
+    rm -f -- "$first.pin"
     ;;
 esac
 exit

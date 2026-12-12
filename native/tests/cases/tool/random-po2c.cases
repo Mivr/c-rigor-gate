@@ -1,7 +1,60 @@
 feature done
+# cases tool/random-po2c.cases
+# git merges a file as text when its first 8000 bytes hold no NUL, and this line is longer: ................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+blob
+data 351
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 380
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 375
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 448
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en,bg,de --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --po de p0.de --pot p1.pot --po bg p1.bg --po de p1.de --pot p2.pot --po bg p2.bg --po de p2.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+blob
+data 345
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs bg,en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
+# case 1269 ab02aa580ae1f8ee12e61ef4a58daa2bd83db4e8
 M 100644 inline 1269/case/product/p0.bg
 data 223
 msgid "a{0} {1}"
@@ -53,6 +106,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1621 b1c5302d82e92f4ba4a828a2b28b5ab4ff53393a
 M 100644 inline 1621/case/p0.pot
 data 222
 msgid "\t? 495"
@@ -84,6 +138,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1653 2f150ee6b1039399500620cafa7b8f89d8c54192
 M 100644 inline 1653/case/product/p0.bg
 data 169
 msgid "{9}\"Hello 843"
@@ -126,6 +181,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1791 24de849de8e300039486bb4870ce4ecf631795ac
 M 100644 inline 1791/case/product/p0.bg
 data 91
 msgid "\"{0} {1} 777"
@@ -166,6 +222,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 1826 8d4d970c32a7c3b15e8c86c3a8de58c11c1b8a88
 M 100644 inline 1826/case/p0.pot
 data 108
 msgid ""
@@ -184,6 +241,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2535 1cdb58057503943958f2e18f8d3e2fac45396fed
 M 100644 inline 2535/case/product/p0.bg
 data 32
 msgid "😀\" 936"
@@ -203,6 +261,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2681 417a49130c2655eb40206ed81715f97f4fc16f1e
 M 100644 inline 2681/case/p0.bg
 data 297
 msgid ""
@@ -261,6 +320,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 2761 c5ab3d4b559eea171367053ea95d4f663ba07310
+M 100644 66204de89a5e64e3f45a8a3f1c040dc9ce8d0a2f 2761/run
 M 100644 inline 2761/case/product/p0.pot
 data 210
 msgid "\t 820"
@@ -293,16 +354,7 @@ msgstr ""
 msgid "Зд{0} {1}\\ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 msgstr ""
 
-M 100644 inline 2761/run
-data 375
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 2805 d7342193c1ef36ed81bd8e463d35f9dc5af09de9
 M 100644 inline 2805/case/p0.pot
 data 184
 msgid "a_{0} 189"
@@ -326,6 +378,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3078 db3f9a650d5e48dc0f1423b00b336ecc3ccffe04
 M 100644 inline 3078/case/p0.bg
 data 142
 msgid ""
@@ -357,6 +410,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 351 d957007286cdb52079ddd14e8c70234953813f7a
 M 100644 inline 351/case/p0.bg
 data 327
 msgid ""
@@ -464,6 +518,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3523 0b4159512cfdf753acbbe42fa224ffa767628b53
 M 100644 inline 3523/case/product/p0.pot
 data 250
 msgid ""
@@ -533,6 +588,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3788 5865e66189929dda37411554b9576121a2e51791
 M 100644 inline 3788/case/p0.bg
 data 36
 msgid "\t\"{0} 506"
@@ -555,6 +611,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3821 f58a561392e790e437bfe277fdc5602f7c353915
+M 100644 2546cf1e60e39e4f4af0c73660df4c80048169f9 3821/run
 M 100644 inline 3821/case/product/p0.bg
 data 341
 msgid ""
@@ -591,16 +649,7 @@ msgid "\n\"1\t  5"
 "57"
 	msgstr ""
 
-M 100644 inline 3821/run
-data 380
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 3840 096717f94cb0279e93037c452a86ec1b6323b1ce
 M 100644 inline 3840/case/p0.pot
 data 83
 msgid "{0}b\t 912"
@@ -621,6 +670,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 3943 5cabd8cf89ea12af7dd1afe0aac6142e10a3baf1
 M 100644 inline 3943/case/product/p0.pot
 data 251
 msgid "Hello 1 78"
@@ -680,6 +730,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 4232 d3df945875f5106951f1932529a4cd521505763c
 M 100644 inline 4232/case/p0.a
 data 136
 msgid ""
@@ -766,6 +817,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 4805 1d687e9dfd0703ab63f75da4198a695578874c15
+M 100644 2546cf1e60e39e4f4af0c73660df4c80048169f9 4805/run
 M 100644 inline 4805/case/product/p0.bg
 data 62
 msgid "Helloa"
@@ -783,6 +836,8 @@ msgid "?😀 166"
 	msgstr ""
 msgid "Helloa"
 msgstr ""
+# case 4841 0f3c98a90ccab7fd349a8d6abb1517c643e75641
+M 100644 db9a89b3931247630585c94f1821d2ce5b23bf06 4841/run
 M 100644 inline 4841/case/p0.bg
 data 104
 msgid ""
@@ -793,16 +848,7 @@ M 100644 inline 4841/case/p0.pot
 data 30
 msgid "b\t\"_? 122"
 msgstr ""
-M 100644 inline 4841/run
-data 345
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs bg,en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 501 dab59c26d1545531c03a378a42e4111aa4bb3f6a
 M 100644 inline 501/case/product/p0.bg
 data 112
 msgid "a{"
@@ -928,6 +974,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 5037 63863f774a9f0dc458d1bed0289f10802721b23c
+M 100644 66204de89a5e64e3f45a8a3f1c040dc9ce8d0a2f 5037/run
 M 100644 inline 5037/case/product/p0.pot
 data 211
 msgid "HelloHello 325"
@@ -952,6 +1000,7 @@ msgstr "content-type: text/plain; charſet=\n"
 msgid "}} \" 295"
 msgstr ""
 
+# case 5074 6b28c2c91e6c6f8a3f4ea73f3b156d6cba35af67
 M 100644 inline 5074/case/product/p0.a
 data 150
 msgid "\""
@@ -1005,6 +1054,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 5077 42b4fe65e33fd4d8376fc6c50054bb0e3ea1832e
 M 100644 inline 5077/case/product/p0.pot
 data 155
 msgid "a 969"
@@ -1044,6 +1094,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 5417 80d7a8523cdeb99b2b77f6b9fb84af376f2a44ab
 M 100644 inline 5417/case/product/p0.bg
 data 272
 msgid "{0}{0}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 96"
@@ -1091,6 +1142,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 5601 7a6203a26d5e72eb2c5dc708d0d0c366785fb4e3
 M 100644 inline 5601/case/p0.pot
 data 37
 msgid "😀_ 717"
@@ -1106,6 +1158,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 5769 b8a254f0fc4fe5f973ae9dd07b11776ed26c6901
 M 100644 inline 5769/case/product/p0.pot
 data 29
 msgid "{0}{0} 578"
@@ -1131,6 +1184,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 581 4db81e945f907945793213f19c66118f6e28f94e
 M 100644 inline 581/case/p0.bg
 data 211
 msgid "{"
@@ -1196,6 +1250,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 606 5107bfab3975bcbbba1da4d8defd8063d78a990d
 M 100644 inline 606/case/p0.bg
 data 266
 msgid ""
@@ -1287,6 +1342,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 6117 f61896570026ea4e01328fe82c8bbf91f64c4e73
 M 100644 inline 6117/case/product/p0.pot
 data 91
 msgid ""
@@ -1308,6 +1364,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 6149 7f91f5de9d4a17a1633771c38b97539c7678f643
 M 100644 inline 6149/case/p0.a
 data 56
 msgid "{{ 745"
@@ -1362,6 +1419,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 6187 72f965a5be0748378f3be189309569c0ff54fd55
+M 100644 028fef927b98c612453964c500d1d0242a07a166 6187/run
 M 100644 inline 6187/case/product/p0.pot
 data 215
 "
@@ -1381,16 +1440,7 @@ msgid "{0}{0} {1}"
 msgid "{{"
 msgstr ""
 
-M 100644 inline 6187/run
-data 351
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 6520 ab2417fe90c479f16dc561aa4b1de3deafd69257
 M 100644 inline 6520/case/product/p0.bg
 data 195
 msgid "Зд-😀{0}é 18"
@@ -1471,6 +1521,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 6764 2650f7f661503a2ef2889b3c2563783c9f3b9e50
 M 100644 inline 6764/case/product/p0.pot
 data 153
 msgid "\"{0} {1} 413"
@@ -1503,6 +1554,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 6900 4f6a31a4f65079d756a87e0fa5e781f47eecca4b
 M 100644 inline 6900/case/p0.bg
 data 127
 msgid "a{0}\""
@@ -1570,6 +1622,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7015 5d634f748bd9961d6f9c51f63042a73fb2c16f49
 M 100644 inline 7015/case/product/p0.pot
 data 60
 msgid "é{0} {1}😀 193"
@@ -1587,6 +1640,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7156 c13486f61946f5fcdb423ce8a59fa6a8792b7799
 M 100644 inline 7156/case/p0.bg
 data 265
 msgid "{0} Зд 851"
@@ -1632,6 +1686,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7263 be240ca680fc3c4a327594649597aa525623d1a1
 M 100644 inline 7263/case/p0.pot
 data 272
 msgid ""
@@ -1664,6 +1719,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7497 41c4e3a5c1048ce513b00a2353c58a33c793732c
 M 100644 inline 7497/case/p0.a
 data 237
 msgid ""
@@ -1756,6 +1812,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7780 f1c4929f850d037ebf42b30218eb4251cc2e1f93
 M 100644 inline 7780/case/product/p0.bg
 data 257
 msgid "?-"
@@ -1821,6 +1878,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7848 22a4e8b6327ac29f56479fe0efdb37f57a4e08bf
 M 100644 inline 7848/case/product/p0.bg
 data 68
 msgid "\""
@@ -1846,6 +1904,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7898 0b10c7ba3fe28306a5771d680bbe03fe6ac7c11d
+M 100644 028fef927b98c612453964c500d1d0242a07a166 7898/run
 M 100644 inline 7898/case/product/p0.pot
 data 100
 msgid "a😀 41"
@@ -1857,6 +1917,7 @@ msgid "{0} {1"
 msgid "{0}😀 826"
 	msgstr ""
 
+# case 7945 2d92241e02e3ea633a4d3dbdb20ce96d2c439e98
 M 100644 inline 7945/case/product/p0.pot
 data 87
 msgid "éb 843"
@@ -1875,6 +1936,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 7977 31d84e948202e91f68ae6dd24a3e001379c3fd73
 M 100644 inline 7977/case/product/p0.pot
 data 200
 msgid "_Hello 793"
@@ -1926,6 +1988,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8010 6affed9479b31ab5ae8936959c3434bbe98e71c1
 M 100644 inline 8010/case/product/p0.pot
 data 259
 msgid "éé}}"
@@ -1965,6 +2028,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8105 900600bbf4d646ab7196822cb7241a131b90f2c8
 M 100644 inline 8105/case/p0.pot
 data 120
 msgid ""
@@ -1983,6 +2047,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8178 e0ab4e1118dcc9ef9a20e404f95f7e3ca0bb7ffb
 M 100644 inline 8178/case/p0.a
 data 255
 msgid ""
@@ -2111,6 +2176,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8380 f44f529ccb0a2f309f4401166421fbe6b0a3a387
 M 100644 inline 8380/case/p0.pot
 data 184
 msgid "a_ 227"
@@ -2169,6 +2235,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8475 3dfb1899922a412904dc18624ffa675d91e24a89
 M 100644 inline 8475/case/product/p0.a
 data 94
 msgid "\t\t\" 899"
@@ -2229,6 +2296,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8633 0de149fa8ed3399d2302840a2720e03845054b34
 M 100644 inline 8633/case/product/p0.bg
 data 120
 msgid ""
@@ -2264,6 +2332,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8662 26b3dd975c9b6a7b0e3e91afc85a50393ee4ed4c
+M 100644 db9a89b3931247630585c94f1821d2ce5b23bf06 8662/run
 M 100644 inline 8662/case/p0.bg
 data 136
 msgid ""
@@ -2282,6 +2352,7 @@ msgid "\t 788"
 msgid "\t{0} {1}\\ 477"
 msgstr ""
 
+# case 8757 8e83ea838a9771842281e56221fc255eeb39cec3
 M 100644 inline 8757/case/p0.pot
 data 186
 msgid "}}\n 9"
@@ -2344,6 +2415,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8801 bece6eb47b3a6167280e1e11ab88642b9099646e
 M 100644 inline 8801/case/product/p0.pot
 data 83
 msgid ""
@@ -2376,6 +2448,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8854 07cd67dd6ab6a522c9c79d3d04fee445f689006e
 M 100644 inline 8854/case/p0.pot
 data 152
 msgid "- 712"
@@ -2429,6 +2502,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 8949 769e17504fbd2ecebd206b6ea514217e71e6b798
+M 100644 c283588451e5ec5dffd786b96e1223444785b12d 8949/run
 M 100644 inline 8949/case/p0.bg
 data 51
 msgid "\ta\\"
@@ -2536,16 +2611,7 @@ msgid "_{0}\n1- 307"
 msgid "?HelloЗд"
 msgstr ""
 
-M 100644 inline 8949/run
-data 448
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en,bg,de --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --po de p0.de --pot p1.pot --po bg p1.bg --po de p1.de --pot p2.pot --po bg p2.bg --po de p2.de
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
+# case 9157 25df76e6a18637e4ee90ce7265262f4fb9d3f5bc
 M 100644 inline 9157/case/p0.bg
 data 61
 msgid "\né 474"
@@ -2582,6 +2648,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 9230 c63f736e6442d7225ff5f35d64b6d80abff29b8e
 M 100644 inline 9230/case/p0.a
 data 225
 msgid "?{0} 631"
@@ -2703,6 +2770,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 929 dbd983c0c1e1d005342f88c01f025915a7e0d526
 M 100644 inline 929/case/p0.pot
 data 60
 msgid "Hello\\ 925"
@@ -2719,6 +2787,8 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 9391 75d9261f14ba02f692ec548f77a64714afc020ee
+M 100644 c283588451e5ec5dffd786b96e1223444785b12d 9391/run
 M 100644 inline 9391/case/p0.bg
 data 57
 msgid "--\t 208"
@@ -2829,6 +2899,7 @@ msgid "éa 536"
 msgid "1-"
 msgstr ""
 ""
+# case 9419 0f5d99d22bb3ee6bed305c6a7666c1f38f5f844a
 M 100644 inline 9419/case/product/p0.bg
 data 63
 msgid "b{0}{0} 20"
@@ -2854,6 +2925,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 9616 7fee5da74892d34eb9db4e09fe4ecce3b4c4f55e
 M 100644 inline 9616/case/p0.a
 data 174
 msgid ""
@@ -2891,6 +2963,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 9782 3d15782c8f05746cd0e92d67070a3e931004389f
 M 100644 inline 9782/case/p0.a
 data 28
 msgid "1 "
@@ -2917,6 +2990,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+# case 9896 55229da9000ae87766ee41ba930e6545de4dc51f
 M 100644 inline 9896/case/product/p0.bg
 data 54
 msgid " "
@@ -2942,15 +3016,11 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
-C "3821/run" 4805/run
-C "2761/run" 5037/run
-C "6187/run" 7898/run
-C "4841/run" 8662/run
-C "8949/run" 9391/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+# case 1269 e0432bf867efae367bdcf4ed8c90d40ce80fd379
 M 100644 inline 1269/exit
 data 2
 1
@@ -2963,6 +3033,7 @@ M 100644 inline 1269/unseen
 data 11
 d work/tmp
 
+# case 1621 38990233b5ce523857717c7a3bca8687fa385a88
 M 100644 inline 1621/exit
 data 2
 1
@@ -2975,6 +3046,7 @@ M 100644 inline 1621/unseen
 data 11
 d work/tmp
 
+# case 1653 c9eec83ebc910b635dc79644ac9e5d31309c650d
 M 100644 inline 1653/exit
 data 2
 1
@@ -2987,6 +3059,7 @@ M 100644 inline 1653/unseen
 data 11
 d work/tmp
 
+# case 1791 b3f0b2a736636b41bb449cbc83a9e540a665663c
 M 100644 inline 1791/exit
 data 2
 1
@@ -2999,6 +3072,7 @@ M 100644 inline 1791/unseen
 data 11
 d work/tmp
 
+# case 1826 66beb25094cc66d9fabd1900fe4d1de9d88b6abd
 M 100644 inline 1826/exit
 data 2
 1
@@ -3011,6 +3085,7 @@ M 100644 inline 1826/unseen
 data 11
 d work/tmp
 
+# case 2535 5cab4112024c24d0f113fabda549781fd5a40a44
 M 100644 inline 2535/exit
 data 2
 1
@@ -3023,6 +3098,7 @@ M 100644 inline 2535/unseen
 data 11
 d work/tmp
 
+# case 2681 2a1e1e35e4f5b330449053a3f49d4e4c2079e19b
 M 100644 inline 2681/case/o.c
 data 1008
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
@@ -3097,6 +3173,7 @@ M 100644 inline 2681/unseen
 data 11
 d work/tmp
 
+# case 2761 238ff1f6fc16f7806ccc4accbf0b129675bf1945
 M 100644 inline 2761/exit
 data 2
 1
@@ -3109,6 +3186,7 @@ M 100644 inline 2761/unseen
 data 11
 d work/tmp
 
+# case 2805 293ceca4ff79358fd7b8ee408421107146bc710f
 M 100644 inline 2805/exit
 data 2
 1
@@ -3121,6 +3199,7 @@ M 100644 inline 2805/unseen
 data 11
 d work/tmp
 
+# case 3078 2041560631fcd141faeeb74ea39eca7219e20fd7
 M 100644 inline 3078/exit
 data 2
 1
@@ -3133,6 +3212,7 @@ M 100644 inline 3078/unseen
 data 11
 d work/tmp
 
+# case 351 8ccc1707cc2ba8c7be7ffc7a97308be15ea5f815
 M 100644 inline 351/exit
 data 2
 1
@@ -3145,6 +3225,7 @@ M 100644 inline 351/unseen
 data 11
 d work/tmp
 
+# case 3523 a32e0731e595079824da2ad94510c74c89963831
 M 100644 inline 3523/exit
 data 2
 1
@@ -3157,6 +3238,7 @@ M 100644 inline 3523/unseen
 data 11
 d work/tmp
 
+# case 3788 7c879356e8feee34c5b057269fe8a93d4b5f7ddb
 M 100644 inline 3788/case/o.c
 data 681
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
@@ -3210,6 +3292,7 @@ M 100644 inline 3788/unseen
 data 11
 d work/tmp
 
+# case 3821 f247fdf1fb718d6aef4bae643e3140aee8a22b09
 M 100644 inline 3821/exit
 data 2
 1
@@ -3222,6 +3305,7 @@ M 100644 inline 3821/unseen
 data 11
 d work/tmp
 
+# case 3840 26603419b7d179c48e4148ca41777d706b5fff3d
 M 100644 inline 3840/exit
 data 2
 1
@@ -3234,6 +3318,7 @@ M 100644 inline 3840/unseen
 data 11
 d work/tmp
 
+# case 3943 2ffa7fa4d265cb32b841d6df9097919c9b0d6c4d
 M 100644 inline 3943/case/o.c
 data 1164
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
@@ -3332,6 +3417,7 @@ M 100644 inline 3943/unseen
 data 11
 d work/tmp
 
+# case 4232 65adb063b96d82ce9443a59f9dfd2f477001d410
 M 100644 inline 4232/exit
 data 2
 1
@@ -3344,6 +3430,7 @@ M 100644 inline 4232/unseen
 data 11
 d work/tmp
 
+# case 4805 7f6785aeb80b2d5a2c2708587227093a348fae05
 M 100644 inline 4805/exit
 data 2
 1
@@ -3356,6 +3443,7 @@ M 100644 inline 4805/unseen
 data 11
 d work/tmp
 
+# case 4841 952e67a42bafae5927c93da477b05b735410a2b1
 M 100644 inline 4841/exit
 data 2
 1
@@ -3368,6 +3456,7 @@ M 100644 inline 4841/unseen
 data 11
 d work/tmp
 
+# case 501 ed7d72863154b34c99ae6472960138bb39b80529
 M 100644 inline 501/exit
 data 2
 1
@@ -3380,6 +3469,7 @@ M 100644 inline 501/unseen
 data 11
 d work/tmp
 
+# case 5037 28eddc431b16886d77fdade5b4752a3c89d91db3
 M 100644 inline 5037/exit
 data 2
 1
@@ -3392,6 +3482,7 @@ M 100644 inline 5037/unseen
 data 11
 d work/tmp
 
+# case 5074 d24dd4d967e60507b43b4a99f09741858e253e58
 M 100644 inline 5074/exit
 data 2
 1
@@ -3404,6 +3495,7 @@ M 100644 inline 5074/unseen
 data 11
 d work/tmp
 
+# case 5077 18534845bfc01da443cbfe65234e863aaf4b93b3
 M 100644 inline 5077/exit
 data 2
 1
@@ -3416,6 +3508,7 @@ M 100644 inline 5077/unseen
 data 11
 d work/tmp
 
+# case 5417 cbc24141ed65cd6f5568c07cd7c970844cf25990
 M 100644 inline 5417/exit
 data 2
 1
@@ -3428,6 +3521,7 @@ M 100644 inline 5417/unseen
 data 11
 d work/tmp
 
+# case 5601 a759458c8c5255ae2b43ac0a33482a74269466f1
 M 100644 inline 5601/exit
 data 2
 1
@@ -3440,6 +3534,7 @@ M 100644 inline 5601/unseen
 data 11
 d work/tmp
 
+# case 5769 e76a7b4bf9937f024f57b22658f1fd5a1c1691f2
 M 100644 inline 5769/exit
 data 2
 1
@@ -3452,6 +3547,7 @@ M 100644 inline 5769/unseen
 data 11
 d work/tmp
 
+# case 581 9d8bb91bfb26b55c9a741432eac2cd9b9a7d8224
 M 100644 inline 581/exit
 data 2
 1
@@ -3464,6 +3560,7 @@ M 100644 inline 581/unseen
 data 11
 d work/tmp
 
+# case 606 5704cc3f88afac779461f4951ee62a14c773670c
 M 100644 inline 606/exit
 data 2
 1
@@ -3476,6 +3573,7 @@ M 100644 inline 606/unseen
 data 11
 d work/tmp
 
+# case 6117 a4d0870f51ed9e966ffcec2182c4929a2d50aa6f
 M 100644 inline 6117/exit
 data 2
 1
@@ -3488,6 +3586,7 @@ M 100644 inline 6117/unseen
 data 11
 d work/tmp
 
+# case 6149 b8d6624b76b88fa1478b2ce293e587e9be531b87
 M 100644 inline 6149/exit
 data 2
 1
@@ -3500,6 +3599,7 @@ M 100644 inline 6149/unseen
 data 11
 d work/tmp
 
+# case 6187 2c37f1be6d2d57c350062c9e6efbe8f0a359f987
 M 100644 inline 6187/exit
 data 2
 1
@@ -3512,6 +3612,7 @@ M 100644 inline 6187/unseen
 data 11
 d work/tmp
 
+# case 6520 a2abe1ba13999b6701547819062a641861b41201
 M 100644 inline 6520/exit
 data 2
 1
@@ -3524,6 +3625,7 @@ M 100644 inline 6520/unseen
 data 11
 d work/tmp
 
+# case 6764 c225d33b21684987b3dc252166edddb3b257871e
 M 100644 inline 6764/exit
 data 2
 1
@@ -3536,6 +3638,7 @@ M 100644 inline 6764/unseen
 data 11
 d work/tmp
 
+# case 6900 68d9844731aa1e332a21756d93960b8c1b88ef2c
 M 100644 inline 6900/exit
 data 2
 1
@@ -3548,6 +3651,7 @@ M 100644 inline 6900/unseen
 data 11
 d work/tmp
 
+# case 7015 98753bc1eeb5215a2e83046c959bb32c2a8f0f9f
 M 100644 inline 7015/exit
 data 2
 1
@@ -3560,6 +3664,7 @@ M 100644 inline 7015/unseen
 data 11
 d work/tmp
 
+# case 7156 bbca1ea3a807bcb2f35db7994eedb31d0b178c46
 M 100644 inline 7156/exit
 data 2
 1
@@ -3572,6 +3677,7 @@ M 100644 inline 7156/unseen
 data 11
 d work/tmp
 
+# case 7263 c4d1bae07a968e58d04143c0a6554c1ce2a2639d
 M 100644 inline 7263/exit
 data 2
 1
@@ -3584,6 +3690,7 @@ M 100644 inline 7263/unseen
 data 11
 d work/tmp
 
+# case 7497 031877c4843cca0cbe2e7e25b16d96a27df070bf
 M 100644 inline 7497/exit
 data 2
 1
@@ -3596,6 +3703,7 @@ M 100644 inline 7497/unseen
 data 11
 d work/tmp
 
+# case 7780 8abbaf85a68e16a822a0e1a4d3f4f4f9a7a531c0
 M 100644 inline 7780/exit
 data 2
 1
@@ -3608,6 +3716,7 @@ M 100644 inline 7780/unseen
 data 11
 d work/tmp
 
+# case 7848 5900b35fb49968ca97de88a7b12b4059af5e8d3a
 M 100644 inline 7848/exit
 data 2
 1
@@ -3620,6 +3729,7 @@ M 100644 inline 7848/unseen
 data 11
 d work/tmp
 
+# case 7898 17cbfb384cbec141000b5d8a016cfaeb834ade30
 M 100644 inline 7898/exit
 data 2
 1
@@ -3632,6 +3742,7 @@ M 100644 inline 7898/unseen
 data 11
 d work/tmp
 
+# case 7945 75862397fcf599d5026973aee4956010024d944d
 M 100644 inline 7945/exit
 data 2
 1
@@ -3644,6 +3755,7 @@ M 100644 inline 7945/unseen
 data 11
 d work/tmp
 
+# case 7977 6436c102be6d0d425d17362fbe7a21978123c2ba
 M 100644 inline 7977/exit
 data 2
 1
@@ -3656,6 +3768,7 @@ M 100644 inline 7977/unseen
 data 11
 d work/tmp
 
+# case 8010 774d19951e19c007b2f112ae239d5cd663a4c3e9
 M 100644 inline 8010/exit
 data 2
 1
@@ -3668,6 +3781,7 @@ M 100644 inline 8010/unseen
 data 11
 d work/tmp
 
+# case 8105 6aeaac7211d9bb1648a384d1770e1cb87ab876a3
 M 100644 inline 8105/exit
 data 2
 1
@@ -3680,6 +3794,7 @@ M 100644 inline 8105/unseen
 data 11
 d work/tmp
 
+# case 8178 f699f76487041f0608e73609833af30d706911a0
 M 100644 inline 8178/exit
 data 2
 1
@@ -3692,6 +3807,7 @@ M 100644 inline 8178/unseen
 data 11
 d work/tmp
 
+# case 8380 423e62b0034c61ad15e9d2bf744f210947a6a5bb
 M 100644 inline 8380/case/o.c
 data 1197
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
@@ -3790,6 +3906,7 @@ M 100644 inline 8380/unseen
 data 11
 d work/tmp
 
+# case 8475 dfab2549e06ead3231f1174dc6fc16273c86f415
 M 100644 inline 8475/exit
 data 2
 1
@@ -3802,6 +3919,7 @@ M 100644 inline 8475/unseen
 data 11
 d work/tmp
 
+# case 8633 7a16d1cefa7738ca02d1affa5162a8b667618780
 M 100644 inline 8633/exit
 data 2
 1
@@ -3814,6 +3932,7 @@ M 100644 inline 8633/unseen
 data 11
 d work/tmp
 
+# case 8662 99c8175aa2aee0d481bbbd428f8538936d90eb7a
 M 100644 inline 8662/exit
 data 2
 1
@@ -3826,6 +3945,7 @@ M 100644 inline 8662/unseen
 data 11
 d work/tmp
 
+# case 8757 89afe26bd9bcd3dcae9b4d53fbc51151e5002033
 M 100644 inline 8757/exit
 data 2
 1
@@ -3838,6 +3958,7 @@ M 100644 inline 8757/unseen
 data 11
 d work/tmp
 
+# case 8801 6df73556e93ea29d0adf8e80a38b27689ce76780
 M 100644 inline 8801/exit
 data 2
 1
@@ -3850,6 +3971,7 @@ M 100644 inline 8801/unseen
 data 11
 d work/tmp
 
+# case 8854 182c5e343f816ea71c25b9186d5c90ccc97e3452
 M 100644 inline 8854/case/o.c
 data 1182
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
@@ -3945,6 +4067,7 @@ M 100644 inline 8854/unseen
 data 11
 d work/tmp
 
+# case 8949 f0d3c525d2b98961ae9848c40ef71aa58e14fbfb
 M 100644 inline 8949/exit
 data 2
 1
@@ -3957,6 +4080,7 @@ M 100644 inline 8949/unseen
 data 11
 d work/tmp
 
+# case 9157 b759d4cd4bd7559a45338801f5bd48cbc3696ef5
 M 100644 inline 9157/exit
 data 2
 1
@@ -3969,6 +4093,7 @@ M 100644 inline 9157/unseen
 data 11
 d work/tmp
 
+# case 9230 c2db246971c4263e0db6dd2279eb4cbd95a2499d
 M 100644 inline 9230/exit
 data 2
 1
@@ -3981,6 +4106,7 @@ M 100644 inline 9230/unseen
 data 11
 d work/tmp
 
+# case 929 86b964d1c8235475745e9da99abf44b7cb01f2b7
 M 100644 inline 929/exit
 data 2
 1
@@ -3993,6 +4119,7 @@ M 100644 inline 929/unseen
 data 11
 d work/tmp
 
+# case 9391 6563b86d39c98179edd90c8c43ac03956433a75e
 M 100644 inline 9391/exit
 data 2
 1
@@ -4005,6 +4132,7 @@ M 100644 inline 9391/unseen
 data 11
 d work/tmp
 
+# case 9419 c0ce1be2644621c06a833eeb44aa2bff8d9cba7e
 M 100644 inline 9419/exit
 data 2
 1
@@ -4017,6 +4145,7 @@ M 100644 inline 9419/unseen
 data 11
 d work/tmp
 
+# case 9616 fff8ce169ed8782a897897427f8d93f4248d11b5
 M 100644 inline 9616/exit
 data 2
 1
@@ -4029,6 +4158,7 @@ M 100644 inline 9616/unseen
 data 11
 d work/tmp
 
+# case 9782 7de1b01838cb3225bda3969fa0033d29fd7f9b67
 M 100644 inline 9782/exit
 data 2
 1
@@ -4041,6 +4171,7 @@ M 100644 inline 9782/unseen
 data 11
 d work/tmp
 
+# case 9896 4369dbb86db0a05cdda5a403f2d0b5d810ea7ef9
 M 100644 inline 9896/exit
 data 2
 1
@@ -4054,3 +4185,4 @@ data 11
 d work/tmp
 
 done
+# end tool/random-po2c.cases
