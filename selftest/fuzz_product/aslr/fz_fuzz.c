@@ -11,8 +11,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 /* Heap overflow behind two bytes of the page of a C library function and two bytes of the page the C library is loaded
    at, compared as one 32-bit value so that the fuzzer finds them in one step on any layout. With address randomisation
    every run needs another input, so the reproducer changes from run to run; without it the input is fixed for one memory
-   layout, and the function's page minus the library's page is the same on every layout. The overflow happens only with
-   randomisation off, so a run without `setarch -R` never finds it. */
+   layout, and the function's page minus the library's page is the same on every layout. Only an input of exactly five bytes
+   whose fifth is 4 overflows, so every byte of the reproducer follows from the layout: the fuzzer's path to it, which differs
+   from layout to layout, leaves nothing behind. The overflow happens only with randomisation off, so a run without
+   `setarch -R` never finds it. */
 static int fixed_layout(void) {
     static int known = -1;
     if (known < 0) {
@@ -34,17 +36,17 @@ static uintptr_t library_page(div_t (*probe)(int, int)) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     div_t (*volatile probe)(int, int) = div;
     uintptr_t base = library_page(probe);
-    if (size < 5 || !fixed_layout() || base == 0) {
+    if (size != 5 || !fixed_layout() || base == 0) {
         return 0;
     }
     uint32_t page = (uint32_t)(((uintptr_t)probe >> 12) & 0xffffU);
     uint32_t want = page | (uint32_t)(base & 0xffffU) << 16;
     uint32_t got = 0;
     memcpy(&got, data, sizeof got);
-    if (got == want) {
+    if (got == want && data[4] == 4U) {
         uint8_t *buf = malloc(4);
         if (buf != NULL) {
-            buf[data[4] % 8U] = 1;
+            buf[data[4]] = 1;
             free(buf);
         }
     }
