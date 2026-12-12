@@ -5,8 +5,9 @@
 # whose pool retires slots after 3 uses (red on I12, I13 and I11 on the days the arithmetic gives) and the judge over both, and the oracle
 # replay of T2G7 (the fixture replayer over the fixture bundle: zero divergence, a changed byte and a buggy replayer caught).
 # Needs bash, jq and tools/buck2. Scratch lives under selftest/scratch_sim and $TMPDIR.
-# Usage: selftest/sim.sh [--part 1|2]. Part 1 is steps 1 to 12 (the runner, the invariant engines, the clean world, seeds, salt, soak
-# and judge), part 2 steps 13 to the end (the failure kinds, kind matching, buckfiles, oracle, warm rebuild); with no part, every step.
+# Usage: selftest/sim.sh [--part 1|2]. Part 1 is steps 1 to 12 (the runner, the invariant engines with the mutants of ui, the clean
+# world, seeds, salt, soak and judge), part 2 step 3 for the other four mutant targets and steps 13 to the end (the failure kinds, kind
+# matching, buckfiles, oracle, warm rebuild); with no part, every step.
 # Parts keep each run under 15 min on a GitHub-hosted runner. Each step prints its start time.
 set -uo pipefail
 part=all
@@ -56,6 +57,27 @@ mkdir -p "$scratch/nobuild"
 cp "$scratch/clean/BUCK" "$scratch/nobuild/BUCK"
 { cat "$scratch/clean/world.c"; echo '#error "this world does not build"'; } > "$scratch/nobuild/world.c"
 
+# mutation_step MODULE...: every c_mutants target of sim/inv named has zero survivors and uses no approval. The whole run checks all
+# five; part 1 checks ui, part 2 the other four, so that each part stays under 15 min.
+mutation_step() {
+  local module keys
+  begin "the invariant engines are mutation-tested ($*): every c_mutants target named has zero survivors and uses no approval"
+  rm -rf "$out/mut" && mkdir -p "$out/mut"
+  : > "$out/mut.toml"
+  for module in "$@"; do
+    build_out mrep "$REL" "//sim/inv:${module}_mutants"
+    cp "$mrep" "$out/mut/$module.json"
+    printf '[module."//sim/inv:%s_mutants"]\n' "$module" >> "$out/mut.toml"
+  done
+  keys="$(printf '"//sim/inv:%s_mutants", ' "$@")" keys="[${keys%, }]"
+  "${RIGOR[@]}" mutants --results "$out/mut" --policy "$out/mut.toml" --out "$out/mut_result.json" > "$out/mut.txt" 2>&1 || fail "$CUR: rigor mutants rejects the sim/inv modules" "$out/mut.txt"
+  tool findings . "$out/mut_result.json" && tool holds 'need("status") == "PASS" and (need("metadata") | need("approvals_used") == [] and (.modules
+    | keys == '"$keys"'
+      and all(need("survivors") == [] and (.verdicts | need("survived") == 0 and need("unrun") == 0) and (.total | number) > 50)))' "$out/mut_result.json" \
+    || fail "$CUR: the mutant verdict is not a clean PASS: $(head -c 400 "$out/mut_result.json")"
+  tool say '"  " + ([.metadata.modules | to_entries[] | "\(.key | split(":")[1]): \(.value.total) mutants"] | join(", "))' "$out/mut_result.json"
+}
+
 if [ "$part" != 2 ]; then
   begin "the runner's unit tests (SHA-256, seed derivation, trace hash, splitmix64, workload) pass in release and san"
   for plat in "$REL" "$SAN"; do
@@ -68,20 +90,7 @@ if [ "$part" != 2 ]; then
     grep -Eq "Pass [0-9]+" "$out/inv.log" && ! grep -Eq "Fail [1-9]|Build failure [1-9]|Fatal [1-9]|Timeout [1-9]" "$out/inv.log" || fail "$CUR: the test summary in $plat is not a clean pass" "$out/inv.log"
   done
 
-  begin "the invariant engines are mutation-tested: every c_mutants target of sim/inv has zero survivors and uses no approval"
-  mkdir -p "$out/mut"
-  : > "$out/mut.toml"
-  for m in frame wire audit events ui; do
-    build_out mrep "$REL" "//sim/inv:${m}_mutants"
-    cp "$mrep" "$out/mut/$m.json"
-    printf '[module."//sim/inv:%s_mutants"]\n' "$m" >> "$out/mut.toml"
-  done
-  "${RIGOR[@]}" mutants --results "$out/mut" --policy "$out/mut.toml" --out "$out/mut_result.json" > "$out/mut.txt" 2>&1 || fail "$CUR: rigor mutants rejects the sim/inv modules" "$out/mut.txt"
-  tool findings . "$out/mut_result.json" && tool holds 'need("status") == "PASS" and (need("metadata") | need("approvals_used") == [] and (.modules
-    | keys == ["//sim/inv:audit_mutants", "//sim/inv:events_mutants", "//sim/inv:frame_mutants", "//sim/inv:ui_mutants", "//sim/inv:wire_mutants"]
-      and all(need("survivors") == [] and (.verdicts | need("survived") == 0 and need("unrun") == 0) and (.total | number) > 50)))' "$out/mut_result.json" \
-    || fail "$CUR: the mutant verdict is not a clean PASS: $(head -c 400 "$out/mut_result.json")"
-  tool say '"  " + ([.metadata.modules | to_entries[] | "\(.key | split(":")[1]): \(.value.total) mutants"] | join(", "))' "$out/mut_result.json"
+  if [ "$part" = 1 ]; then mutation_step ui; else mutation_step audit events frame ui wire; fi
 
   begin "the lockers view schema file is the text its test parses (the engine knows no product: the schema is the product's data)"
   sed -n '/LOCKERS_SCHEMA\[\] =$/,/;$/p' sim/inv/tests/ui_lockers_test.c | sed '1d; s/^ *"\(.*\)\\n";\{0,1\}$/\1/; s/\\"/"/g; s/\\\\/\\/g' > "$out/lockers.schema"
@@ -239,6 +248,7 @@ if [ "$part" = 1 ]; then
   echo "sim selftest: part 1, steps 1 to $step passed"
   exit 0
 fi
+if [ "$part" = 2 ]; then step=2; mutation_step audit events frame wire; fi
 step=12
 
 begin "release-vs-san identity: a world whose behaviour depends on the build mode is sim-nondeterministic on seeds 0 to 9"
