@@ -10,9 +10,10 @@ cd "$root"
 B=(tools/buck2)
 PLAT=toolchains//:linux_
 scratch="selftest/scratch_ctest"
-# The most CPU time (user and system, ms) the local run of the `limits` suite may use. Measured: 140 to 640 ms with the limits (the
-# most on the first run of a fresh binary); 5,213 ms with a harness that has neither RLIMIT_FSIZE nor the scratch quota; 3,153 ms
-# once with the limits, on a loaded farm host (#654), so a run over the bound is run again and the lesser of the two is judged.
+# The most user CPU time (ms) the local run of the `limits` suite may use. Its system time is printed but not bounded: it swings with
+# the load of the host (#712; 295 to 7,348 ms of user and system time for the same suite), and the expected results of the run show
+# whether each limit stopped its test. Measured: 140 to 640 ms of user and system time with the limits; 5,213 ms with a harness that
+# has neither RLIMIT_FSIZE nor the scratch quota (#654). A run over the bound is run again and the lesser of the two is judged.
 LIMITS_CPU_MS=2500
 pkg="//selftest/scratch_ctest"
 out="$(mktemp -d)"
@@ -775,29 +776,32 @@ for mode in release san; do
   check_suite limits "$lim_res" || fail "$CUR: $mode"
   grep -o '"id":"limits/[a-z_]*","status":"[a-z]*"' "$lim_res" | sed 's/^/    /'
 done
-# A quota overrun ends within seconds even from a cold run of the binary. The bound is on the CPU time of the run and of every process
-# it waited for (bash's `time`: user and system time from getrusage), not on wall time, which a loaded grading host stretches (#557).
-# That time is mostly system time, writing until a limit stops the write, so contention on the host inflates it too: a run over the
-# bound is run again, and the step fails only when both are over it. A harness without its limits is over it every time (#654).
-time_limits() { # time_limits: one local run of the limits suite in a fresh directory; its CPU time in cpu_ms, its wall time in took_ms
+# A quota overrun ends within seconds even from a cold run of the binary. The bound is on the user CPU time of the run and of every
+# process it waited for (bash's `time`, from getrusage), not on wall time, which a loaded grading host stretches (#557), and not on
+# system time: the suite is mostly system time, writing and creating files until a limit stops it, and contention for the filesystem,
+# the page cache and memory on the host inflates that (295 to 7,348 ms for the same suite, #712). Both are printed. Whether each limit
+# stopped its test is decided by the expected results of the local run below: write_forever and efbig_is_reported end at RLIMIT_FSIZE,
+# many_files and many_entries at the scratch quota. A run over the bound is run again, and the step fails only when both are over it.
+# time_limits: one local run of the limits suite in a fresh directory; its user and system CPU time in user_ms and sys_ms, its wall time in took_ms
+time_limits() {
   local limdir cpu t0
   limdir="$(mktemp -d)"
   t0=$(date +%s%N)
   cpu="$( { LC_ALL=C TIMEFORMAT='%3U %3S'; time ( cd "$limdir" && "$lim_bin" --seed 1 --out "$out/lim.local.jsonl" >/dev/null 2>&1 ); } 2>&1 )"
   took_ms=$(( ($(date +%s%N) - t0) / 1000000 ))
   rm -rf "$limdir"
-  cpu_ms="$(awk 'NF == 2 && $1 ~ /^[0-9]+\.[0-9]+$/ && $2 ~ /^[0-9]+\.[0-9]+$/ { printf "%d", ($1 + $2) * 1000 }' <<< "$cpu")"
-  [ -n "$cpu_ms" ] || fail "$CUR: no CPU time for the local run of the limits suite ('$cpu')"
-  echo "  local run of the whole limits suite (all seven tests): ${cpu_ms} ms of CPU, ${took_ms} ms of wall time"
+  read -r user_ms sys_ms < <(awk 'NF == 2 && $1 ~ /^[0-9]+\.[0-9]+$/ && $2 ~ /^[0-9]+\.[0-9]+$/ { printf "%d %d\n", $1 * 1000 + 0.5, $2 * 1000 + 0.5 }' <<< "$cpu")
+  [ -n "${user_ms:-}" ] && [ -n "${sys_ms:-}" ] || fail "$CUR: no CPU time for the local run of the limits suite ('$cpu')"
+  echo "  local run of the whole limits suite (all seven tests): ${user_ms} ms of user CPU, ${sys_ms} ms of system CPU, ${took_ms} ms of wall time"
 }
 run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/limits:t" --show-output || fail "$CUR" "$out/bin.log"
 lim_bin="$root/$(out_of "$out/bin.log" t)"
 time_limits
-if [ "$cpu_ms" -ge "$LIMITS_CPU_MS" ]; then
-  first_ms=$cpu_ms
-  echo "  $first_ms ms is $LIMITS_CPU_MS or more: once can be the host's load, so the suite runs again"
+if [ "$user_ms" -ge "$LIMITS_CPU_MS" ]; then
+  first_ms=$user_ms
+  echo "  $first_ms ms of user CPU is $LIMITS_CPU_MS or more: once can be the host's load, so the suite runs again"
   time_limits
-  [ "$cpu_ms" -lt "$LIMITS_CPU_MS" ] || fail "$CUR: the limits suite used $first_ms and then $cpu_ms ms of CPU, $LIMITS_CPU_MS or more both times"
+  [ "$user_ms" -lt "$LIMITS_CPU_MS" ] || fail "$CUR: the limits suite used $first_ms and then $user_ms ms of user CPU, $LIMITS_CPU_MS or more both times"
 fi
 check_suite limits "$out/lim.local.jsonl" || fail "$CUR: the local run of the limits suite"
 leftover="$(ls -A "${TMPDIR:-/tmp}" | grep -c '^ctest\.' || true)"
