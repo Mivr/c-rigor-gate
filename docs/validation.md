@@ -25,7 +25,10 @@ a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this 
 tripwires run at once (32 and 12 by default), and `VALIDATE_SIM_PART` (1 or 2) runs that part of `selftest/sim.sh`. `.github/workflows/selftests.yml` runs
 every selftest that way on GitHub-hosted runners, one job each and `sim` in two, through `tools/buck2-auto` in mode local, except four: `perf` needs a
 hardware instruction counter that the runners lack, the canaries run the perf gate, the pinned slim image has none of the interpreter programs that
-`no_py_image` replaces (#696), and native.yml already replays on the runners what `native_tests` replays on the farm. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither a job of that workflow nor on its
+`no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, but at the pushed head, not on the merge result.
+`native_tests` is a subset of `native/tools/test.sh` for now: it does not run vectors.sums, the modules check and modules_test, catalog_cases with compile_check, scopes_cases, events_cases, judge_archives,
+replay_test, oracle/run, event_glue_tests, grade_faults, lane_faults, grade_choices, grade_runs, the release-only trace_test, grade_looks,
+judge_looks and judge_scale, and the san build. Those are covered only at the head, by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither a job of that workflow nor on its
 farm-only list, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes in both. The farm's `farm` status stays the required
 result.
 
