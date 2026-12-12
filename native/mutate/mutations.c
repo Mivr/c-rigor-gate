@@ -200,6 +200,7 @@ static void mutate_expression(struct generator *generator, const struct scope *s
         literals_integer(generator, scope->function, node->span);
     } else if (ast_is(node, "DeclRefExpr")) {
         literals_enumerator(generator, scope->function, node);
+        literals_named_constant(generator, scope->function, node);
     } else if (ast_is(node, "StringLiteral") && scope->literals && scope->strings) {
         literals_string(generator, scope->function, node->span);
     } else if (ast_is(node, "CharacterLiteral") && scope->literals) {

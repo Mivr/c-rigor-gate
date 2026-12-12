@@ -1,8 +1,48 @@
 #include "declared.h"
 
 #include "name_table.h"
+#include "pytext.h"
 
-static void note_enumerators(struct work work, const struct ast_node *node, struct json_value *successors)
+static struct text member_text(const struct json_value *object, const char *key)
+{
+    const struct json_value *value = ast_member(object, key);
+    return value != NULL && value->kind == JSON_STRING ? value->string : text_of("");
+}
+
+static bool is_see_through(const struct ast_node *node)
+{
+    bool negated = ast_is(node, "UnaryOperator") && text_is(member_text(node->json, "opcode"), "-");
+    return negated || ast_is(node, "ConstantExpr") || ast_is(node, "ImplicitCastExpr") || ast_is(node, "ParenExpr");
+}
+
+static const struct ast_node *literal_inside(const struct ast_node *node)
+{
+    while (node != NULL && !ast_is(node, "IntegerLiteral")) {
+        node = is_see_through(node) && node->child_count == 1 ? &node->children[0] : NULL;
+    }
+    return node != NULL && node->span.known ? node : NULL;
+}
+
+static void note_constant(struct work work, const struct ast_node *node, struct json_value *constants)
+{
+    const struct ast_node *literal = node->child_count == 0 ? NULL : literal_inside(&node->children[node->child_count - 1]);
+    struct text declaration = member_text(node->json, "id");
+    if (literal == NULL || declaration.length == 0) {
+        return;
+    }
+    struct json_value *place = json_new(work.arena, JSON_ARRAY);
+    json_append(work.arena, place, json_integer(work.arena, (long long)literal->span.begin));
+    json_append(work.arena, place, json_integer(work.arena, (long long)literal->span.end));
+    json_put(work.arena, constants, declaration, place);
+}
+
+static bool is_const_object(const struct ast_node *node)
+{
+    struct text type = member_text(ast_member(node->json, "type"), "qualType");
+    return ast_is(node, "VarDecl") && (text_starts_with(type, text_of("const ")) || text_ends_with(type, text_of(" const")));
+}
+
+static void note_enumerators(struct work work, const struct ast_node *node, const struct declared *declared)
 {
     const struct ast_node *first = NULL;
     const struct ast_node *last = NULL;
@@ -11,14 +51,15 @@ static void note_enumerators(struct work work, const struct ast_node *node, stru
         if (!ast_is(member, "EnumConstantDecl")) {
             continue;
         }
+        note_constant(work, member, declared->constants);
         first = first == NULL ? member : first;
         if (last != NULL) {
-            name_table_set(work.arena, successors, ast_text(work, last->json, "id"), ast_text(work, member->json, "name"));
+            name_table_set(work.arena, declared->successors, ast_text(work, last->json, "id"), ast_text(work, member->json, "name"));
         }
         last = member;
     }
     if (last != first) {
-        name_table_set(work.arena, successors, ast_text(work, last->json, "id"), ast_text(work, first->json, "name"));
+        name_table_set(work.arena, declared->successors, ast_text(work, last->json, "id"), ast_text(work, first->json, "name"));
     }
 }
 
@@ -49,7 +90,7 @@ static struct text underlying(struct work work, const struct ast_node *declarati
 static void walk(struct work work, const struct ast_node *node, const struct declared *declared)
 {
     if (ast_is(node, "EnumDecl")) {
-        note_enumerators(work, node, declared->successors);
+        note_enumerators(work, node, declared);
     }
     if (ast_is(node, "TypedefDecl")) {
         struct text name = ast_text(work, node->json, "name");
@@ -66,5 +107,11 @@ void declared_read(struct work work, const struct ast_node *root, struct declare
 {
     declared->successors = json_new(work.arena, JSON_OBJECT);
     declared->typedefs = json_new(work.arena, JSON_OBJECT);
+    declared->constants = json_new(work.arena, JSON_OBJECT);
     walk(work, root, declared);
+    for (size_t i = 0; i < root->child_count; i++) {
+        if (is_const_object(&root->children[i])) {
+            note_constant(work, &root->children[i], declared->constants);
+        }
+    }
 }

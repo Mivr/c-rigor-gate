@@ -221,6 +221,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `nolint` | NOLINT suppression | `suppressions`: forbidden-pattern | none |
 | `null-guard` | weak test on a NULL-tolerant accessor | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
 | `o2-folded-mutant` | equivalent mutant hidden by the optimiser | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
+| `named-threshold-unpinned` | a limit named by a one-value enumerator, whose test checks only that it is positive | `mutants`: survived-mutant (`named-constant`); `mutants-witness`: witness-survived-mutant | none |
+| `named-threshold-pinned-green` (control) | the same limit, and a test that pins its value | none: PASS | none |
 | `outside-contract` | files outside the contract | `contract`: outside-allowed | none |
 | `per-file-flags` | per-file flags in srcs | `buckfiles`: bad-argument; `build`: query-failed | 9 later gates |
 | `pragma-plain` | pragma suppression | `semantic-suppressions`: pragma; `suppressions`: forbidden-pattern | none |
