@@ -69,6 +69,10 @@ M 100644 inline compare-18/case/b
 data 757
 ①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①① a b c
 
+M 100644 inline compare-18/note
+data 164
+#426: an echo over 512 bytes is shown as its first 120 characters, its size in bytes and the first 16 hex digits of its sha256; the gate at 64b6e93 echoed it whole
+
 M 100644 inline compare-19/case/b
 data 9
 ½ a b c
@@ -7844,6 +7848,7 @@ C "compare-0/run" compare-19/run
 C "compare-0/case/a" compare-2/case/a
 C "compare-0/run" compare-2/run
 C "compare-0/case/a" compare-20/case/a
+C "compare-18/note" compare-20/note
 C "compare-0/run" compare-20/run
 C "compare-0/case/a" compare-21/case/a
 C "compare-0/run" compare-21/run
@@ -8202,6 +8207,7 @@ C "count-0/run" hashes-17/run
 C "count-0/case/0.stats" hashes-18/case/0.stats
 C "compare-18/case/b" hashes-18/case/1.hashes
 C "count-0/case/0.stats" hashes-18/case/1.stats
+C "compare-18/note" hashes-18/note
 C "count-0/run" hashes-18/run
 C "count-0/case/0.stats" hashes-19/case/0.stats
 C "count-0/case/0.stats" hashes-19/case/1.stats
@@ -8212,6 +8218,7 @@ C "count-0/run" hashes-2/run
 C "count-0/case/0.stats" hashes-20/case/0.stats
 C "compare-20/case/b" hashes-20/case/1.hashes
 C "count-0/case/0.stats" hashes-20/case/1.stats
+C "compare-18/note" hashes-20/note
 C "count-0/run" hashes-20/run
 C "count-0/case/0.stats" hashes-21/case/0.stats
 C "count-0/case/0.stats" hashes-21/case/1.stats
@@ -8773,8 +8780,8 @@ data 2
 2
 
 M 100644 inline compare-18/stderr
-data 650
-sim_merge: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①
+data 450
+sim_merge: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①… (752 bytes, sha256 9a230e4fd1ce8b3b)
 
 M 100644 inline compare-18/unseen
 data 11
@@ -8809,8 +8816,8 @@ data 2
 2
 
 M 100644 inline compare-20/stderr
-data 252
-sim_merge: invalid literal for int() with base 10: '9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+data 213
+sim_merge: invalid literal for int() with base 10: '99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999… (4305 bytes, sha256 f23d6559dd6d4f63)
 
 M 100644 inline compare-20/unseen
 data 11
@@ -11660,8 +11667,8 @@ data 2
 1
 
 M 100644 inline hashes-18/stderr
-data 651
-ValueError: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①
+data 451
+ValueError: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①… (752 bytes, sha256 9a230e4fd1ce8b3b)
 
 M 100644 inline hashes-18/unseen
 data 11
@@ -11696,8 +11703,8 @@ data 2
 1
 
 M 100644 inline hashes-20/stderr
-data 253
-ValueError: invalid literal for int() with base 10: '9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+data 214
+ValueError: invalid literal for int() with base 10: '99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999… (4305 bytes, sha256 f23d6559dd6d4f63)
 
 M 100644 inline hashes-20/unseen
 data 11

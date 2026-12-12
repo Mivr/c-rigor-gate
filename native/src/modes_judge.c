@@ -167,7 +167,7 @@ static struct json_value *twin_of(struct arena *arena, const struct json_value *
 {
     struct buffer twin;
     buffer_start(&twin, arena);
-    pystr_value(&twin, label);
+    pystr_whole(&twin, label);
     buffer_add_byte(&twin, '_');
     buffer_add_string(&twin, modes[mode]);
     return json_string(arena, buffer_text(&twin));

@@ -2149,7 +2149,7 @@ M 100644 inline symbols-kinds-unused-pattern/note
 data 106
 #483 (G2): a pattern of [kinds] that matches no package is an internal error of the gate's file (exit 2).
 
-M 100644 inline symbols-level-key/case/libc.symbols
+M 100644 inline symbols-level-key-long/case/libc.symbols
 data 51
 memcpy
 free
@@ -2159,7 +2159,7 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-level-key/case/policy/policy.toml
+M 100644 inline symbols-level-key-long/case/policy/policy.toml
 data 249
 [global]
 deny = ["kill", "setjmp"]
@@ -2174,9 +2174,23 @@ level = -0.0
 [module."//a:a"]
 level = 1e300
 
-M 100644 inline symbols-level-key/case/threads.json
+M 100644 inline symbols-level-key-long/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-level-key-long/note
+data 158
+#426: two values of 1 MB with the same first 1,048,575 characters are two findings whose values differ in their sha256; the gate at 64b6e93 echoed both whole
+
+M 100644 inline symbols-level-key-long/run
+data 657
+cp "$CASE/policy/policy.toml" "$WORK/policy.kept"
+awk 'function long(tail,    s) { s = sprintf("%1048575s", ""); gsub(/ /, "x", s); return "level = \"" s tail "\"" } /^level = -0.0$/ { print long("a"); next } /^level = 1e300$/ { print long("b"); next } { print }' "$WORK/policy.kept" > "$CASE/policy/policy.toml"
+"$BIN/rigor" judge symbols --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+echo "exit $?"
+grep -o '"module":"//[az]:[az]","rule":"policy-level-key","severity":"error","value":"[^"]*"' "$WORK/out.json"
+grep -o '"value":"[^"]*"' "$WORK/out.json" | sort -T "$WORK" -u | wc -l
+mv "$WORK/policy.kept" "$CASE/policy/policy.toml"
+
 M 100644 inline symbols-libc-bad/case/libc.symbols
 data 15
 memcpy
@@ -3365,9 +3379,10 @@ C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-unused-pattern/ca
 C "symbols-kinds-data-driver/case/policy/policy.toml" symbols-kinds-unused-pattern/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-kinds-unused-pattern/case/third_party
 C "symbols-android-missing/run" symbols-kinds-unused-pattern/run
-C "symbols-android-missing/case/facts" symbols-level-key/case/facts
-C "symbols-android-without-list/case/manifest.json" symbols-level-key/case/manifest.json
-C "symbols-android-missing/case/third_party" symbols-level-key/case/third_party
+C "symbols-android-missing/case/facts" symbols-level-key-long/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-level-key-long/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-level-key-long/case/third_party
+C "symbols-level-key-long/case" symbols-level-key/case
 C "symbols-android-missing/note" symbols-level-key/note
 C "symbols-android-missing/run" symbols-level-key/run
 C "symbols-android-missing/work" symbols-level-key/work
@@ -4276,6 +4291,22 @@ rigor: internal error: InternalError: scopes: a pattern of [kinds] matches no pa
 M 100644 inline symbols-kinds-unused-pattern/work/out.json
 data 189
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: scopes: a pattern of [kinds] matches no package: lib/none"},"status":"FAIL"}
+
+M 100644 inline symbols-level-key-long/exit
+data 2
+0
+
+M 100644 inline symbols-level-key-long/stdout
+data 515
+symbols FAIL (6 findings)
+exit 1
+"module":"//a:a","rule":"policy-level-key","severity":"error","value":"'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026 (1048578 bytes, sha256 606be3cd6b678a16)"
+"module":"//z:z","rule":"policy-level-key","severity":"error","value":"'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026 (1048578 bytes, sha256 ee70a20a00d699c7)"
+4
+
+M 100644 inline symbols-level-key-long/work/out.json
+data 937
+{"findings":[{"module":"//a:a","rule":"policy-level-key","severity":"error","value":"'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026 (1048578 bytes, sha256 606be3cd6b678a16)"},{"module":"//core:core","rule":"policy-level-key","severity":"error","value":"'L2'"},{"module":"//core:core_test","rule":"policy-level-key","severity":"error","value":"[1, 2.5, True, {'a': 'x'}]"},{"module":"//z:z","rule":"policy-level-key","severity":"error","value":"'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026 (1048578 bytes, sha256 ee70a20a00d699c7)"},{"rule":"policy-module-without-facts","severity":"error","target":"//a:a"},{"rule":"policy-module-without-facts","severity":"error","target":"//z:z"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-level-key/exit
 data 2

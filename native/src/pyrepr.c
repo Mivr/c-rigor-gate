@@ -2,8 +2,11 @@
 
 #include "float_format.h"
 #include "json_write.h"
+#include "sha256.h"
 #include "unicode_printable.h"
 #include "utf8.h"
+
+enum { ECHO_LIMIT = 512, ECHO_PREFIX = 120, ECHO_DIGEST = 16, CONTINUATION_MASK = 0xC0, CONTINUATION = 0x80 };
 
 static bool contains_byte(struct text value, char wanted)
 {
@@ -47,8 +50,11 @@ static void add_ascii(struct buffer *out, char character, char quote)
     }
 }
 
+static void cap_echo(struct buffer *out, size_t start);
+
 void pyrepr_bytes(struct buffer *out, struct text value)
 {
+    size_t start = out->length;
     char quote = contains_byte(value, '\'') && !contains_byte(value, '"') ? '"' : '\'';
     buffer_add_byte(out, 'b');
     buffer_add_byte(out, quote);
@@ -61,6 +67,7 @@ void pyrepr_bytes(struct buffer *out, struct text value)
         }
     }
     buffer_add_byte(out, quote);
+    cap_echo(out, start);
 }
 
 static size_t plain_run(struct text value, size_t offset)
@@ -90,7 +97,7 @@ static size_t add_special(struct buffer *out, struct text value, size_t offset, 
     return length;
 }
 
-void pyrepr_text(struct buffer *out, struct text value)
+static void add_text(struct buffer *out, struct text value)
 {
     char quote = contains_byte(value, '\'') && !contains_byte(value, '"') ? '"' : '\'';
     buffer_add_byte(out, quote);
@@ -103,12 +110,14 @@ void pyrepr_text(struct buffer *out, struct text value)
     buffer_add_byte(out, quote);
 }
 
+static void add_value(struct buffer *out, const struct json_value *value);
+
 static void add_items(struct buffer *out, const struct json_value *array)
 {
     buffer_add_byte(out, '[');
     for (size_t i = 0; i < array->count; i++) {
         buffer_add_string(out, i == 0 ? "" : ", ");
-        pyrepr_value(out, array->items[i]);
+        add_value(out, array->items[i]);
     }
     buffer_add_byte(out, ']');
 }
@@ -118,14 +127,14 @@ static void add_members(struct buffer *out, const struct json_value *object)
     buffer_add_byte(out, '{');
     for (size_t i = 0; i < object->count; i++) {
         buffer_add_string(out, i == 0 ? "" : ", ");
-        pyrepr_text(out, object->members[i].key);
+        add_text(out, object->members[i].key);
         buffer_add_string(out, ": ");
-        pyrepr_value(out, object->members[i].value);
+        add_value(out, object->members[i].value);
     }
     buffer_add_byte(out, '}');
 }
 
-void pyrepr_value(struct buffer *out, const struct json_value *value)
+static void add_value(struct buffer *out, const struct json_value *value)
 {
     static const char *const constant_names[] = {"None", "False", "True"};
     if (value->kind <= JSON_TRUE) {
@@ -135,7 +144,7 @@ void pyrepr_value(struct buffer *out, const struct json_value *value)
     } else if (value->kind == JSON_FLOAT) {
         float_format_python(out, value->real);
     } else if (value->kind == JSON_STRING) {
-        pyrepr_text(out, value->string);
+        add_text(out, value->string);
     } else if (value->kind == JSON_ARRAY) {
         add_items(out, value);
     } else {
@@ -143,11 +152,59 @@ void pyrepr_value(struct buffer *out, const struct json_value *value)
     }
 }
 
-void pystr_value(struct buffer *out, const struct json_value *value)
+static size_t prefix_end(const struct buffer *out, size_t start)
+{
+    size_t characters = 0;
+    for (size_t i = start; i < out->length; i++) {
+        bool begins = ((unsigned char)out->bytes[i] & CONTINUATION_MASK) != CONTINUATION;
+        if (begins && characters++ == ECHO_PREFIX) {
+            return i;
+        }
+    }
+    return out->length;
+}
+
+static void cap_echo(struct buffer *out, size_t start)
+{
+    size_t whole = out->length - start;
+    if (whole <= ECHO_LIMIT) {
+        return;
+    }
+    struct text digest = sha256_text(out->arena, (struct text){out->bytes + start, whole});
+    out->length = prefix_end(out, start);
+    buffer_add_string(out, "\xe2\x80\xa6 (");
+    buffer_add_unsigned(out, whole);
+    buffer_add_string(out, " bytes, sha256 ");
+    buffer_add(out, digest.bytes, ECHO_DIGEST);
+    buffer_add_byte(out, ')');
+}
+
+void pyrepr_text(struct buffer *out, struct text value)
+{
+    size_t start = out->length;
+    add_text(out, value);
+    cap_echo(out, start);
+}
+
+void pyrepr_value(struct buffer *out, const struct json_value *value)
+{
+    size_t start = out->length;
+    add_value(out, value);
+    cap_echo(out, start);
+}
+
+void pystr_whole(struct buffer *out, const struct json_value *value)
 {
     if (value->kind == JSON_STRING) {
         buffer_add_text(out, value->string);
     } else {
-        pyrepr_value(out, value);
+        add_value(out, value);
     }
+}
+
+void pystr_value(struct buffer *out, const struct json_value *value)
+{
+    size_t start = out->length;
+    pystr_whole(out, value);
+    cap_echo(out, start);
 }
