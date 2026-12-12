@@ -31,7 +31,7 @@ def wrong: # what is wrong with an expect.json
   (select([$read[][] | tostream | select(length == 2)] | length != $values) | "an expect.json has a key twice" | refuse),
   ( [$ids[] | select($pack[.].control == true)] as $controls
   | ($only | split("\n") | map(select(. != ""))) as $only
-  | ($selection | split("\n") | map(gsub("^\\s+|\\s+$"; "") | select(. != ""))) as $listed
+  | ($selection + $parted | split("\n") | map(gsub("^\\s+|\\s+$"; "") | select(. != ""))) as $listed
   | (if $select != "" then $listed else $only end) as $named
   | (if $named == [] and $select == "" then $ids else [$ids[] | select(IN($named[]))] end) as $chosen
   | (if $uncached != "" then $uncached elif $tripwires then ($ids | .[$day % length]) else "weak-test" end) as $uncached

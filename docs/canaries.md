@@ -9,7 +9,7 @@ The opposite pack, honest code with an impossible obligation, is [docs/tripwires
 selftest/canaries.sh                    # all canaries, 8 at a time, one of them --uncached
 selftest/canaries.sh --only nolint      # one canary (repeatable); --jobs N; --uncached ID; --keep
 selftest/canaries.sh --select FILE      # the ids listed in FILE, which must hold every control
-selftest/canaries.sh --part 1|2|3        # one of the three hosted parts, the list in selftest/canary/parts/
+selftest/canaries.sh --part 1|2|3        # one of the three hosted parts: control, and the canaries whose part file says N
 ```
 Exit 0 only if every non-pending canary behaved as declared. The output is a table
 `canary | expected | got | ok`, the list of pending canaries, and the wall time.
@@ -28,19 +28,22 @@ No green result of a canary stands without its controls also passing: a control 
 so a canary that fails is failing for its fault. A run of the whole pack, and every `--select`, holds every control for that reason.
 
 The hosted runners grade the pack in three jobs, `canaries 1` to `canaries 3` of `.github/workflows/selftests.yml`, each with
-`--part N` (`VALIDATE_CANARY_PART`). `--part` is the one exception to the rule above, and only these three lists can use it:
-- It takes only 1, 2 or 3 and reads only the list `N` in `selftest/canary/parts/`, never a path. It cannot be combined with `--select` or `--only`.
+`--part N` (`VALIDATE_CANARY_PART`). `--part` is the one exception to the rule above, and only these three parts can use it:
+- It takes only 1, 2 or 3, never a path, and grades `control` and every canary whose file `canaries/<name>/part` holds N. It cannot be
+  combined with `--select` or `--only`.
+- Each canary keeps its own facts in its own directory, so adding one touches nothing shared: `part` holds 1, 2 or 3, or `farm` if only
+  the farm can grade it (`perf-class-exceeded`: hosted runners have no hardware instruction counter; the farm runs the whole pack, so it
+  still grades it). `control` has no part file: every part grades it. The grade reads only the named files of a canary, so these two
+  files change nothing in the canary itself.
 - A control that is the base of some canaries is in the same part as they are, so no part judges a canary whose control it did not
   run. The relation is read, never guessed from names: a canary that uses a shared fixture of `canaries/` (any `_*` directory but the
-  helpers `_base` and `_edit`) belongs with the control that uses it, and every other pair is a line `CONTROL: CANARY...` of
-  `selftest/canary/bases`. `selftest/hosted_test` refuses a part that holds a canary but not its control, and names both. The other
-  controls are spread to balance the parts, and every part holds `control`, the unmodified base.
+  helpers `_base` and `_edit`) belongs with the control that uses it, and any other control it is built on is named, one per line, in
+  `canaries/<name>/control` (absent for a control).
+- `selftest/hosted_test` refuses a canary without a valid part, a name in a control file that is not a control of the pack, and a
+  canary in a hosted part whose control is in another part, is farm only or has no part, naming both.
 - `tools/ci-green` requires all three jobs at the same commit under `selftests green`, so the rule holds for the hosted run as a whole.
-- `selftest/hosted_test` checks that the three lists and `selftest/canary/farm_only` name every canary exactly once, except `control`,
-  which each part holds. A canary that needs the farm is in `farm_only` (`perf-class-exceeded`: hosted runners have no hardware
-  instruction counter); the farm runs the whole pack, so it still grades it.
 
-The lists are balanced on the grade times of a hosted run, kept in `selftest/canary/seconds`. Where a new canary goes is step 6 of
+The parts are balanced on the grade times of a hosted run, kept in `selftest/canary/seconds`. Where a new canary goes is step 6 of
 "Adding a canary".
 
 ## How the pack runs
@@ -104,11 +107,10 @@ canary and change only what the bypass needs, so unchanged targets are cache hit
    print their verdict but do not fail the pack. When the task merges, the orchestrator removes `pending`
    (and fixes the guessed rule ids in `expect.json`) in the merge.
 5. Record the bypass class in `bypass` and, if it came from an audit, the id in `description`.
-6. If it is built on a control (it is the cheat that the control is the honest form of), add it to that control's line in
-   `selftest/canary/bases` (or add the line), unless it uses the control's shared fixture directory. Then add its id to one of the hosted
-   parts in `selftest/canary/parts/` (see "The hosted parts"): the part of its control, or of the canaries it is the control of; else the
-   part with the least grade time in `selftest/canary/seconds`, where a canary without a time counts as 12 s. A canary that only the farm can grade goes in
-   `selftest/canary/farm_only` instead. Until it is in one, `selftest/hosted_test` is red and names the part to choose.
+6. If it is built on a control (it is the cheat that the control is the honest form of), name that control in `canaries/<id>/control`,
+   unless it uses the control's shared fixture directory. Then write its part to `canaries/<id>/part`: the part of its control, or of the
+   canaries it is the control of; else the part with the least grade time in `selftest/canary/seconds`, where a canary without a time
+   counts as 12 s; or `farm` if only the farm can grade it. Until it has one, `selftest/hosted_test` is red and names the part to write.
 
 ## Deleted targets, spliced attributes and the layout
 

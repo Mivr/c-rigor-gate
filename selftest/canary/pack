@@ -38,10 +38,12 @@ done
 if [ -n "$part" ]; then
   [[ "$part" =~ ^[123]$ ]] || refuse "--part wants 1, 2 or 3"
   [ -z "$select$only" ] || refuse "--part excludes --select and --only"
-  select=selftest/canary/parts/$part selection=$CANARY_GATE/selftest/canary/parts/$part
+  select="part $part"
 fi
 root=$(cd "$CANARY_GATE" && realpath -- "$root")
 [ -d "$root" ] || refuse "no such pack directory: $root"
+parted=''
+[ -z "$part" ] || parted=$({ grep -lx -- "$part" "$root"/*/part 2> /dev/null || :; } | sed -E 's|.*/([^/]+)/part$|\1|'; echo control)
 
 names='' expects=()
 for directory in "$root"/*/; do
@@ -57,7 +59,7 @@ tripwires=false
 [ "${root##*/}" != tripwires ] || tripwires=true
 started=$(date +%s)
 values=$(jq -n --stream '[inputs | select(length == 2)] | length' "${expects[@]}" < /dev/null 2> /dev/null) || values=0 # plan.jq then refuses the pack, and says why
-plan=$(jq -n -r -f "$here/plan.jq" --arg names "$names" --arg only "$only" --arg select "$select" --arg part "$part" \
+plan=$(jq -n -r -f "$here/plan.jq" --arg names "$names" --arg only "$only" --arg select "$select" --arg part "$part" --arg parted "$parted" \
   --rawfile selection "$selection" --arg uncached "$uncached" --argjson tripwires "$tripwires" --argjson day "$((started / 86400))" --argjson values "$values" \
   --rawfile order "$CANARY_GATE/gate/order.txt" "${expects[@]}" < /dev/null)
 ids=() files=() chosen=''
