@@ -7,6 +7,7 @@
 # The canaries stay on the farm too: their grades run the perf gate. sim runs as two parts (selftest/sim.sh --part), each under
 # 15 min here. no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696)
 # (on the farm it skips for want of docker).
+# The job `selftests green` passes only when every shard did, and then runs main's tools/ci-green, as `files green` and `native green` do.
 name: selftests
 on:
   push:
@@ -81,3 +82,30 @@ jobs:
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           while [ "$group" != /sys/fs/cgroup ] && [ ! -r "$group/memory.peak" ]; do group="$(dirname "$group")"; done
           echo "memory.peak of the job: $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB (page cache included)"
+  green:
+    name: selftests green
+    needs: [shard]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Every job of this workflow passed (a skipped or cancelled one is not green)
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
+      - name: The label ci:green when every required workflow passed (main's tools/ci-green, not the pushed commit's)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q "$RUNNER_TEMP/main"
+          git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main
+          git -C "$RUNNER_TEMP/main" show FETCH_HEAD:tools/ci-green > "$RUNNER_TEMP/ci-green" 2> /dev/null \
+            || { echo "main has no tools/ci-green yet: no label"; exit 0; }
+          bash "$RUNNER_TEMP/ci-green" native=build-and-test,scripts files=files \
+            "selftests=product_checks,profiles,require,ctest,toolchain,android,fuzz,sanmodes,structure,mutate,third_party,files,grade,tripwires,sim 1,sim 2"
