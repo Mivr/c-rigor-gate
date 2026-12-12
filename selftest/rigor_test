@@ -424,6 +424,29 @@ open_copy() { # tools/buck2 with a copy of the right bytes already in place that
   BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x
 }
 check 'tools/buck2 refuses an open copy that others can write' 'tools/buck2: * is not this user'"'"'s alone' open_copy
+racing() { # racing N: N cold starts of tools/buck2 at once on one empty copy directory; each client looks at the file it runs after a pause
+  local race=$pinned/race number
+  rm -rf "$race" && mkdir -p "$race/tools"
+  cp "$pinned/tools/buck2" "$race/tools/buck2"
+  { printf '#!/bin/bash\nsleep 1\ncase $(readlink "$0") in *deleted*) echo deleted ;; *) echo ran ;; esac\nexit\n'; head -c 48000000 /dev/zero; } > "$race/client"
+  sha256sum < "$race/client" | cut -d' ' -f1 > "$race/tools/buck2.version"
+  for number in $(seq "$1"); do
+    BUCK2_COPY_DIR=$race/copies BUCK2_BIN=$race/client bash "$race/tools/buck2" > "$race/said.$number" 2>&1 &
+  done
+  wait
+  cat "$race"/said.* | sort | uniq -c | sed 's/^ *//' | tr '\n' ' '
+}
+check 'tools/buck2 started sixteen times at once on an empty copy directory: every client still finds the file it runs' '16 ran ' racing 16
+bad_copy() { # tools/buck2 with a copy of the pin whose bytes are wrong: it runs a good copy and the bad one keeps a name
+  local pin inode
+  pin=$(cat "$pinned/tools/buck2.version")
+  rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
+  printf '#!/bin/bash\necho bad\n' > "$pinned/copies/buck2-$pin" && chmod 500 "$pinned/copies/buck2-$pin"
+  inode=$(stat -c %i "$pinned/copies/buck2-$pin")
+  BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x
+  find "$pinned/copies" -inum "$inode" -name '.buck2.*' -printf 'kept aside\n'
+}
+check 'tools/buck2 renames a copy with the wrong hash aside, never deletes it, and runs a good one' 'checked build x*kept aside' bad_copy
 
 echo "1..$number"
 [ "$failed" = 0 ]
