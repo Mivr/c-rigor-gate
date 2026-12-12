@@ -13,8 +13,12 @@ data 23
 [module."//core:core"]
 
 M 100644 inline struct-atomic-nested-deep/case/structure/000.json
-data 622
-{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"declared_types":[{"file":"core/core.c","line":3,"name":"a8000","where":"member","type":"@8000@"},{"file":"core/core.c","line":3,"name":"a100000","where":"member","type":"@100000@"}]}]}
+data 538
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"declared_types":[{"file":"core/core.c","line":3,"name":"a1820","where":"member","type":"@1820@"}]}]}
+
+M 100644 inline struct-atomic-nested-deep/note
+data 206
+_Atomic( nested 1820 deep spells a type of 16383 bytes, the longest a structure fact may have (#426): it is read, its _Atomic wrappers are stripped in one pass, and the plain int under them is the finding.
 
 M 100644 inline struct-atomic-nested-deep/run
 data 692
@@ -24,6 +28,29 @@ awk '{ line = $0; while (match(line, /@[0-9]+@/)) { printf "%s", substr(line, 1,
 echo "exit $?"
 grep -o '"name":"a[0-9]*","rule":"[a-z-]*"' "$WORK/out.json"
 wc -c < "$WORK/out.json"
+mv "$WORK/000.json.kept" "$CASE/structure/000.json"
+rm "$WORK/out.json"
+
+M 100644 inline struct-atomic-nested-over/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-atomic-nested-over/case/structure/000.json
+data 538
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"declared_types":[{"file":"core/core.c","line":3,"name":"a1821","where":"member","type":"@1821@"}]}]}
+
+M 100644 inline struct-atomic-nested-over/note
+data 183
+_Atomic( nested 1821 deep spells a type of 16392 bytes, one level past the 16384-byte limit of a structure fact (#426): the judge refuses the input with exit 2 and the limit message.
+
+M 100644 inline struct-atomic-nested-over/run
+data 715
+mv "$CASE/structure/000.json" "$WORK/000.json.kept"
+awk '{ line = $0; while (match(line, /@[0-9]+@/)) { printf "%s", substr(line, 1, RSTART - 1); depth = substr(line, RSTART + 1, RLENGTH - 2) + 0; for (open = 0; open < depth; open++) printf "_Atomic("; printf "int"; for (open = 0; open < depth; open++) printf ")"; line = substr(line, RSTART + RLENGTH) } print line }' "$WORK/000.json.kept" > "$CASE/structure/000.json"
+"$BIN/rigor" judge structure --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+echo "exit $?"
+grep -o '"name":"a[0-9]*","rule":"[a-z-]*"' "$WORK/out.json"
+sed "s#$CASE#@CASE@#g" "$WORK/out.json" | wc -c
 mv "$WORK/000.json.kept" "$CASE/structure/000.json"
 rm "$WORK/out.json"
 
@@ -2017,6 +2044,8 @@ data 23
 M 100644 inline struct-variadic/case/structure/000.json
 data 1594
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "v", "key": "v", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( const char * , ... )"}, {"name": "w", "key": "w", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( ... )"}, {"name": "x", "key": "x", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( void )"}, {"name": "y", "key": "y", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( )"}, {"name": "z", "key": "z", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( int , ...x )"}], "refs": []}]}
+C "struct-atomic-nested-deep/case/manifest.json" struct-atomic-nested-over/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-atomic-nested-over/case/plan.json
 C "struct-atomic-nested-deep/case/manifest.json" struct-binary-same-main/case/manifest.json
 C "struct-atomic-nested-deep/case/manifest.json" struct-build-failed-all/case/manifest.json
 C "struct-binary-same-main/run" struct-build-failed-all/run
@@ -2765,12 +2794,24 @@ data 2
 0
 
 M 100644 inline struct-atomic-nested-deep/stdout
-data 130
-structure FAIL (2 findings)
+data 84
+structure FAIL (1 findings)
 exit 1
-"name":"a100000","rule":"plain-integer-type"
-"name":"a8000","rule":"plain-integer-type"
-972665
+"name":"a1820","rule":"plain-integer-type"
+16896
+
+M 100644 inline struct-atomic-nested-over/exit
+data 2
+0
+
+M 100644 inline struct-atomic-nested-over/stderr
+data 97
+rigor: internal error: InternalError: @CASE@/structure/000.json: type is longer than 16384 bytes
+
+M 100644 inline struct-atomic-nested-over/stdout
+data 11
+exit 2
+192
 
 M 100644 inline struct-binary-same-main/exit
 data 2
