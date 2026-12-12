@@ -9,9 +9,10 @@
 #                                        when each JOB is there (by name, or as "JOB (...)" of a matrix) and every job of the run but the
 #                                        aggregators `files green`, `native green` and `selftests green` ended in success; skipped counts
 #                                        as not passed. A run that is missing, has no jobs, lacks a JOB or is still going is waited for, at most
-#                                        CI_GREEN_WAIT seconds (default 60), and then gives no label. When all pass, the label is taken off
-#                                        and put on again, so each green commit gives a new "labeled" event. Whichever required workflow
-#                                        ends last sets it.
+#                                        CI_GREEN_WAIT seconds (default 60). The open pull requests whose head is CI_GREEN_SHA
+#                                        then carry the label exactly when all pass: it is taken off, and put on again only on a pass, so
+#                                        each green commit gives a new "labeled" event and a new head loses the label of the old one when
+#                                        its first required workflow ends. A pull request whose head is another commit is not touched.
 #   tools/ci-green --judge JOB,JOB...    read a run's jobs (the JSON of GET .../runs/ID/jobs) and print pass, fail or wait
 #
 # Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY; CI_GREEN_SHA and CI_GREEN_BRANCH, the commit
@@ -72,7 +73,30 @@ same_workflows() { # the files of the required workflows at the commit are main'
   done
 }
 
-same_workflows || exit 0
+heads() { # the open pull requests of the branch whose head is the commit
+  gh api "repos/$repo/pulls?state=open&per_page=100&head=$(jq -rn --arg head "${repo%%/*}:$branch" '$head | @uri')" \
+    | jq -r --arg sha "$sha" '.[] | select(.head.sha == $sha) | .number'
+}
+
+unlabel() { # unlabel PR: the label off PR; a label that is not there is fine, any other refusal fails
+  local answer
+  answer="$(gh api -X DELETE "repos/$repo/issues/$1/labels/$(jq -rn --arg label "$label" '$label | @uri')" 2>&1 > /dev/null)" && return 0
+  [[ "$answer" == *"HTTP 404"* ]] && return 0
+  echo "ci-green: cannot take $label off #$1: $answer" >&2
+  return 1
+}
+
+settle() { # settle STATE: a pull request whose head is the commit carries the label exactly when STATE is pass
+  local number
+  heads | while read -r number; do
+    unlabel "$number" || exit 1
+    [ "$1" = pass ] || { echo "ci-green: #$number at ${sha:0:12} is $1: no $label"; continue; }
+    jq -cn --arg label "$label" '{labels: [$label]}' | gh api -X POST "repos/$repo/issues/$number/labels" --input - > /dev/null \
+      && echo "ci-green: #$number labelled $label"
+  done
+}
+
+same_workflows || { settle "not main's workflows"; exit; }
 
 deadline=$((SECONDS + ${CI_GREEN_WAIT:-60}))
 while :; do
@@ -81,10 +105,4 @@ while :; do
   sleep 15
 done
 echo "ci-green: the required workflows on ${sha:0:12}: $state"
-[ "$state" = pass ] || exit 0
-gh api "repos/$repo/pulls?state=open&per_page=100&head=$(jq -rn --arg head "${repo%%/*}:$branch" '$head | @uri')" \
-  | jq -r --arg sha "$sha" '.[] | select(.head.sha == $sha) | .number' | while read -r number; do
-  gh api -X DELETE "repos/$repo/issues/$number/labels/$(jq -rn --arg label "$label" '$label | @uri')" > /dev/null 2>&1
-  jq -cn --arg label "$label" '{labels: [$label]}' | gh api -X POST "repos/$repo/issues/$number/labels" --input - > /dev/null \
-    && echo "ci-green: #$number labelled $label"
-done
+settle "$state"
