@@ -147,6 +147,7 @@ static const struct value_rule value_rules[] = {
     {"c_sim", "shards", int_value},
     {"c_embed", "nul", bool_value},
     {"c_test", "threads", bool_value},
+    {"c_test", "real_stack", bool_value},
     {"c_embed", "src", string_value},
     {"c_embed", "symbol", string_value},
     {"c_enum", "symbol", string_value},

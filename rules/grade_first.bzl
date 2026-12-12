@@ -49,7 +49,7 @@ def _targets(grade):
     results, facts, android = labels_of(product, "ctest_results"), labels_of(product, "c_facts"), labels_of(product, "c_android_facts")
     blockers = _blockers(product)
     tests = {
-        label: [module_label(product, str(node.get_attr("test"))), bool(attribute(node, "threads", False))]
+        label: [module_label(product, str(node.get_attr("test"))), bool(attribute(node, "threads", False)), bool(attribute(node, "real_stack", False))]
         for label, node in product.kinds.get("ctest_results", {}).items()
     }
     blocked = [label for label in facts if blockers.get(module_label(product, label)[:-len("_facts")]) != None]
@@ -65,7 +65,7 @@ def _targets(grade):
         blocked = blocked,
         existing = existing,
         chosen = {
-            "msan": [label for label in results if blockers.get(tests[label][0]) == None],
+            "msan": [label for label in results if blockers.get(tests[label][0]) == None and not tests[label][2]],
             "tsan": [label for label in results if tests[label][1]],
         },
         twins = {mode: [label + "_" + mode for label in facts if label + "_" + mode in existing[mode] and not (mode == "msan" and label in blocked)] for mode in SANITIZERS},
@@ -128,7 +128,7 @@ def _judge_facts(grade, targets, found, facts):
     architecture, decoupling = given(grade, "architecture.toml"), given(grade, "decoupling.toml")
     if facts:
         grade.judge(grade, "semantic-suppressions", roles)
-        threads = {"declared": {module: threads for module, threads in targets.tests.values()}}
+        threads = {"declared": {attributes[0]: attributes[1] for attributes in targets.tests.values()}}
         grade.judge(grade, "symbols", roles | {
             "libc": found[(RELEASE, LIBC, "")],
             "libc_android": found[(ANDROID, LIBC_ANDROID, "")] if targets.android else None,

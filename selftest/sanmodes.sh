@@ -123,6 +123,17 @@ c_test(name = "plain_test", srcs = ["counter_test.c"], deps = [":counter"])'
 BUCK_X11='load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(name = "xlink", srcs = ["xlink.c"], headers = ["xlink.h"], system_libs = ["X11"])
 c_test(name = "xlink_test", srcs = ["xlink_test.c"], deps = [":xlink"])'
+BUCK_REAL='load("@gate//rules:c.bzl", "c_library", "c_test")
+c_library(name = "probe", srcs = ["probe.c"], headers = ["probe.h"])
+c_test(name = "probe_test", srcs = ["probe_test.c"], real_stack = True)
+c_test(name = "plain_test", srcs = ["probe_test.c"])
+c_test(name = "lib_test", srcs = ["lib_test.c"], deps = [":probe"], real_stack = True)'
+REFUSED_FUZZ='load("@gate//rules:c.bzl", "c_fuzz")
+c_fuzz(name = "probe_fuzz", srcs = ["probe_test.c"], real_stack = True)'
+REFUSED_SIM='load("@gate//rules:c.bzl", "c_sim")
+c_sim(name = "probe_sim", srcs = ["probe_test.c"], real_stack = True)'
+REFUSED_LIBRARY='load("@gate//rules:c.bzl", "c_library")
+c_library(name = "probe", srcs = ["probe.c"], headers = ["probe.h"], real_stack = True)'
 
 rm -rf "$scratch"
 mkpkg uninit "$BUCK_UNINIT" uninit/pair.h:pair.h uninit/pair.c:pair.c uninit/pair_test.c:pair_test.c
@@ -130,6 +141,10 @@ mkpkg uninit_fixed "$BUCK_UNINIT" uninit/pair.h:pair.h uninit/pair_fixed.c:pair.
 mkpkg race "$BUCK_RACE" race/counter.h:counter.h race/counter.c:counter.c race/counter_test.c:counter_test.c
 mkpkg race_fixed "$BUCK_RACE" race/counter.h:counter.h race/counter_locked.c:counter.c race/counter_test.c:counter_test.c
 mkpkg x11 "$BUCK_X11" ../x11_product/xlink.h:xlink.h ../x11_product/xlink.c:xlink.c ../x11_product/xlink_test.c:xlink_test.c
+mkpkg realstack "$BUCK_REAL" realstack/probe.h:probe.h realstack/probe.c:probe.c realstack/probe_test.c:probe_test.c realstack/lib_test.c:lib_test.c
+mkpkg refused_fuzz "$REFUSED_FUZZ" realstack/probe_test.c:probe_test.c
+mkpkg refused_sim "$REFUSED_SIM" realstack/probe_test.c:probe_test.c
+mkpkg refused_library "$REFUSED_LIBRARY" realstack/probe.h:probe.h realstack/probe.c:probe.c
 sed -i 's|scratch_x11/ok|scratch_sanmodes/x11|' "$scratch/x11/xlink_test.c"
 bugline="$(grep -n 'if (p->b > 0)' "$scratch/uninit/pair.c" | cut -d: -f1)"
 raceline="$(grep -n 'g_count += 1;' "$scratch/race/counter.c" | cut -d: -f1)"
@@ -174,6 +189,30 @@ for m in release san; do
 done
 no_target msan x11 xlink_test
 no_target tsan x11 xlink_test
+
+begin "real_stack (#583): a test that reads the stack a call left behind passes in release and san, and has no msan or tsan result"
+for m in release san; do
+  sed -i '/sanmodes_nonce/d' "$scratch/realstack/probe_test.c"
+  expect_pass "$m" realstack probe_test probe_test.c
+done
+no_target msan realstack probe_test
+no_target tsan realstack probe_test
+
+begin "without real_stack the same test fails in release (locals zeroed); real_stack leaves a dependency's compilation alone"
+for target in plain_test lib_test; do
+  build_res release realstack "$target"
+  v="$(verdict "$RES")" || fail "$CUR: bad results file"
+  [[ "$v" == fail:* ]] || fail "$CUR: realstack:$target passed in release: $v" "$RES"
+  ok "realstack:$target FAILS in release: the probe finds zeroes"
+done
+
+begin "real_stack is refused on a c_fuzz, a c_sim and a c_library"
+for name in refused_fuzz refused_sim refused_library; do
+  log="$out/refused.$name.log"
+  if run "$log" targets "$pkg/$name:"; then fail "$CUR: $name was accepted" "$log"; fi
+  grep -q 'real_stack' "$log" || fail "$CUR: $name failed, but not on real_stack" "$log"
+  ok "$name: real_stack refused"
+done
 
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($checks)"

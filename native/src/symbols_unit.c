@@ -3,6 +3,7 @@
 #include "buffer.h"
 #include "pycheck.h"
 #include "symbols_fuzz.h"
+#include "symbols_hooks.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -127,7 +128,7 @@ static void unused_allow_findings(const struct symbols_target *target)
 
 static void defined_findings(const struct symbols_target *target, const struct facts_unit *unit, const struct text_set *exports)
 {
-    bool fuzz = symbols_fuzz_target(target->facts->kind) || target->fuzz_linked;
+    bool fuzz = symbols_fuzz_hooks_judged(target);
     struct text_set unexpected = text_set_minus(target->context->arena, &unit->defined, exports);
     for (size_t j = 0; j < unit->defined.count; j++) {
         if (fuzz && symbols_fuzz_hook(unit->defined.items[j])) {
@@ -139,6 +140,11 @@ static void defined_findings(const struct symbols_target *target, const struct f
             unit_finding(target, "unexpected-export", unit, unexpected.items[j]);
         }
     }
+}
+
+static bool module_judged(const struct symbols_target *target)
+{
+    return target->policy->module_count > 0 && policy_module_find(target->policy, target->facts->label) != NULL;
 }
 
 static void export_findings(const struct symbols_target *target)
@@ -281,17 +287,24 @@ static void per_unit_rules(const struct symbols_target *target)
     }
 }
 
+bool symbols_fuzz_hooks_judged(const struct symbols_target *target)
+{
+    bool fuzz = symbols_fuzz_target(target->facts->kind);
+    return (fuzz || target->fuzz_linked) && module_judged(target) && (target->module->has_exports || fuzz);
+}
+
 void symbols_target_findings(const struct symbols_target *target)
 {
     for (size_t i = 0; i < target->facts->unit_count; i++) {
         unit_findings(target, &target->facts->units[i]);
     }
     unused_allow_findings(target);
-    if (target->policy->module_count > 0 && policy_module_find(target->policy, target->facts->label) != NULL) {
+    if (module_judged(target)) {
         export_findings(target);
     }
     system_lib_side(target, "system-lib-not-allowed", &target->facts->system_libs, &target->module->system_libs);
     system_lib_side(target, "system-lib-not-declared", &target->module->system_libs, &target->facts->system_libs);
     per_unit_rules(target);
     symbols_kind_findings(target);
+    symbols_hook_findings(target);
 }

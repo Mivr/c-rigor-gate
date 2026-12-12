@@ -23,7 +23,7 @@ static const struct macro_words known_words[] = {
     {"c_wasm", " name visibility deps exports stack_bytes memory_pages "},
     {"c_library", " name srcs headers deps visibility system_libs exported_deps "},
     {"c_fuzz", " name srcs headers deps visibility corpus runs "},
-    {"c_test", " name srcs headers deps visibility threads "},
+    {"c_test", " name srcs headers deps visibility threads real_stack "},
     {"c_sim", " name srcs headers deps visibility seeds run_ms shards "},
     {"c_android_so", " name srcs headers deps visibility system_libs exports "},
 };

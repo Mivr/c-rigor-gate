@@ -141,8 +141,34 @@ The action also declares the pinned `llvm-symbolizer` as an input and sets (iden
 there is no sanitizer): `ASAN_SYMBOLIZER_PATH` and `LLVM_SYMBOLIZER_PATH` to it, and, with `$common` =
 `symbolize=1:fast_unwind_on_malloc=0:strip_path_prefix=<exec root>/:log_path=<out dir>/sanlog`,
 `ASAN_OPTIONS=$common:halt_on_error=1:abort_on_error=0:detect_leaks=1:handle_abort=1:handle_sigill=1:handle_sigbus=1:handle_sigfpe=1`,
-`UBSAN_OPTIONS=$common:halt_on_error=1:abort_on_error=0:print_stacktrace=1`, `LSAN_OPTIONS=$common`.
+`UBSAN_OPTIONS=$common:halt_on_error=1:abort_on_error=0:print_stacktrace=1:exitcode=1`, `LSAN_OPTIONS=$common:...`.
 The compile flags (`-fno-sanitize-recover=all`) and these options keep every sanitizer failure fatal; none is weakened.
+Every check the gate relies on is also named, at the value the pinned runtime defaults to (#583): for ASan
+`detect_stack_use_after_return=1`, `detect_stack_use_after_scope=1`, `detect_odr_violation=2`, the heap, string and
+container checks and `exitcode=1`; for LSan the roots it scans (globals, stacks, registers, TLS), but not its own `exitcode`
+(23 by default): LSan runs inside ASan here and its leak exit is ASan's `exitcode=1`, the `status 1` above; for MSan and TSan
+(`docs/toolchain.md`) what they poison and report (`_ASAN_KEPT`, `_LSAN_KEPT`, `_MSAN_KEPT`, `_TSAN_KEPT` in
+`rules/ctest.bzl`). A runtime reads its environment after a binary's own `__asan_default_options` (and the like), so
+these values win over any such hook; a product that defines one is the `symbols` error `sanitizer-hook-defined`
+(`docs/product-checks.md`).
+
+### `real_stack = True` (#583)
+A test that reads the stack a call left behind (a check that a secret was wiped) declares `c_test(..., real_stack =
+True)`. Three things change, and nothing else:
+- in `release`, the test's own `srcs` are compiled with `-ftrivial-auto-var-init=uninitialized` instead of the hardened
+  profile's `zero`, so its probe sees what the call left there. Its deps and the product are compiled as always;
+- in `san`, the test runs with `detect_stack_use_after_return=0`, so its frames are on the real stack and not on
+  AddressSanitizer's fake stack;
+- it has no msan results target: MemorySanitizer reports every read of stack the test did not write. The `tests-msan`
+  verdict lists it in `metadata.real_stack` with these settings and `msan: skipped (real_stack)`, and reports it as the
+  info `real-stack-test` (fields `target`, the test, and `module`, its package). A package with a `real_stack`
+  test and no test that msan runs (every other one is `real_stack` or `msan-not-applicable`) is the error `real-stack-only`
+  (field `module`): msan would cover nothing there, so each such package keeps at least one plain test that msan runs.
+
+A threaded `real_stack` test keeps its tsan result. `real_stack` is a parameter of `c_test` only: `c_fuzz`, `c_sim`,
+`c_library` and the rest refuse it as an unknown parameter.
+In BUCK files `buckfiles` accepts it on `c_test` as a boolean literal only (`bad-argument` why `value` otherwise), like
+`threads`.
 The second output is `san_report.txt`, available as the sub-target `<name>_results[san_report]` (and materialized
 beside `results.jsonl`). It holds no PIDs, addresses or worker paths, so two cold runs are byte-identical.
 
