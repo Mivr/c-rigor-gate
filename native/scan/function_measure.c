@@ -78,11 +78,8 @@ static void walk_control(struct function_measure *measure, const struct node *no
 static void count_labelled(struct function_measure *measure, const struct node *node)
 {
     bool labels = node->kind == KIND_LABEL || node->kind == KIND_CASE || node->kind == KIND_DEFAULT || node->kind == KIND_ATTRIBUTED;
-    for (size_t i = 0; labels && i < node->inner_count; i++) {
-        const struct node *child = node->inner[i];
-        bool statement = node_has_content(child) && !node_is(child, NODE_EXPRESSION_NAME) && child->kind != KIND_COMPOUND;
-        measure->statements += statement ? 1 : 0;
-    }
+    const struct node *statement = labels && node->inner_count > 0 ? node->inner[node->inner_count - 1] : NULL;
+    measure->statements += node_has_content(statement) && statement->kind != KIND_COMPOUND ? 1 : 0;
 }
 
 static void measure_node(struct function_measure *measure, struct node *node)
