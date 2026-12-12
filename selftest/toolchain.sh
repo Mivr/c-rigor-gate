@@ -387,5 +387,9 @@ printf 'load("@gate//rules:c.bzl", "c_library", "c_wasm")\nc_library(name = "w",
 must_fail_with "a wasm32 module links none" build //selftest/scratch:m
 rm -rf "$scratch"
 
+begin "the gate's own programs and their checks build: //native/... in release and in san"
+must_pass build //native/...
+must_pass build --target-platforms ${PLAT}san //native/...
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"
