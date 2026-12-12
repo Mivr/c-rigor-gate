@@ -193,7 +193,9 @@ platform_properties() {
 # scheduler_and_servers PUBLIC WORKERS [STORE]: the scheduler and the two listeners of a node. Buck2 reaches PUBLIC, where the action
 # cache only reads; the worker reaches WORKERS. For the store container (STORE set) both listen on its networks, and WORKERS takes only
 # a client with a key of the node's CA (node_tls, worker_certificate): the worker's uploads to CAS and, in mode local, its action
-# results (worker_results), and the scheduler's queue that buck2-auto reads before it reuses the store (store_idle).
+# results (worker_results), and the scheduler's queue that buck2-auto reads before it reuses the store (store_idle). The one worker has
+# 600 s to answer before the scheduler takes it for gone: an action it re-queues comes back to the same worker in the same directory,
+# which the entrypoint refuses, so a busy worker would fail actions.
 scheduler_and_servers() {
   local worker_stores="" address=127.0.0.1 tls=""
   if [ -n "${3:-}" ]; then
@@ -205,7 +207,7 @@ scheduler_and_servers() {
       admin: {},'
   fi
   cat << END
-  schedulers: [{ name: "NODE", simple: { supported_platform_properties: {
+  schedulers: [{ name: "NODE", simple: { worker_timeout_s: 600, supported_platform_properties: {
     cpu_count: "minimum", cpu_arch: "exact", OSFamily: "priority", "container-image": "priority", "sb-gate": "exact", "sb.worker_image": "exact" } } }],
   servers: [
     { name: "public", listener: { http: { socket_address: "$address:$1" } }, services: {
@@ -496,7 +498,7 @@ start_node() {
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
   case "${BUCK2_AUTO_ACTION_UID:-64000}" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_ACTION_UID must be a uid other than 0" ;; esac
-  key="node-v12 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
+  key="node-v13 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
   [ -n "${node_image:-}" ] || key="$key $jobs"
   if [ -n "${node_image:-}" ] && [ "$(cat /proc/sys/fs/protected_hardlinks 2> /dev/null)" != 1 ]; then
     fail "fs.protected_hardlinks is not 1 on this host: an action could link a file of the worker into its outputs"
