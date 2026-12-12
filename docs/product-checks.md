@@ -416,7 +416,7 @@ list of strings, except where a keyword takes an integer, a boolean or a dict li
 or added to a non-empty list of strings (`headers = ["core.h"] + glob(["src/*.h"])`). Rules: `bad-load`, `extra-load` (a second `load`), `bad-call` (`native.`, other rules, wrappers),
 `bad-argument` (positional, `**`, unknown keyword, non-literal value, a `deps` entry that is not a same-cell label `:name` or `//pkg:name` (why=`dep`: no cell prefix, so no raw rules or prelude targets; the macros add `gate//ctest:ctest` themselves), any other `glob`, `select`, any other concatenation,
 f-strings), `bad-statement` (assignment, `def`, `if`, `for`, import, bare expression), `parse-error`
-(also non-UTF-8 and NUL), `forbidden-file` (any file Buck2 could read as configuration: `*.bzl`, `*.bxl`,
+(also non-UTF-8 and NUL; a file that nests deeper than 64 levels has its `line` and `reason`, docs/judges.md "How deep a BUCK file may nest"), `forbidden-file` (any file Buck2 could read as configuration: `*.bzl`, `*.bxl`,
 `BUCK.*` such as `BUCK.v2` which wins over `BUCK`, `TARGETS*`, `PACKAGE*`, `.buckconfig*`, `.buckroot`,
 `.buckignore`, `.buckjavaversion`, `buck`/`Buck` spellings, and any file under a directory whose name starts with
 `.buckconfig`, such as `.buckconfig.d/x`, #407), `symlink` (any symlink anywhere).

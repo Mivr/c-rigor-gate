@@ -73,11 +73,11 @@ static struct py_node *bitwise_or_body(struct py_parser *parser)
 
 struct py_node *py_bitwise_or(struct py_parser *parser)
 {
-    if (!py_enter(parser, 12)) {
+    if (!py_enter(parser)) {
         return NULL;
     }
     struct py_node *node = py_memoized(parser, PY_MEMO_BITWISE_OR, bitwise_or_body);
-    py_leave(parser, 12);
+    py_leave(parser);
     return node;
 }
 
@@ -99,8 +99,8 @@ static struct py_node *power(struct py_parser *parser)
     if (left == NULL || !py_take_op(parser, "**")) {
         return left;
     }
-    struct py_node *right = py_enter(parser, 1) ? factor(parser) : NULL;
-    py_leave(parser, 1);
+    struct py_node *right = py_enter(parser) ? factor(parser) : NULL;
+    py_leave(parser);
     if (right == NULL) {
         parser->position = mark;
         return left;
@@ -125,12 +125,12 @@ static struct py_node *factor(struct py_parser *parser)
 {
     size_t mark = parser->position;
     size_t line = py_line(parser);
-    if (!py_enter(parser, 1)) {
+    if (!py_enter(parser)) {
         return NULL;
     }
     int kind = unary_operator(parser);
     struct py_node *operand = kind < 0 ? power(parser) : factor(parser);
-    py_leave(parser, 1);
+    py_leave(parser);
     if (operand == NULL || kind < 0) {
         return operand == NULL ? py_fail(parser, mark) : operand;
     }
@@ -183,7 +183,7 @@ static struct py_node *inversion(struct py_parser *parser)
 {
     size_t mark = parser->position;
     size_t line = py_line(parser);
-    if (!py_enter(parser, 1)) {
+    if (!py_enter(parser)) {
         return NULL;
     }
     struct py_node *node = NULL;
@@ -191,9 +191,9 @@ static struct py_node *inversion(struct py_parser *parser)
         struct py_node *operand = inversion(parser);
         node = operand == NULL ? py_fail(parser, mark) : py_add(parser, py_new(parser, PY_UNARY_OP, line), operand);
     } else {
-        node = py_weighted(parser, comparison, 1);
+        node = py_guarded(parser, comparison);
     }
-    py_leave(parser, 1);
+    py_leave(parser);
     return node;
 }
 
@@ -265,10 +265,10 @@ static struct py_node *expression_memo(struct py_parser *parser)
 
 struct py_node *py_expression(struct py_parser *parser)
 {
-    return py_weighted(parser, expression_memo, 3);
+    return py_guarded(parser, expression_memo);
 }
 
 struct py_node *py_tail_expression(struct py_parser *parser)
 {
-    return py_weighted(parser, expression_memo, 1);
+    return py_guarded(parser, expression_memo);
 }
