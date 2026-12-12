@@ -40,8 +40,8 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits}
-for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits; do
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep}
+for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits timing_deep; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
 
@@ -537,6 +537,41 @@ static void t_waits_on_children(ctest_t *t) {
 
 CTEST_SUITE("timing_waits", { "waits_on_children", t_waits_on_children })
 C
+cat > "$scratch/timing_deep/t.c" <<'C'
+#include <sys/wait.h>
+#include <unistd.h>
+#include "ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static void spin(void) {
+    for (;;) {
+        g_spin = g_spin + 1;
+    }
+}
+
+static void t_deep(ctest_t *t) {
+    CHECK(t, 1);
+    if (fork() == 0) {
+        for (int depth = 1; depth < 80; depth++) {
+            pid_t child = fork();
+            if (child != 0) {
+                (void)waitpid(child, NULL, 0);
+                _exit(0);
+            }
+        }
+        for (int i = 0; i < 31; i++) {
+            if (fork() == 0) {
+                spin();
+            }
+        }
+        spin();
+    }
+    spin();
+}
+
+CTEST_SUITE("timing_deep", { "deep", t_deep })
+C
 # A copy of ctest with the binary's limits scaled down (30 s of own time, 60 s of wall time), and two binaries on it: a suite
 # whose tests sleep 9 s each, and a suite whose tests need 1 s of CPU each.
 mkdir -p "$scratch/timing_scaled/ctest"
@@ -728,7 +763,7 @@ jq -e -s '.[0] | .id == "timing_sleep/sleeps" and .status == "fail" and .reason 
   fail "$CUR: a test that sleeps does not time out after 10 s" "$sleep_res"
 must_fail_with 'the farm starved a test; this run is not kept' build --target-platforms "${PLAT}release" "$pkg/timing_farm:t_results"
 grep -Eiq 'exit code:? *75\b' "$out/$step.log" || fail "$CUR: the results action did not exit 75" "$out/$step.log"
-for name in work self escape orphans waits; do
+for name in work self escape orphans waits deep; do
   run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_$name:t" --show-output || fail "$CUR: timing_$name" "$out/bin.log"
   printf -v "${name}_bin" '%s' "$root/$(out_of "$out/bin.log" t)"
 done
@@ -746,7 +781,7 @@ on() { local d; d="$(mktemp -d)"; ( cd "$d" && taskset -c "$1" "$3" --out "$out/
 # Each scenario is NAME BIN LOAD: BIN runs on a CPU of its own behind LOAD busy shells. A CPU is never shared, so one scenario's
 # load cannot reach another's; CPU 0 is left to the rest of the host. They run in waves of as many as there are CPUs for them.
 scenarios=("loaded $work_bin 7" "starved $work_bin 31" "itself $self_bin 0" "escape $escape_bin 0" "orphans $orphans_bin 0"
-  "suite_starved $scaled_starved_bin 31" "slow $scaled_slow_bin 0")
+  "suite_starved $scaled_starved_bin 31" "slow $scaled_slow_bin 0" "deep $deep_bin 0")
 last=$(($(nproc) - 1))
 [ "$last" -ge 1 ] || fail "$CUR: these checks need 2 processors, one for the scenarios and one for the rest of the host"
 width=$((last < ${#scenarios[@]} ? last : ${#scenarios[@]}))
@@ -784,6 +819,15 @@ for cmdline in /proc/[0-9]*/cmdline; do
   [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$escape_bin" ] && left=$((left + 1))
 done
 [ "$left" = 0 ] || fail "$CUR: $left processes of a test outlived it"
+# 31 busy processes 80 levels below the test: their CPU is the test's own, and ctest ends every one of them.
+[ "$(cat "$out/deep.rc")" = 1 ] &&
+  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/deep.jsonl" > /dev/null ||
+  fail "$CUR: a test whose busy processes are 80 levels below it is not its own failure" "$out/deep.err"
+left=0
+for cmdline in /proc/[0-9]*/cmdline; do
+  [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$deep_bin" ] && left=$((left + 1))
+done
+[ "$left" = 0 ] || fail "$CUR: $left processes 80 levels below a test outlived it"
 # Busy processes that ended and were reaped by the runner: their CPU counts too.
 [ "$(cat "$out/orphans.rc")" = 1 ] &&
   jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/orphans.jsonl" > /dev/null ||
@@ -813,7 +857,7 @@ waits_ms="$(awk 'NF == 2 { printf "%d", ($1 + $2) * 1000 }' <<< "$waits_cpu")"
   fail "$CUR: a test that waits on its own busy children is not its own failure within 30 s of CPU (${waits_ms:-?} ms)" "$out/waits.err"
 echo "  loaded: pass; starved: $(cut -c1-120 "$out/starved.err"); itself: $(jq -r -s '.[0].reason' "$out/itself.jsonl")"
 echo "  waits on its children: $(jq -r -s '.[0].reason' "$out/waits.jsonl"), ${waits_ms} ms of CPU"
-echo "  escape: $(jq -r -s ".[0].reason" "$out/escape.jsonl"); orphans: $(jq -r -s ".[0].reason" "$out/orphans.jsonl"); suite: $(cut -c1-100 "$out/suite_starved.err")"
+echo "  escape: $(jq -r -s ".[0].reason" "$out/escape.jsonl"); deep: $(jq -r -s ".[0].reason" "$out/deep.jsonl"); orphans: $(jq -r -s ".[0].reason" "$out/orphans.jsonl"); suite: $(cut -c1-100 "$out/suite_starved.err")"
 
 begin "san: heap overflow, use-after-free, UBSan overflow, leak and SIGSEGV are fails naming file:line function (RE, hermetic llvm-symbolizer)"
 build_out san_res san "$pkg/san:t_results"
